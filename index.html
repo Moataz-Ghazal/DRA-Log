@@ -116,13 +116,14 @@ section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);
 #auth .logo,#noacc .logo{width:52px;height:52px;box-shadow:none}
 .vo{display:none}
 header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;align-self:center}
-body.viewer .vo{display:inline-flex;align-items:center}
-body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer #newBtn,body.viewer #fab,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup]{display:none!important}
+body.viewer .vo,body.entry .vo{display:inline-flex;align-items:center}
+body:not(.owner) #memSec{display:none}
+body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup]{display:none!important}
 #noacc{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
 #noacc .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
 body.noaccess #noacc{display:block}
 .mem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);max-width:520px}
-.mem button{min-height:36px;padding:0 12px;font-size:14px}
+.mem button{min-height:36px;padding:0 12px;font-size:14px}.mem>span{flex:1;overflow-wrap:anywhere}.mem select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 @media (max-width:819px){.logo{width:44px;height:44px;border-radius:10px}.brand{gap:12px}}
 </style>
 </head>
@@ -147,7 +148,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
 </style>
 <header><div class="wrap">
   <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><div><h1>DRA Trial Log</h1><p id="sub">SUMED pipeline · Ain Sukhna → Sidi Kerir · LP100</p></div></div>
-  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn">Download Excel</button><span class="vo">View only</span><button class="sec vo" id="voOut" type="button">Sign out</button><span id="sync"></span></div>
+  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn">Download Excel</button><span class="vo" id="voBadge">View only</span><button class="sec vo" id="voOut" type="button">Sign out</button><span id="sync"></span></div>
 </div></header>
 <div id="msg" role="status"></div>
 <nav id="tabs" aria-label="Sections"><div class="wrap">
@@ -172,7 +173,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
 <section id="noacc"><div class="box">
   <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><h1>DRA Trial Log</h1></div>
   <p>Your account <b id="naEmail"></b> doesn't have access to this log yet.</p>
-  <p class="note">Ask the trial owner to add this email to the viewer list, then tap Check again.</p>
+  <p class="note">Ask the trial owner to add this email under Accounts access, then tap Check again.</p>
   <div class="row"><button class="pri" id="naRetry" type="button">Check again</button><button class="sec" id="naOut" type="button">Sign out</button></div>
 </div></section>
 
@@ -291,10 +292,12 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <h2 style="margin-top:28px">Account and sync</h2>
   <p class="note" id="acct"></p>
   <div class="row" style="margin-bottom:24px"><button class="sec" type="button" id="syncBtn">Sync now</button><button class="sec" type="button" id="outBtn">Sign out</button></div>
-  <h2>Who can view</h2>
-  <p class="note">People you add here can sign in with that email and see the Log and Charts only. They can't see Results, Set-up or Download Excel, and can't add or edit entries. They create their own password with "Create account".</p>
-  <div class="row"><input id="mEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com" style="max-width:340px;flex:1"><button class="sec" id="mAdd" type="button">Add viewer</button></div>
+  <div id="memSec">
+  <h2>Accounts access</h2>
+  <p class="note">Add the people who may open this log and choose their access. They sign in with that email (first time: Create account).<br><b>Full</b> – everything you have, except this list. <b>Entry</b> – Log and Charts, and can add new entries. <b>View only</b> – Log and Charts, read-only.</p>
+  <div class="row"><input id="mEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com" style="max-width:320px;flex:1 1 200px"><select id="mAcc" style="width:auto;flex:0 0 auto"><option value="view">View only</option><option value="entry">Entry</option><option value="full">Full</option></select><button class="sec" id="mAdd" type="button">Add</button></div>
   <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
+  </div>
   <h2 style="margin-top:24px">Backup</h2>
   <p class="note">Export saves the set-up and every entry as one .json file. Import loads such a file (for example the backup from the Claude version of this log). Entries with the same ID are overwritten; others are kept.</p>
   <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg"></span></div>
@@ -315,7 +318,8 @@ const num=v=>v===""||v==null||isNaN(+v)?null:+v;
 const f1=(v,d=1)=>v==null||!isFinite(v)?"":(+v).toFixed(d);
 const pct=v=>v==null||!isFinite(v)?"":(v*100).toFixed(1)+"%";
 let db=null,entries=[],cfg={n:1.8},editing=null,selId=null;
-var role=(()=>{try{return JSON.parse(localStorage.getItem("dra.role"))}catch(e){return null}})();
+var role=(()=>{try{const r=JSON.parse(localStorage.getItem("dra.role"));return r==="viewer"?"view":r}catch(e){return null}})();
+const canEdit=()=>role==="owner"||role==="full", canEnter=()=>canEdit()||role==="entry";
 
 // ---------- form scaffolding
 $("pGrid").innerHTML=PTS.map((p,i)=>`<label>${p[0]} ${esc(p[1])} <span class="hint">KP ${p[2]}</span><input type="number" step="any" inputmode="decimal" id="p${i}"></label>`).join("");
@@ -369,7 +373,7 @@ function render(){
   const dshort=d=>{if(!d)return"";const p=d.split("-");return p.length==3?`${+p[2]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]}`:d};
   $("logT").innerHTML=`<thead><tr><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS gal/h</th><th>DH ppm</th><th>DH gal/h</th>${PTS.map(p=>`<th title="${esc(p[1])}">${p[0]}</th>`).join("")}<th style="text-align:left">Notes</th></tr></thead><tbody>${s.map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(gph(e))}</td><td>${f1(e.ppm2)}</td><td>${f1(gph2(e))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
   const kv=(l,v)=>v===""||v==null?"":`<div><span>${l}</span><b>${v}</b></div>`;
-  $("logC").innerHTML=[...s].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS gal/h",f1(gph(e)))}${kv("DH ppm",f1(e.ppm2))}${kv("DH gal/h",f1(gph2(e)))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
+  $("logC").innerHTML=[...s].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}${e.by?" · by "+esc(e.by.split("@")[0]):""}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS gal/h",f1(gph(e)))}${kv("DH ppm",f1(e.ppm2))}${kv("DH gal/h",f1(gph2(e)))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
   const resCard=e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>${isB?"Baseline":"vs "+esc(d.r?rid(d.r):"–")}</small></div><div class="m">${stat(e)} · ${f1(e.q,0)} m³/h${isB?"":" · AS "+f1(e.ppm)+" ppm"+(e.ppm2!=null?" · DH "+f1(e.ppm2)+" ppm":"")}</div>${isB?"":`<div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:8px"><div><span class="note" style="font-size:12px">DR whole line</span><div class="big">${pct(d.w)||"–"}</div></div><div style="text-align:right"><span class="note" style="font-size:12px">Flow vs baseline</span><div style="font-weight:800;font-size:18px">${pct(d.dq)||"–"}</div></div></div>`}<div class="kv">${isB?"":kv("DR AS→DH",pct(d.s1))+kv("DR DH→SK",pct(d.s2))+kv("Pred. AS→DH",pct(predAS(e.ppm)))+kv("Pred. DH→SK",pct(predDH(e)))}${kv("ΔP AS→DH bar",f1(c.s1,2))}${kv("ΔP DH→SK bar",f1(c.s2,2))}${kv("ΔP whole bar",f1(c.w,2))}</div></div>`};
   const segCard=e=>{const d=drAll(e)||{seg:[]};return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>vs ${esc(d.r?rid(d.r):"–")}</small></div>${SEGS.map(([a,bb],i)=>`<div class="sg"><span>${esc(PTS[a][1])} → ${esc(PTS[bb][1])} · ${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span><b>${pct(d.seg[i])||"–"}</b></div>`).join("")}</div>`};
   const grpMode=e=>{const r=kindOf(e)==="baseline"?e:(refOf(e)||e);return modeOf(r)||"Mode not set"};
@@ -438,7 +442,7 @@ function previewId(){statLabels();
   $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
 }
 function openForm(e){
-  if(role!=="owner")return;
+  if(e?!canEdit():!canEnter())return;
   editing=e||null;$("formSec").style.display="block";document.body.classList.add("modal");
   const s=sorted(),last=s[s.length-1];
   $("formTitle").textContent=e?`Edit ${rid(e)}`:"New entry";
@@ -468,7 +472,7 @@ $("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm
 addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("formSec").style.display==="block")closeForm()});
 $("fab").onclick=()=>$("newBtn").onclick();
 // tabs
-function showTab(t){if(role!=="owner"&&(t==="results"||t==="setup"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw)}
+function showTab(t){if(!canEdit()&&(t==="results"||t==="setup"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw)}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
 {let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
 $("newBtn").onclick=()=>{selId=null;openForm(null);render()};
@@ -486,7 +490,7 @@ $("f").addEventListener("submit",async ev=>{
   const s=sorted(),n=editing?editing.n:(s.length?Math.max(...s.map(x=>x.n))+1:0);
   const kind=$("fKind").value;
   if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
-  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,mains:num($("fMains").value),boost:num($("fBoost").value),gt:num($("fGt").value),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now()};
+  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,mains:num($("fMains").value),boost:num($("fBoost").value),gt:num($("fGt").value),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:"")};
   const nm=$("fId").value;
   saving=true;$("saveBtn").textContent="Saving…";
   try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);selId=id;flash(`${nm} saved`);closeForm()}
@@ -548,7 +552,7 @@ function syncLabel(){
   const el=$("sync");if(!el)return;
   const n=queue.length;
   el.className=n||lastErr||!navigator.onLine?"warn":"";
-  el.textContent=!user||role==="none"?"":role==="viewer"&&!n?(navigator.onLine?"Up to date":"Offline"):!navigator.onLine?(n?`Offline · ${n} change${n>1?"s":""} waiting`:"Offline"):n?`${n} change${n>1?"s":""} to sync`:lastErr?"Sync problem – tap Sync now":"Synced";
+  el.textContent=!user||role==="none"?"":role==="view"&&!n?(navigator.onLine?"Up to date":"Offline"):!navigator.onLine?(n?`Offline · ${n} change${n>1?"s":""} waiting`:"Offline"):n?`${n} change${n>1?"s":""} to sync`:lastErr?"Sync problem – tap Sync now":"Synced";
 }
 function applyOp(op){
   if(op.t==="put")store.entries[op.id]=op.data;
@@ -567,10 +571,10 @@ async function flush(){
   try{
     while(queue.length){
       const op=queue[0],now=new Date().toISOString();let r;
-      if(op.t==="put")r=await sb.from("dra_entries").upsert({user_id:user.id,id:op.id,data:op.data,updated_at:now},{onConflict:"user_id,id"});
-      else if(op.t==="del")r=await sb.from("dra_entries").delete().eq("user_id",user.id).eq("id",op.id);
-      else r=await sb.from("dra_config").upsert({user_id:user.id,data:op.data,updated_at:now},{onConflict:"user_id"});
-      if(r.error)throw r.error;
+      if(op.t==="put"){r=canEdit()?await sb.from("dra_entries").upsert({id:op.id,data:op.data,updated_at:now},{onConflict:"id"}):await sb.from("dra_entries").insert({id:op.id,data:op.data,updated_at:now});if(r.error&&r.error.code==="23505"&&!canEdit())r={error:null}}
+      else if(op.t==="del")r=await sb.from("dra_entries").delete().eq("id",op.id);
+      else r=await sb.from("dra_config").upsert({id:"trial",data:op.data,updated_at:now},{onConflict:"id"});
+      if(r.error){if(r.error.code==="42501"){queue.shift();lsSet(K_Q,queue);flash("Your account can't make that change – it was not saved.");pull().catch(()=>{});continue}throw r.error}
       queue.shift();lsSet(K_Q,queue);
     }
     lastErr=null;
@@ -601,34 +605,41 @@ function makeClient(){
 }
 let rt=null;
 async function loadRole(){
-  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data;lsSet("dra.role",role)}}catch(e){}}
+  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role)}}catch(e){}}
   applyRole();
 }
 function applyRole(){
-  const b=document.body;b.classList.toggle("viewer",role==="viewer");b.classList.toggle("noaccess",role==="none");
+  const b=document.body;b.classList.toggle("viewer",role==="view");b.classList.toggle("entry",role==="entry");b.classList.toggle("owner",role==="owner");b.classList.toggle("noaccess",role==="none");$("voBadge").textContent=role==="entry"?"Entry access":"View only";
   if(user)$("naEmail").textContent=user.email;
-  if(role!=="owner"){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"))showTab("log");if($("formSec").style.display==="block")closeForm()}
-  else loadMembers();
+  if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"))showTab("log")}
+  if(!canEnter()&&$("formSec").style.display==="block")closeForm();
+  if(role==="owner")loadMembers();
   syncLabel();
 }
 async function loadMembers(){
   if(!sb||!user||role!=="owner")return;
-  const r=await sb.from("dra_members").select("email,added_at").order("added_at");
-  if(r.error){$("mMsg").textContent="Could not load the viewer list: "+r.error.message;return}
-  $("mList").innerHTML=r.data.length?r.data.map(m=>`<div class="mem"><span>${esc(m.email)}</span><button class="sec" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join(""):'<p class="note">No viewers yet.</p>';
+  const r=await sb.from("dra_members").select("email,access,added_at").order("added_at");
+  if(r.error){$("mMsg").textContent="Could not load the accounts list: "+r.error.message;return}
+  const opt=a=>[["view","View only"],["entry","Entry"],["full","Full"]].map(([v,l])=>`<option value="${v}"${v===a?" selected":""}>${l}</option>`).join("");
+  $("mList").innerHTML=r.data.length?r.data.map(m=>`<div class="mem"><span>${esc(m.email)}</span><select data-acc="${esc(m.email)}" aria-label="Access for ${esc(m.email)}">${opt(m.access||"view")}</select><button class="sec" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join(""):'<p class="note">No accounts added yet.</p>';
 }
 $("mAdd").onclick=async()=>{
   const em=$("mEmail").value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$("mMsg").textContent="Enter a valid email.";return}
-  const r=await sb.from("dra_members").upsert({email:em},{onConflict:"email"});
+  const acc=$("mAcc").value;const r=await sb.from("dra_members").upsert({email:em,access:acc},{onConflict:"email"});
   if(r.error){$("mMsg").textContent="Could not add: "+r.error.message;return}
-  $("mEmail").value="";$("mMsg").textContent=`${em} can now view the Log and Charts.`;loadMembers();
+  $("mEmail").value="";$("mMsg").textContent=`${em} added with ${$("mAcc").selectedOptions[0].text} access.`;loadMembers();
 };
 $("mList").addEventListener("click",async ev=>{
   const b=ev.target.closest("button[data-rm]");if(!b)return;
   if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirm remove";b.style.background="var(--bad)";b.style.color="#fff";return}
   const r=await sb.from("dra_members").delete().eq("email",b.dataset.rm);
   $("mMsg").textContent=r.error?"Could not remove: "+r.error.message:`${b.dataset.rm} removed.`;loadMembers();
+});
+$("mList").addEventListener("change",async ev=>{
+  const s=ev.target.closest("select[data-acc]");if(!s)return;
+  const r=await sb.from("dra_members").update({access:s.value}).eq("email",s.dataset.acc);
+  $("mMsg").textContent=r.error?"Could not change access: "+r.error.message:`${s.dataset.acc} now has ${s.selectedOptions[0].text} access.`;
 });
 $("naRetry").onclick=async()=>{await loadRole();if(role!=="none")pull().catch(()=>{})};
 $("naOut").onclick=()=>$("outBtn").onclick();
@@ -660,7 +671,7 @@ $("aPass").addEventListener("keydown",e=>{if(e.key==="Enter")authAction("in")});
 $("outBtn").onclick=async()=>{
   if(queue.length&&!confirm(`${queue.length} change(s) have not reached Supabase yet and will be lost. Sign out anyway?`))return;
   try{await sb.auth.signOut()}catch(e){}
-  store={entries:{},config:{}};queue=[];user=null;db=null;role=null;lsSet("dra.role",null);persist();applyRole();document.body.classList.remove("viewer","noaccess");emit();showAuth(true);
+  store={entries:{},config:{}};queue=[];user=null;db=null;role=null;lsSet("dra.role",null);persist();applyRole();document.body.classList.remove("viewer","entry","owner","noaccess");emit();showAuth(true);
 };
 $("syncBtn").onclick=()=>{lastErr=null;pull().then(()=>flash(queue.length?"Some changes are still waiting to sync.":"Synced with Supabase.")).catch(e=>flash("Sync failed: "+e.message))};
 addEventListener("online",()=>{syncLabel();pull().catch(()=>{})});
