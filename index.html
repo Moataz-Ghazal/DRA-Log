@@ -39,6 +39,79 @@ th:first-child,td:first-child{text-align:left}
 .note{color:var(--mute);font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* tabs */
+#tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+#tabs .wrap{display:flex;gap:4px}
+#tabs button{background:none;border-radius:0;min-height:48px;padding:0 16px;color:var(--mute);border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px}
+#tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+#tabs svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pane{display:none}.pane.on{display:block}
+#fab{display:none}
+.cards{display:none}
+/* entry form as a window */
+body.modal{overflow:hidden}
+section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);overflow:auto;padding:40px 16px 0;border:0}
+#formSec>.wrap{margin-bottom:40px}
+#formSec>.wrap{background:var(--plane);border-radius:14px;max-width:820px;padding:24px 24px 0;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#formSec .row.bar{position:sticky;bottom:0;background:var(--plane);padding:14px 0 calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);margin:0 -24px;padding-left:24px;padding-right:24px}
+.fhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.fhead h2{margin:0}
+.x{background:none;font-size:28px;line-height:1;padding:0 8px;color:var(--mute)}
+#formSec .grid.req{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+/* cards (phone) */
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.card .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;font-size:17px}
+.card .t small{font-weight:500;color:var(--mute);font-size:13px;white-space:nowrap}
+.card .m{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;font-size:13px}
+.kv div{display:flex;flex-direction:column}.kv span{color:var(--mute);font-size:11.5px}.kv b{font-variant-numeric:tabular-nums;font-size:14px}
+.pp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
+.pp div{background:var(--plane);border-radius:6px;padding:3px 4px;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.pp span{display:block;color:var(--mute);font-size:10px}
+.big{font-size:30px;font-weight:800;color:var(--dra);line-height:1.1}
+.sg{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.sg span{color:var(--mute)}.sg b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.tap{cursor:pointer}.card.sel{border-color:var(--dra);box-shadow:0 0 0 1px var(--dra)}
+
+@media (max-width:819px){
+  .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  header{padding-bottom:16px}
+  header h1{font-size:28px}header p{font-size:13.5px;margin-top:4px}
+  header .wrap{gap:10px;align-items:center}
+  #newBtn{display:none}
+  header .acts{width:100%;justify-content:space-between;align-items:center}
+  header .acts .sec{min-height:38px;padding:0 14px;font-size:14px}
+  section{padding:20px 0}
+  h2{font-size:20px}
+  .kpi{padding:12px 14px}.kpi b{font-size:24px}.kpi span{font-size:12.5px;line-height:1.3;display:block}
+  .kpis{grid-template-columns:1fr 1fr}
+  /* bottom tab bar */
+  #tabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg)}
+  #tabs .wrap{padding:0}
+  #tabs button{flex:1;flex-direction:column;gap:2px;font-size:11px;min-height:56px;padding:6px 0 4px;border-bottom:0;border-top:3px solid transparent}
+  #tabs button.on{border-top-color:var(--acc);border-bottom:0}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  #fab{display:flex;position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;width:58px;height:58px;border-radius:50%;background:var(--acc);color:#15181c;font-size:32px;font-weight:600;align-items:center;justify-content:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+  /* full-screen form */
+  section#formSec{padding:0;background:var(--plane)}
+  #formSec>.wrap{margin-bottom:0}
+  #formSec>.wrap{border-radius:0;box-shadow:none;max-width:none;padding:calc(14px + env(safe-area-inset-top)) 16px 0;min-height:100%}
+  #formSec .row.bar{margin:0 -16px;padding-left:16px;padding-right:16px}
+  #formSec .row.bar button{flex:1}
+  .grid,#formSec .grid.req{grid-template-columns:1fr 1fr;gap:10px}
+  .wide{grid-column:1/-1}
+  label{font-size:13px}
+  #pGrid{grid-template-columns:1fr 1fr}
+  #pGrid label{font-size:12px;line-height:1.25}
+  fieldset{padding:10px}
+  /* tables become cards */
+  .tbl{display:none}.cards{display:block}
+  .leg{font-size:12.5px;gap:4px 12px;margin-bottom:14px}
+  .ct{font-size:15px}
+  div.mh{font-size:15px;display:block}div.mh i{margin-right:8px;vertical-align:-1px}div.mh span{font-size:12.5px;display:block;margin-top:2px}
+  body:not(.t-log) #fab{display:none}
+}
+</style>
 </head>
 <body>
 
@@ -64,6 +137,13 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn">Download Excel</button><span id="sync"></span></div>
 </div></header>
 <div id="msg" role="status"></div>
+<nav id="tabs" aria-label="Sections"><div class="wrap">
+  <button data-t="log" class="on"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
+  <button data-t="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Charts</button>
+  <button data-t="results"><svg viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>Results</button>
+  <button data-t="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Set-up</button>
+</div></nav>
+<button id="fab" aria-label="New entry">+</button>
 <section id="auth"><div class="box">
   <h1>DRA Trial Log</h1>
   <p class="note">Sign in to your Supabase project "DRA" to sync the log between your iPhone and computer.</p>
@@ -84,12 +164,12 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi.hot b{color:var(--dra)}
 </style>
-<div class="wrap"><div class="kpis">
+<div class="pane on" data-tab="log"><div class="wrap"><div class="kpis">
   <div class="kpi"><span>Entries logged</span><b id="kN">–</b></div>
   <div class="kpi"><span>Latest entry</span><b id="kId">–</b></div>
   <div class="kpi hot"><span>Latest drag reduction, whole line</span><b id="kDr">–</b></div>
   <div class="kpi"><span>Latest flow vs Baseline</span><b id="kQ">–</b></div>
-</div></div>
+</div></div></div>
 
 <style>
 #formSec{display:none;background:var(--plane);border-block:1px solid var(--line)}
@@ -105,18 +185,18 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 #delWrap{margin-left:auto}
 .hint{font-size:13px;color:var(--mute)}
 </style>
-<section id="formSec"><div class="wrap">
-  <h2 id="formTitle">New entry</h2>
+<section id="formSec" role="dialog" aria-modal="true" aria-labelledby="formTitle"><div class="wrap">
+  <div class="fhead"><h2 id="formTitle">New entry</h2><button type="button" class="x" id="xBtn" aria-label="Close">×</button></div>
   <form id="f" novalidate>
     <div class="grid req">
-      <label>Run ID<input id="fId" disabled></label>
-      <label>Entry type<select id="fKind"><option value="baseline">Baseline (no DRA)</option><option value="dra">DRA injection</option></select></label>
-      <label>SUMED mode<select id="fMode"></select></label>
-      <label>Data source<select id="fSrc"><option value="measured">Measured (field reading)</option><option value="simulated">Simulated data</option></select></label>
-      <label id="refWrap">Compare with baseline<select id="fRef"></select></label>
+      <label class="wide">Run ID<input id="fId" disabled></label>
+      <label class="wide">Entry type<select id="fKind"><option value="baseline">Baseline (no DRA)</option><option value="dra">DRA injection</option></select></label>
+      <label class="wide">SUMED mode<select id="fMode"></select></label>
+      <label class="wide">Data source<select id="fSrc"><option value="measured">Measured (field reading)</option><option value="simulated">Simulated data</option></select></label>
+      <label id="refWrap" class="wide">Compare with baseline<select id="fRef"></select></label>
       <label>Date<input type="date" id="fDate" required></label>
       <label>Time<input type="time" id="fTime" required></label>
-      <label>Reading status<select id="fStat"><option value="steady">Steady – line full of DRA</option><option value="transient">Transient – DRA filling</option></select></label>
+      <label class="wide">Reading status<select id="fStat"><option value="steady">Steady – line full of DRA</option><option value="transient">Transient – DRA filling</option></select></label>
       <label>Flow rate (m³/h)<input type="number" step="any" inputmode="decimal" id="fQ"></label>
       <label>DRA @ Ain Sukhna (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm"></label>
       <label>AS injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj"><span class="hint" id="fTgt"></span></label>
@@ -133,7 +213,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       </div>
     </details>
     <label>Notes<textarea id="fNote" rows="2"></textarea></label>
-    <div class="row">
+    <div class="row bar">
       <button class="pri" type="submit" id="saveBtn">Save entry</button>
       <button class="sec" type="button" id="cancelBtn">Cancel</button>
       <span id="delWrap"></span>
@@ -151,7 +231,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .sim{font-size:10px;font-weight:700;background:var(--acc);color:#15181c;border-radius:3px;padding:1px 4px;margin-left:4px;white-space:nowrap}
 .mh{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:800;margin:18px 0 8px}.mh i{width:14px;height:14px;border-radius:3px;display:inline-block}.mh span{font-weight:500;color:var(--mute);font-size:14px}
 </style>
-<section><div class="wrap">
+<section class="pane" data-tab="charts"><div class="wrap">
   <h2>Pipeline pressure and hydraulic gradient</h2>
   <p class="ct">Pressure profile (barg, left) with pipeline elevation (m, right)</p>
   <svg id="chart" class="chart" style="height:320px" role="img" aria-label="Pressure against kilometre point"></svg>
@@ -159,23 +239,23 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <p class="ct">Pipeline profile and hydraulic gradient (m)</p>
   <svg id="hgl" class="chart" style="height:340px" role="img" aria-label="Ground elevation and hydraulic gradient against kilometre point"></svg>
   <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP head limit</span><span><i style="background:var(--m1)"></i>HGL baseline Mode 1</span><span><i style="background:var(--m2)"></i>HGL baseline Mode 2</span><span id="lghW"><i style="background:var(--dra)"></i><span id="lgh">HGL selected entry</span></span></div>
-  <p class="note">The baselines shown are the latest of each mode. Click a row in the log to add that entry to both charts and edit it. The hydraulic gradient is head = elevation + pressure ÷ (ρg), drawn straight between measuring points.</p>
+  <p class="note">The baselines shown are the latest of each mode. Tap an entry in the Log to add it to both charts and edit it. The hydraulic gradient is head = elevation + pressure ÷ (ρg), drawn straight between measuring points.</p>
 </div></section>
 
-<section style="padding-top:0"><div class="wrap">
+<section class="pane on" data-tab="log"><div class="wrap">
   <h2>Log</h2>
-  <div class="scroll"><table id="logT"></table></div>
-  <p class="note">BL = baseline, M1/M2 = SUMED mode, AS = Ain Sukhna, DH = Dahshour; pressures P01–P13 in barg (hover a column heading for its location).</p>
+  <div class="scroll tbl"><table id="logT"></table></div><div class="cards" id="logC"></div>
+  <p class="note">BL = baseline, M1/M2 = SUMED mode, AS = Ain Sukhna, DH = Dahshour; pressures P01–P13 in barg (hover a column heading for its location).</p><p class="note cards">Tap an entry to show it on the charts and edit it.</p>
   <p class="note" id="empty"></p>
 </div></section>
 
-<section style="padding-top:0"><div class="wrap">
+<section class="pane" data-tab="results"><div class="wrap">
   <h2>Results by section</h2>
   <div id="resG"></div>
   <p class="note">Pressure drop is corrected for elevation with the entry's crude density. Drag reduction compares each DRA entry with its baseline (the latest baseline of the same SUMED mode, or the one chosen in the entry), corrected to the same flow with ΔP ∝ Qⁿ. Predicted values use the SUMED simulator's DRA curves.</p>
 </div></section>
 
-<section style="padding-top:0"><div class="wrap">
+<section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
   <h2>Drag reduction by segment</h2>
   <div id="segG"></div>
 </div></section>
@@ -183,7 +263,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <style>
 #setSec{background:var(--plane);border-top:1px solid var(--line)}
 </style>
-<section id="setSec"><div class="wrap">
+<section id="setSec" class="pane" data-tab="setup"><div class="wrap">
   <h2>Trial set-up</h2>
   <form id="cf" novalidate>
     <div class="grid" id="cGrid"></div>
@@ -217,7 +297,7 @@ let db=null,entries=[],cfg={n:1.8},editing=null,selId=null;
 $("pGrid").innerHTML=PTS.map((p,i)=>`<label>${p[0]} ${esc(p[1])} <span class="hint">KP ${p[2]}</span><input type="number" step="any" inputmode="decimal" id="p${i}"></label>`).join("");
 $("fMode").innerHTML='<option value="">Same as previous entry</option>'+MODES.map(m=>`<option>${esc(m)}</option>`).join("");
 $("fCrude").innerHTML='<option value="">Same as before</option>'+Object.keys(CRUDES).map(c=>`<option>${esc(c)}</option>`).join("");
-$("cGrid").innerHTML=CFG.map(([k,l,t])=>`<label>${l}<input type="${t}" ${t=="number"?'step="any"':""} id="c_${k}"></label>`).join("");
+$("cGrid").innerHTML=CFG.map(([k,l,t])=>`<label${k==="name"||k==="notes"?' class="wide"':""}>${l}<input type="${t}" ${t=="number"?'step="any"':""} id="c_${k}"></label>`).join("");
 
 const flash=t=>{const m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(flash.t);flash.t=setTimeout(()=>m.style.display="none",5000)};
 const pad=n=>String(n).padStart(2,"0");
@@ -264,15 +344,20 @@ function render(){
   $("empty").textContent=s.length?"":(db?"No entries yet. Press New entry to log the Baseline first.":"Loading entries…");
   const dshort=d=>{if(!d)return"";const p=d.split("-");return p.length==3?`${+p[2]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]}`:d};
   $("logT").innerHTML=`<thead><tr><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS gal/h</th><th>DH ppm</th><th>DH gal/h</th>${PTS.map(p=>`<th title="${esc(p[1])}">${p[0]}</th>`).join("")}<th style="text-align:left">Notes</th></tr></thead><tbody>${s.map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(gph(e))}</td><td>${f1(e.ppm2)}</td><td>${f1(gph2(e))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
+  const kv=(l,v)=>v===""||v==null?"":`<div><span>${l}</span><b>${v}</b></div>`;
+  $("logC").innerHTML=[...s].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS gal/h",f1(gph(e)))}${kv("DH ppm",f1(e.ppm2))}${kv("DH gal/h",f1(gph2(e)))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
+  const resCard=e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>${isB?"Baseline":"vs "+esc(d.r?rid(d.r):"–")}</small></div><div class="m">${stat(e)} · ${f1(e.q,0)} m³/h${isB?"":" · AS "+f1(e.ppm)+" ppm"+(e.ppm2!=null?" · DH "+f1(e.ppm2)+" ppm":"")}</div>${isB?"":`<div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:8px"><div><span class="note" style="font-size:12px">DR whole line</span><div class="big">${pct(d.w)||"–"}</div></div><div style="text-align:right"><span class="note" style="font-size:12px">Flow vs baseline</span><div style="font-weight:800;font-size:18px">${pct(d.dq)||"–"}</div></div></div>`}<div class="kv">${isB?"":kv("DR AS→DH",pct(d.s1))+kv("DR DH→SK",pct(d.s2))+kv("Pred. AS→DH",pct(predAS(e.ppm)))+kv("Pred. DH→SK",pct(predDH(e)))}${kv("ΔP AS→DH bar",f1(c.s1,2))}${kv("ΔP DH→SK bar",f1(c.s2,2))}${kv("ΔP whole bar",f1(c.w,2))}</div></div>`};
+  const segCard=e=>{const d=drAll(e)||{seg:[]};return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>vs ${esc(d.r?rid(d.r):"–")}</small></div>${SEGS.map(([a,bb],i)=>`<div class="sg"><span>${esc(PTS[a][1])} → ${esc(PTS[bb][1])} · ${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span><b>${pct(d.seg[i])||"–"}</b></div>`).join("")}</div>`};
   const grpMode=e=>{const r=kindOf(e)==="baseline"?e:(refOf(e)||e);return modeOf(r)||"Mode not set"};
   const groups=[];for(const e of s){const m=grpMode(e);let g=groups.find(x=>x.m===m);if(!g)groups.push(g={m,es:[]});g.es.push(e)}
   groups.sort((a,b)=>a.m.localeCompare(b.m));
   const col=m=>mShort(m)==="Mode 1"?"var(--m1)":mShort(m)==="Mode 2"?"var(--m2)":"var(--mute)";
   const head=g=>{const bs=g.es.filter(e=>kindOf(e)==="baseline"),ds=g.es.filter(e=>kindOf(e)==="dra");const best=ds.map(e=>(drAll(e)||{}).w).filter(v=>v!=null);return`<div class="mh"><i style="background:${col(g.m)}"></i>${esc(g.m)}<span>${bs.length} baseline${bs.length==1?"":"s"} · ${ds.length} DRA entr${ds.length==1?"y":"ies"}${best.length?" · best DR whole line "+pct(Math.max(...best)):""}</span></div>`};
-  $("resG").innerHTML=groups.map(g=>head(g)+`<div class="scroll"><table><thead><tr><th>Run ID</th><th>Compared with</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>DH ppm</th><th>ΔP AS→DH bar</th><th>ΔP DH→SK bar</th><th>ΔP whole bar</th><th>DR AS→DH</th><th>DR DH→SK</th><th>DR whole</th><th>Pred. DR AS→DH</th><th>Pred. DR DH→SK</th><th>Flow vs baseline</th></tr></thead><tbody>${g.es.map(e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<tr${isB?' style="background:var(--plane)"':""}><td><b>${esc(rid(e))}</b>${simTag(e)}</td><td>${esc(d.r?rid(d.r):(isB?"—":""))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(e.ppm2)}</td><td>${f1(c.s1,2)}</td><td>${f1(c.s2,2)}</td><td>${f1(c.w,2)}</td><td>${pct(d.s1)}</td><td>${pct(d.s2)}</td><td><b>${pct(d.w)}</b></td><td>${isB?"":pct(predAS(e.ppm))}</td><td>${isB?"":pct(predDH(e))}</td><td>${pct(d.dq)}</td></tr>`}).join("")}</tbody></table></div>`).join("")||'<p class="note">No entries yet.</p>';
-  $("segG").innerHTML=groups.filter(g=>g.es.some(e=>kindOf(e)==="dra")).map(g=>head(g)+`<div class="scroll"><table><thead><tr><th>Run ID</th><th>Compared with</th>${SEGS.map(([a,bb])=>`<th>${esc(PTS[a][1])} →<br>${esc(PTS[bb][1])}<br><span style="font-weight:400">${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span></th>`).join("")}</tr></thead><tbody>${g.es.filter(e=>kindOf(e)==="dra").map(e=>{const d=drAll(e)||{seg:[]};return`<tr><td><b>${esc(rid(e))}</b>${simTag(e)}</td><td>${esc(d.r?rid(d.r):"")}</td>${SEGS.map((x,i)=>`<td>${pct(d.seg[i])}</td>`).join("")}</tr>`}).join("")}</tbody></table></div>`).join("")||'<p class="note">No DRA entries yet.</p>';
+  $("resG").innerHTML=groups.map(g=>head(g)+`<div class="scroll tbl"><table><thead><tr><th>Run ID</th><th>Compared with</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>DH ppm</th><th>ΔP AS→DH bar</th><th>ΔP DH→SK bar</th><th>ΔP whole bar</th><th>DR AS→DH</th><th>DR DH→SK</th><th>DR whole</th><th>Pred. DR AS→DH</th><th>Pred. DR DH→SK</th><th>Flow vs baseline</th></tr></thead><tbody>${g.es.map(e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<tr${isB?' style="background:var(--plane)"':""}><td><b>${esc(rid(e))}</b>${simTag(e)}</td><td>${esc(d.r?rid(d.r):(isB?"—":""))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(e.ppm2)}</td><td>${f1(c.s1,2)}</td><td>${f1(c.s2,2)}</td><td>${f1(c.w,2)}</td><td>${pct(d.s1)}</td><td>${pct(d.s2)}</td><td><b>${pct(d.w)}</b></td><td>${isB?"":pct(predAS(e.ppm))}</td><td>${isB?"":pct(predDH(e))}</td><td>${pct(d.dq)}</td></tr>`}).join("")}</tbody></table></div><div class="cards">${g.es.map(resCard).join("")}</div>`).join("")||'<p class="note">No entries yet.</p>';
+  $("segG").innerHTML=groups.filter(g=>g.es.some(e=>kindOf(e)==="dra")).map(g=>head(g)+`<div class="scroll tbl"><table><thead><tr><th>Run ID</th><th>Compared with</th>${SEGS.map(([a,bb])=>`<th>${esc(PTS[a][1])} →<br>${esc(PTS[bb][1])}<br><span style="font-weight:400">${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span></th>`).join("")}</tr></thead><tbody>${g.es.filter(e=>kindOf(e)==="dra").map(e=>{const d=drAll(e)||{seg:[]};return`<tr><td><b>${esc(rid(e))}</b>${simTag(e)}</td><td>${esc(d.r?rid(d.r):"")}</td>${SEGS.map((x,i)=>`<td>${pct(d.seg[i])}</td>`).join("")}</tr>`}).join("")}</tbody></table></div><div class="cards">${g.es.filter(e=>kindOf(e)==="dra").map(segCard).join("")}</div>`).join("")||'<p class="note">No DRA entries yet.</p>';
   draw();
 }
+$("logC").addEventListener("click",ev=>{const c=ev.target.closest(".card[data-id]");if(!c)return;selId=c.dataset.id;openForm(entries.find(e=>e.id===selId));render()});
 $("logT").addEventListener("click",ev=>{const tr=ev.target.closest("tr[data-id]");if(!tr)return;selId=tr.dataset.id;openForm(entries.find(e=>e.id===selId));render()});
 
 // ---------- chart
@@ -289,7 +374,7 @@ function draw(){
   const series=[[b1,"var(--m1)",2.5],[b2,"var(--m2)",2.5],[sel,"var(--dra)",3]].filter(a=>a[0]);
   const W=svg.clientWidth||800,L=50,R=46,T=12,B=30;
   const X=k=>L+(W-L-R)*k/320;
-  const grid=(H,y,max,step)=>{let g="";for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;for(let k=0;k<=320;k+=40)g+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle">${k} km</text>`;g+=`<line x1="${X(138.8)}" x2="${X(138.8)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(138.8)+4}" y="${T+12}">Dahshour</text>`;return g};
+  const grid=(H,y,max,step)=>{let g="";for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;const st=W<560?80:40;for(let k=0;k<=320;k+=st)g+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle">${k}${W<560&&k?"":" km"}</text>`;g+=`<line x1="${X(138.8)}" x2="${X(138.8)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(138.8)+4}" y="${T+12}">Dahshour</text>`;return g};
   const pl=(pts,col,w,dash)=>pts.length?`<polyline fill="none" stroke="${col}" stroke-width="${w}"${dash?' stroke-dasharray="6 5"':""} points="${pts.map(a=>(+a[0]).toFixed(1)+","+(+a[1]).toFixed(1)).join(" ")}"/>`:"";
   const dots=(pts,col)=>pts.map(a=>`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" fill="${col}"/>`).join("");
   {const H=320,vals=[...MAOPS.map(m=>m[1]),...series.flatMap(([e])=>(e.p||[]).filter(v=>v!=null))];
@@ -329,7 +414,7 @@ function previewId(){statLabels();
   $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
 }
 function openForm(e){
-  editing=e||null;$("formSec").style.display="block";
+  editing=e||null;$("formSec").style.display="block";document.body.classList.add("modal");
   const s=sorted(),last=s[s.length-1];
   $("formTitle").textContent=e?`Edit ${rid(e)}`:"New entry";
   const [d,t]=nowLocal();
@@ -345,14 +430,22 @@ function openForm(e){
   $("fNote").value=e?e.note||"":($("fKind").value==="baseline"?"Baseline – no DRA injected":"");
   $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:"");previewId();dhShow();
   $("delWrap").innerHTML=e?'<button class="sec" type="button" id="delBtn">Delete entry</button>':"";
-  tgt();$("formSec").scrollIntoView({behavior:"smooth",block:"start"});$("fQ").focus({preventScroll:true});
+  tgt();$("formSec").scrollTop=0;if(!matchMedia("(pointer:coarse)").matches)$("fQ").focus({preventScroll:true});
 }
 $("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
 $("fMode").addEventListener("change",previewId);
 function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value);$("fTgt").textContent=q&&c!=null?`Target ${(q*c/1000/GAL).toFixed(1)} gal/h`:"";$("fTgt2").textContent=q&&c2!=null?`Target ${(q*c2/1000/GAL).toFixed(1)} gal/h`:""}
 function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
 $("fQ").addEventListener("input",tgt);$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
-const closeForm=()=>{$("formSec").style.display="none";editing=null};
+const closeForm=()=>{$("formSec").style.display="none";document.body.classList.remove("modal");editing=null};
+$("xBtn").onclick=()=>closeForm();
+$("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm()});
+addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("formSec").style.display==="block")closeForm()});
+$("fab").onclick=()=>$("newBtn").onclick();
+// tabs
+function showTab(t){document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw)}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
+{let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
 $("newBtn").onclick=()=>{selId=null;openForm(null);render()};
 $("cancelBtn").onclick=closeForm;
 $("delWrap").addEventListener("click",async ev=>{
