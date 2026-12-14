@@ -111,6 +111,19 @@ section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);
   div.mh{font-size:15px;display:block}div.mh i{margin-right:8px;vertical-align:-1px}div.mh span{font-size:12.5px;display:block;margin-top:2px}
   body:not(.t-log) #fab{display:none}
 }
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:56px;height:56px;border-radius:13px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+#auth .logo,#noacc .logo{width:52px;height:52px;box-shadow:none}
+.vo{display:none}
+header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;align-self:center}
+body.viewer .vo{display:inline-flex;align-items:center}
+body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer #newBtn,body.viewer #fab,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup]{display:none!important}
+#noacc{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
+#noacc .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
+body.noaccess #noacc{display:block}
+.mem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);max-width:520px}
+.mem button{min-height:36px;padding:0 12px;font-size:14px}
+@media (max-width:819px){.logo{width:44px;height:44px;border-radius:10px}.brand{gap:12px}}
 </style>
 </head>
 <body>
@@ -133,8 +146,8 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
 #msg{background:var(--acc);color:#15181c;padding:10px 20px;font-weight:600;display:none}
 </style>
 <header><div class="wrap">
-  <div><h1>DRA Trial Log</h1><p id="sub">SUMED pipeline · Ain Sukhna → Sidi Kerir · LP100</p></div>
-  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn">Download Excel</button><span id="sync"></span></div>
+  <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><div><h1>DRA Trial Log</h1><p id="sub">SUMED pipeline · Ain Sukhna → Sidi Kerir · LP100</p></div></div>
+  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn">Download Excel</button><span class="vo">View only</span><button class="sec vo" id="voOut" type="button">Sign out</button><span id="sync"></span></div>
 </div></header>
 <div id="msg" role="status"></div>
 <nav id="tabs" aria-label="Sections"><div class="wrap">
@@ -145,8 +158,8 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
 </div></nav>
 <button id="fab" aria-label="New entry">+</button>
 <section id="auth"><div class="box">
-  <h1>DRA Trial Log</h1>
-  <p class="note">Sign in to your Supabase project "DRA" to sync the log between your iPhone and computer.</p>
+  <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><h1>DRA Trial Log</h1></div>
+  <p class="note">Sign in to see the SUMED DRA trial log. New here? Enter your email, choose a password and tap Create account.</p>
   <div id="cfgBox" style="display:grid;gap:14px">
     <label>Supabase project URL<input id="aUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocorrect="off"></label>
     <label>Anon / publishable key<input id="aKey" autocapitalize="off" autocorrect="off"></label>
@@ -155,6 +168,12 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <label>Password<input id="aPass" type="password" autocomplete="current-password"></label>
   <div class="row"><button class="pri" id="inBtn">Sign in</button><button class="sec" id="upBtn">Create account</button></div>
   <div id="authMsg" role="status"></div>
+</div></section>
+<section id="noacc"><div class="box">
+  <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><h1>DRA Trial Log</h1></div>
+  <p>Your account <b id="naEmail"></b> doesn't have access to this log yet.</p>
+  <p class="note">Ask the trial owner to add this email to the viewer list, then tap Check again.</p>
+  <div class="row"><button class="pri" id="naRetry" type="button">Check again</button><button class="sec" id="naOut" type="button">Sign out</button></div>
 </div></section>
 
 <style>
@@ -168,7 +187,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <div class="kpi"><span>Entries logged</span><b id="kN">–</b></div>
   <div class="kpi"><span>Latest entry</span><b id="kId">–</b></div>
   <div class="kpi hot"><span>Latest drag reduction, whole line</span><b id="kDr">–</b></div>
-  <div class="kpi"><span>Latest flow vs Baseline</span><b id="kQ">–</b></div>
+  <div class="kpi vq"><span>Latest flow vs Baseline</span><b id="kQ">–</b></div>
 </div></div></div>
 
 <style>
@@ -272,7 +291,11 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <h2 style="margin-top:28px">Account and sync</h2>
   <p class="note" id="acct"></p>
   <div class="row" style="margin-bottom:24px"><button class="sec" type="button" id="syncBtn">Sync now</button><button class="sec" type="button" id="outBtn">Sign out</button></div>
-  <h2>Backup</h2>
+  <h2>Who can view</h2>
+  <p class="note">People you add here can sign in with that email and see the Log and Charts only. They can't see Results, Set-up or Download Excel, and can't add or edit entries. They create their own password with "Create account".</p>
+  <div class="row"><input id="mEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com" style="max-width:340px;flex:1"><button class="sec" id="mAdd" type="button">Add viewer</button></div>
+  <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
+  <h2 style="margin-top:24px">Backup</h2>
   <p class="note">Export saves the set-up and every entry as one .json file. Import loads such a file (for example the backup from the Claude version of this log). Entries with the same ID are overwritten; others are kept.</p>
   <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg"></span></div>
   <form style="display:none">
@@ -292,6 +315,7 @@ const num=v=>v===""||v==null||isNaN(+v)?null:+v;
 const f1=(v,d=1)=>v==null||!isFinite(v)?"":(+v).toFixed(d);
 const pct=v=>v==null||!isFinite(v)?"":(v*100).toFixed(1)+"%";
 let db=null,entries=[],cfg={n:1.8},editing=null,selId=null;
+var role=(()=>{try{return JSON.parse(localStorage.getItem("dra.role"))}catch(e){return null}})();
 
 // ---------- form scaffolding
 $("pGrid").innerHTML=PTS.map((p,i)=>`<label>${p[0]} ${esc(p[1])} <span class="hint">KP ${p[2]}</span><input type="number" step="any" inputmode="decimal" id="p${i}"></label>`).join("");
@@ -414,6 +438,7 @@ function previewId(){statLabels();
   $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
 }
 function openForm(e){
+  if(role!=="owner")return;
   editing=e||null;$("formSec").style.display="block";document.body.classList.add("modal");
   const s=sorted(),last=s[s.length-1];
   $("formTitle").textContent=e?`Edit ${rid(e)}`:"New entry";
@@ -443,7 +468,7 @@ $("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm
 addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("formSec").style.display==="block")closeForm()});
 $("fab").onclick=()=>$("newBtn").onclick();
 // tabs
-function showTab(t){document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw)}
+function showTab(t){if(role!=="owner"&&(t==="results"||t==="setup"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw)}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
 {let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
 $("newBtn").onclick=()=>{selId=null;openForm(null);render()};
@@ -523,7 +548,7 @@ function syncLabel(){
   const el=$("sync");if(!el)return;
   const n=queue.length;
   el.className=n||lastErr||!navigator.onLine?"warn":"";
-  el.textContent=!user?"":!navigator.onLine?(n?`Offline · ${n} change${n>1?"s":""} waiting`:"Offline"):n?`${n} change${n>1?"s":""} to sync`:lastErr?"Sync problem – tap Sync now":"Synced";
+  el.textContent=!user||role==="none"?"":role==="viewer"&&!n?(navigator.onLine?"Up to date":"Offline"):!navigator.onLine?(n?`Offline · ${n} change${n>1?"s":""} waiting`:"Offline"):n?`${n} change${n>1?"s":""} to sync`:lastErr?"Sync problem – tap Sync now":"Synced";
 }
 function applyOp(op){
   if(op.t==="put")store.entries[op.id]=op.data;
@@ -553,9 +578,9 @@ async function flush(){
   finally{flushing=false;syncLabel()}
 }
 async function pull(){
-  if(!sb||!user||!navigator.onLine)return;
+  if(!sb||!user||!navigator.onLine||role==="none")return;
   await flush();
-  const [a,b]=await Promise.all([sb.from("dra_entries").select("id,data"),sb.from("dra_config").select("data").eq("user_id",user.id).maybeSingle()]);
+  const [a,b]=await Promise.all([sb.from("dra_entries").select("id,data"),sb.from("dra_config").select("data").limit(1).maybeSingle()]);
   if(a.error||b.error){lastErr=a.error||b.error;syncLabel();if(/relation|does not exist|schema cache/i.test(lastErr.message||""))flash("The DRA tables are missing in Supabase. Run supabase-setup.sql in the SQL Editor.");return}
   const ent={};a.data.forEach(r=>ent[r.id]=r.data);
   store={entries:ent,config:b.data?b.data.data:{}};
@@ -575,10 +600,43 @@ function makeClient(){
   try{return window.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"dra.auth"}})}catch(e){return null}
 }
 let rt=null;
+async function loadRole(){
+  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data;lsSet("dra.role",role)}}catch(e){}}
+  applyRole();
+}
+function applyRole(){
+  const b=document.body;b.classList.toggle("viewer",role==="viewer");b.classList.toggle("noaccess",role==="none");
+  if(user)$("naEmail").textContent=user.email;
+  if(role!=="owner"){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"))showTab("log");if($("formSec").style.display==="block")closeForm()}
+  else loadMembers();
+  syncLabel();
+}
+async function loadMembers(){
+  if(!sb||!user||role!=="owner")return;
+  const r=await sb.from("dra_members").select("email,added_at").order("added_at");
+  if(r.error){$("mMsg").textContent="Could not load the viewer list: "+r.error.message;return}
+  $("mList").innerHTML=r.data.length?r.data.map(m=>`<div class="mem"><span>${esc(m.email)}</span><button class="sec" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join(""):'<p class="note">No viewers yet.</p>';
+}
+$("mAdd").onclick=async()=>{
+  const em=$("mEmail").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$("mMsg").textContent="Enter a valid email.";return}
+  const r=await sb.from("dra_members").upsert({email:em},{onConflict:"email"});
+  if(r.error){$("mMsg").textContent="Could not add: "+r.error.message;return}
+  $("mEmail").value="";$("mMsg").textContent=`${em} can now view the Log and Charts.`;loadMembers();
+};
+$("mList").addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-rm]");if(!b)return;
+  if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirm remove";b.style.background="var(--bad)";b.style.color="#fff";return}
+  const r=await sb.from("dra_members").delete().eq("email",b.dataset.rm);
+  $("mMsg").textContent=r.error?"Could not remove: "+r.error.message:`${b.dataset.rm} removed.`;loadMembers();
+});
+$("naRetry").onclick=async()=>{await loadRole();if(role!=="none")pull().catch(()=>{})};
+$("naOut").onclick=()=>$("outBtn").onclick();
+$("voOut").onclick=()=>$("outBtn").onclick();
 function startSession(u){
   user=u;db=local;
   $("acct").textContent=`Signed in as ${u.email}. Entries are saved on this device straight away and sent to Supabase when there is a connection.`;
-  showAuth(false);emit();pull().catch(()=>{});
+  showAuth(false);applyRole();emit();loadRole().then(()=>{if(role!=="none")pull().catch(()=>{})});
   if(!rt)rt=sb.channel("dra-log")
     .on("postgres_changes",{event:"*",schema:"public",table:"dra_entries"},schedulePull)
     .on("postgres_changes",{event:"*",schema:"public",table:"dra_config"},schedulePull)
@@ -602,7 +660,7 @@ $("aPass").addEventListener("keydown",e=>{if(e.key==="Enter")authAction("in")});
 $("outBtn").onclick=async()=>{
   if(queue.length&&!confirm(`${queue.length} change(s) have not reached Supabase yet and will be lost. Sign out anyway?`))return;
   try{await sb.auth.signOut()}catch(e){}
-  store={entries:{},config:{}};queue=[];user=null;db=null;persist();emit();showAuth(true);
+  store={entries:{},config:{}};queue=[];user=null;db=null;role=null;lsSet("dra.role",null);persist();applyRole();document.body.classList.remove("viewer","noaccess");emit();showAuth(true);
 };
 $("syncBtn").onclick=()=>{lastErr=null;pull().then(()=>flash(queue.length?"Some changes are still waiting to sync.":"Synced with Supabase.")).catch(e=>flash("Sync failed: "+e.message))};
 addEventListener("online",()=>{syncLabel();pull().catch(()=>{})});
