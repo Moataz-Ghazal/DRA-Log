@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DRA Log">
+<meta name="theme-color" content="#0f3d56">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<title>DRA Trial Log</title>
+<meta name="description" content="A field log for a drag-reducing agent trial on a crude oil pipeline. Operators press New entry to record date, time, flow, DRA dose and pressures at thirteen points along the line; the page numbers each entry, plots the pressure profile against the baseline and works out pressure drop and drag reduction per section. Clean industrial look with a pressure profile chart, entry form and result tables, with an Excel download.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5d6670,#9aa3ad);--line:light-dark(#d8d8d4,#30353b);--plane:light-dark(#efefec,#1b1e22);--deep:light-dark(#0f3d56,#0b2b3d);--acc:#ffd400;--base:light-dark(#7a8794,#8d99a5);--dra:light-dark(#0a7ea8,#41b6e6);--bad:light-dark(#b42318,#ff7a6e);--m1:light-dark(#3b5b78,#9fb9d1);--m2:light-dark(#d9762b,#f3a35f);--earth:light-dark(#cdbb94,#4d4434)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;margin:0;font-weight:800}h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:28px 0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#15181c}.sec{background:var(--plane);color:var(--ink);border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{white-space:normal;font-size:12px;line-height:1.2;vertical-align:bottom}
+td.w{white-space:normal;text-align:left;min-width:90px}
+@media(max-width:1100px){table{font-size:11.5px}th{font-size:10.5px}th,td{padding:5px 3px}td{white-space:normal}td.w{min-width:60px}}
+@media(max-width:800px){#logT{font-size:10.5px}#logT th{font-size:10px}#logT th,#logT td{padding:4px 2px}#logT td.w{min-width:40px}}
+th{font-weight:700;color:var(--mute);background:var(--plane);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+.note{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 0 22px}
+.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+body{padding-bottom:env(safe-area-inset-bottom)}
+#sync{font-size:13px;color:#bcd3df;align-self:center}
+#sync.warn{color:var(--acc)}
+#auth{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
+#auth .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
+#auth h1{font-size:34px}
+#authMsg{min-height:1.5em;color:var(--bad);font-size:14px}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#bcd3df}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+header .sec{background:transparent;color:#fff;border-color:#4d7a92}
+#msg{background:var(--acc);color:#15181c;padding:10px 20px;font-weight:600;display:none}
+</style>
+<header><div class="wrap">
+  <div><h1>DRA Trial Log</h1><p id="sub">SUMED pipeline · Ain Sukhna → Sidi Kerir · LP100</p></div>
+  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn">Download Excel</button><span id="sync"></span></div>
+</div></header>
+<div id="msg" role="status"></div>
+<section id="auth"><div class="box">
+  <h1>DRA Trial Log</h1>
+  <p class="note">Sign in to your Supabase project "DRA" to sync the log between your iPhone and computer.</p>
+  <div id="cfgBox" style="display:grid;gap:14px">
+    <label>Supabase project URL<input id="aUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocorrect="off"></label>
+    <label>Anon / publishable key<input id="aKey" autocapitalize="off" autocorrect="off"></label>
+  </div>
+  <label>Email<input id="aEmail" type="email" autocomplete="username" autocapitalize="off"></label>
+  <label>Password<input id="aPass" type="password" autocomplete="current-password"></label>
+  <div class="row"><button class="pri" id="inBtn">Sign in</button><button class="sec" id="upBtn">Create account</button></div>
+  <div id="authMsg" role="status"></div>
+</div></section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-bottom:1px solid var(--line)}
+.kpi{padding:16px 20px;border-right:1px solid var(--line)}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi.hot b{color:var(--dra)}
+</style>
+<div class="wrap"><div class="kpis">
+  <div class="kpi"><span>Entries logged</span><b id="kN">–</b></div>
+  <div class="kpi"><span>Latest entry</span><b id="kId">–</b></div>
+  <div class="kpi hot"><span>Latest drag reduction, whole line</span><b id="kDr">–</b></div>
+  <div class="kpi"><span>Latest flow vs Baseline</span><b id="kQ">–</b></div>
+</div></div>
+
+<style>
+#formSec{display:none;background:var(--plane);border-block:1px solid var(--line)}
+form{display:grid;gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+.req label{color:var(--ink);font-weight:700}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0}
+legend{font-weight:700;padding:0 6px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#delWrap{margin-left:auto}
+.hint{font-size:13px;color:var(--mute)}
+</style>
+<section id="formSec"><div class="wrap">
+  <h2 id="formTitle">New entry</h2>
+  <form id="f" novalidate>
+    <div class="grid req">
+      <label>Run ID<input id="fId" disabled></label>
+      <label>Entry type<select id="fKind"><option value="baseline">Baseline (no DRA)</option><option value="dra">DRA injection</option></select></label>
+      <label>SUMED mode<select id="fMode"></select></label>
+      <label>Data source<select id="fSrc"><option value="measured">Measured (field reading)</option><option value="simulated">Simulated data</option></select></label>
+      <label id="refWrap">Compare with baseline<select id="fRef"></select></label>
+      <label>Date<input type="date" id="fDate" required></label>
+      <label>Time<input type="time" id="fTime" required></label>
+      <label>Reading status<select id="fStat"><option value="steady">Steady – line full of DRA</option><option value="transient">Transient – DRA filling</option></select></label>
+      <label>Flow rate (m³/h)<input type="number" step="any" inputmode="decimal" id="fQ"></label>
+      <label>DRA @ Ain Sukhna (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm"></label>
+      <label>AS injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj"><span class="hint" id="fTgt"></span></label>
+      <label class="dh">DRA @ Dahshour (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm2"></label>
+      <label class="dh">Dahshour injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj2"><span class="hint" id="fTgt2"></span></label>
+    </div>
+    <fieldset class="req"><legend>Pressures (barg)</legend><div class="grid" id="pGrid"></div></fieldset>
+    <details><summary>Crude and pumps (fill only if changed)</summary>
+      <div class="grid">
+        <label>Crude in line<select id="fCrude"></select></label>
+        <label>AS mains running<input type="number" step="1" id="fMains"></label>
+        <label>AS boosters running<input type="number" step="1" id="fBoost"></label>
+        <label>Dahshour GTs running<input type="number" step="1" id="fGt"></label>
+      </div>
+    </details>
+    <label>Notes<textarea id="fNote" rows="2"></textarea></label>
+    <div class="row">
+      <button class="pri" type="submit" id="saveBtn">Save entry</button>
+      <button class="sec" type="button" id="cancelBtn">Cancel</button>
+      <span id="delWrap"></span>
+    </div>
+  </form>
+</div></section>
+
+<style>
+.chart{width:100%;display:block}
+.chart text{font-size:12px;fill:var(--mute);font-family:inherit}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 18px}
+.leg i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+.leg i.d{height:0;border-top:2px dashed}
+.ct{font-weight:700;margin:4px 0 2px}
+.sim{font-size:10px;font-weight:700;background:var(--acc);color:#15181c;border-radius:3px;padding:1px 4px;margin-left:4px;white-space:nowrap}
+.mh{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:800;margin:18px 0 8px}.mh i{width:14px;height:14px;border-radius:3px;display:inline-block}.mh span{font-weight:500;color:var(--mute);font-size:14px}
+</style>
+<section><div class="wrap">
+  <h2>Pipeline pressure and hydraulic gradient</h2>
+  <p class="ct">Pressure profile (barg, left) with pipeline elevation (m, right)</p>
+  <svg id="chart" class="chart" style="height:320px" role="img" aria-label="Pressure against kilometre point"></svg>
+  <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP</span><span><i style="background:var(--m1)"></i><span id="lg1">Baseline Mode 1</span></span><span><i style="background:var(--m2)"></i><span id="lg2">Baseline Mode 2</span></span><span id="lgsW"><i style="background:var(--dra)"></i><span id="lgs">Selected entry</span></span></div>
+  <p class="ct">Pipeline profile and hydraulic gradient (m)</p>
+  <svg id="hgl" class="chart" style="height:340px" role="img" aria-label="Ground elevation and hydraulic gradient against kilometre point"></svg>
+  <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP head limit</span><span><i style="background:var(--m1)"></i>HGL baseline Mode 1</span><span><i style="background:var(--m2)"></i>HGL baseline Mode 2</span><span id="lghW"><i style="background:var(--dra)"></i><span id="lgh">HGL selected entry</span></span></div>
+  <p class="note">The baselines shown are the latest of each mode. Click a row in the log to add that entry to both charts and edit it. The hydraulic gradient is head = elevation + pressure ÷ (ρg), drawn straight between measuring points.</p>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <h2>Log</h2>
+  <div class="scroll"><table id="logT"></table></div>
+  <p class="note">BL = baseline, M1/M2 = SUMED mode, AS = Ain Sukhna, DH = Dahshour; pressures P01–P13 in barg (hover a column heading for its location).</p>
+  <p class="note" id="empty"></p>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <h2>Results by section</h2>
+  <div id="resG"></div>
+  <p class="note">Pressure drop is corrected for elevation with the entry's crude density. Drag reduction compares each DRA entry with its baseline (the latest baseline of the same SUMED mode, or the one chosen in the entry), corrected to the same flow with ΔP ∝ Qⁿ. Predicted values use the SUMED simulator's DRA curves.</p>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <h2>Drag reduction by segment</h2>
+  <div id="segG"></div>
+</div></section>
+
+<style>
+#setSec{background:var(--plane);border-top:1px solid var(--line)}
+</style>
+<section id="setSec"><div class="wrap">
+  <h2>Trial set-up</h2>
+  <form id="cf" novalidate>
+    <div class="grid" id="cGrid"></div>
+    <div class="row"><button class="sec" type="submit">Save set-up</button><span class="note" id="cMsg"></span></div>
+  </form>
+  <h2 style="margin-top:28px">Account and sync</h2>
+  <p class="note" id="acct"></p>
+  <div class="row" style="margin-bottom:24px"><button class="sec" type="button" id="syncBtn">Sync now</button><button class="sec" type="button" id="outBtn">Sign out</button></div>
+  <h2>Backup</h2>
+  <p class="note">Export saves the set-up and every entry as one .json file. Import loads such a file (for example the backup from the Claude version of this log). Entries with the same ID are overwritten; others are kept.</p>
+  <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg"></span></div>
+  <form style="display:none">
+  </form>
+</div></section>
+
+<script>
+{
+const PTS=[["P01","Ain Sukhna outlet",0,9.3,97.1],["P02","Valve 2",40.585,248.95,66.1],["P03","Valve 3",83.145,315.5,57.3],["P04","Surge relief station",102,52.7,70.5],["P05","East Nile bank",106.088,20.8,70.5],["P06","West Nile bank",107.458,21.1,70.5],["P07","Dahshour inlet",138.77,149.44,97.1],["P08","Dahshour outlet",138.9,151.22,97.1],["P09","Valve 9",167.347,123.05,88.2],["P10","Valve 11",205.261,24.15,70.5],["P11","Valve 12",226.396,17,61.8],["P12","Valve 13",286.804,30.6,52.9],["P13","Sidi Kerir inlet",318.98,6.3,52.9]];
+const CRUDES={"Arab Light":852.4,"Belayim Land":920.8,"Basrah Medium":884,"Belayim Marine":885.3,"Murban":822.5,"Qarun":847.7,"Ras Gharib":931.6,"Upper Zakum":859.3,"Albacora":935.4,"Arab Heavy":893.9,"B22":929.1,"Eastern Desert":864.3,"Es Sider":837.8,"Geyisum":913.9,"Iracima":863.2,"Ras Badran":916.7,"Garib Light":900,"Syrian Heavy":906.8,"Sinai Blend":912,"Syrian Light":863,"Suez Mix":866.4,"Zafarana":926.4,"Kuwait Export (KU)":868.1};
+const MODES=["Mode 1 – 2 fixed mains, Dahshour bypassed","Mode 2 – 2 fixed + VS mains, 1 GT at Dahshour","Mode 3 – 3 fixed + VS mains, 2 GTs at Dahshour"];
+const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[7,8],[8,9],[9,10],[10,11],[11,12]];
+const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>v===""||v==null||isNaN(+v)?null:+v;
+const f1=(v,d=1)=>v==null||!isFinite(v)?"":(+v).toFixed(d);
+const pct=v=>v==null||!isFinite(v)?"":(v*100).toFixed(1)+"%";
+let db=null,entries=[],cfg={n:1.8},editing=null,selId=null;
+
+// ---------- form scaffolding
+$("pGrid").innerHTML=PTS.map((p,i)=>`<label>${p[0]} ${esc(p[1])} <span class="hint">KP ${p[2]}</span><input type="number" step="any" inputmode="decimal" id="p${i}"></label>`).join("");
+$("fMode").innerHTML='<option value="">Same as previous entry</option>'+MODES.map(m=>`<option>${esc(m)}</option>`).join("");
+$("fCrude").innerHTML='<option value="">Same as before</option>'+Object.keys(CRUDES).map(c=>`<option>${esc(c)}</option>`).join("");
+$("cGrid").innerHTML=CFG.map(([k,l,t])=>`<label>${l}<input type="${t}" ${t=="number"?'step="any"':""} id="c_${k}"></label>`).join("");
+
+const flash=t=>{const m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(flash.t);flash.t=setTimeout(()=>m.style.display="none",5000)};
+const pad=n=>String(n).padStart(2,"0");
+const nowLocal=()=>{const d=new Date();return[`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,`${pad(d.getHours())}:${pad(d.getMinutes())}`]};
+
+// ---------- calculations
+const sorted=()=>entries.slice().sort((a,b)=>a.n-b.n);
+const kindOf=e=>e.kind||(e.n===0?"baseline":"dra");
+const before=e=>sorted().filter(x=>x.n<=e.n);
+function modeOf(e){let m="";for(const x of before(e))if(x.mode)m=x.mode;return e.mode||m}
+const mShort=m=>m?m.slice(0,6):"";
+function rho(e){let c="";for(const x of before(e))if(x.crude)c=x.crude;return CRUDES[e.crude||c]??null}
+let LBL={};
+function relabel(){LBL={};let d=0;const cnt={};for(const e of sorted()){if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;LBL[e.id]="Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else{d++;LBL[e.id]="DRA-"+d}}}
+const rid=e=>e?LBL[e.id]||"":"";
+function refOf(e){
+  if(!e||kindOf(e)==="baseline")return null;
+  if(e.ref){const r=entries.find(x=>x.id===e.ref&&kindOf(x)==="baseline");if(r)return r}
+  const m=mShort(modeOf(e));let same=null,any=null;
+  for(const x of before(e))if(kindOf(x)==="baseline"){any=x;if(mShort(modeOf(x))===m)same=x}
+  return same||any;
+}
+function dp(e,a,b){const p=e.p||[],r=rho(e);if(p[a]==null||p[b]==null||r==null)return null;return p[a]-p[b]+r*9.80665*(PTS[a][3]-PTS[b][3])/1e5}
+function calc(e){const s1=dp(e,0,6),s2=dp(e,7,12);return{s1,s2,w:s1!=null&&s2!=null?s1+s2:null,seg:SEGS.map(([a,b])=>dp(e,a,b))}}
+function drAll(e){const r=refOf(e);if(!r)return null;const c=calc(e),cr=calc(r);const k=(r.q&&e.q)?Math.pow(e.q/r.q,+cfg.n||1.8):1;const f=(x,xb)=>x==null||xb==null||!xb?null:1-x/(xb*k);return{r,s1:f(c.s1,cr.s1),s2:f(c.s2,cr.s2),w:f(c.w,cr.w),seg:c.seg.map((v,i)=>f(v,cr.seg[i])),dq:r.q&&e.q?e.q/r.q-1:null}}
+const predAS=c=>c>0?.856*c/(9.9+c):null;
+const predDH=e=>e.ppm2>0?.857*e.ppm2/(10.7+e.ppm2):(e.ppm>0?.857*e.ppm/(10.7+e.ppm):null);
+const GAL=3.78541;const gph=e=>e.injg!=null?e.injg:(e.inj!=null?e.inj/GAL:null);const gph2=e=>e.injg2!=null?e.injg2:(e.inj2!=null?e.inj2/GAL:null);
+const simTag=e=>e&&e.src==="simulated"?' <span class="sim">Simulated</span>':"";const simTxt=e=>e&&e.src==="simulated"?" – simulated":"";
+const stat=e=>e.status==="transient"?"Transient":"Steady";
+
+// ---------- render
+function render(){
+  relabel();
+  const s=sorted();
+  $("sub").textContent=`SUMED pipeline · ${cfg.line||"Line 1"} · Ain Sukhna → Sidi Kerir · ${cfg.product||"LP100"}${cfg.supplier?" ("+cfg.supplier+")":""}`;
+  $("kN").textContent=s.length;
+  const last=s[s.length-1];
+  $("kId").textContent=last?rid(last):"–";
+  const lastDr=[...s].reverse().map(e=>drAll(e)).find(d=>d&&d.w!=null);
+  $("kDr").textContent=lastDr?pct(lastDr.w):"–";
+  const ld=last?drAll(last):null;
+  $("kQ").textContent=ld&&ld.dq!=null?(ld.dq>=0?"+":"")+pct(ld.dq):"–";
+  $("empty").textContent=s.length?"":(db?"No entries yet. Press New entry to log the Baseline first.":"Loading entries…");
+  const dshort=d=>{if(!d)return"";const p=d.split("-");return p.length==3?`${+p[2]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]}`:d};
+  $("logT").innerHTML=`<thead><tr><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS gal/h</th><th>DH ppm</th><th>DH gal/h</th>${PTS.map(p=>`<th title="${esc(p[1])}">${p[0]}</th>`).join("")}<th style="text-align:left">Notes</th></tr></thead><tbody>${s.map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(gph(e))}</td><td>${f1(e.ppm2)}</td><td>${f1(gph2(e))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
+  const grpMode=e=>{const r=kindOf(e)==="baseline"?e:(refOf(e)||e);return modeOf(r)||"Mode not set"};
+  const groups=[];for(const e of s){const m=grpMode(e);let g=groups.find(x=>x.m===m);if(!g)groups.push(g={m,es:[]});g.es.push(e)}
+  groups.sort((a,b)=>a.m.localeCompare(b.m));
+  const col=m=>mShort(m)==="Mode 1"?"var(--m1)":mShort(m)==="Mode 2"?"var(--m2)":"var(--mute)";
+  const head=g=>{const bs=g.es.filter(e=>kindOf(e)==="baseline"),ds=g.es.filter(e=>kindOf(e)==="dra");const best=ds.map(e=>(drAll(e)||{}).w).filter(v=>v!=null);return`<div class="mh"><i style="background:${col(g.m)}"></i>${esc(g.m)}<span>${bs.length} baseline${bs.length==1?"":"s"} · ${ds.length} DRA entr${ds.length==1?"y":"ies"}${best.length?" · best DR whole line "+pct(Math.max(...best)):""}</span></div>`};
+  $("resG").innerHTML=groups.map(g=>head(g)+`<div class="scroll"><table><thead><tr><th>Run ID</th><th>Compared with</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>DH ppm</th><th>ΔP AS→DH bar</th><th>ΔP DH→SK bar</th><th>ΔP whole bar</th><th>DR AS→DH</th><th>DR DH→SK</th><th>DR whole</th><th>Pred. DR AS→DH</th><th>Pred. DR DH→SK</th><th>Flow vs baseline</th></tr></thead><tbody>${g.es.map(e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<tr${isB?' style="background:var(--plane)"':""}><td><b>${esc(rid(e))}</b>${simTag(e)}</td><td>${esc(d.r?rid(d.r):(isB?"—":""))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(e.ppm2)}</td><td>${f1(c.s1,2)}</td><td>${f1(c.s2,2)}</td><td>${f1(c.w,2)}</td><td>${pct(d.s1)}</td><td>${pct(d.s2)}</td><td><b>${pct(d.w)}</b></td><td>${isB?"":pct(predAS(e.ppm))}</td><td>${isB?"":pct(predDH(e))}</td><td>${pct(d.dq)}</td></tr>`}).join("")}</tbody></table></div>`).join("")||'<p class="note">No entries yet.</p>';
+  $("segG").innerHTML=groups.filter(g=>g.es.some(e=>kindOf(e)==="dra")).map(g=>head(g)+`<div class="scroll"><table><thead><tr><th>Run ID</th><th>Compared with</th>${SEGS.map(([a,bb])=>`<th>${esc(PTS[a][1])} →<br>${esc(PTS[bb][1])}<br><span style="font-weight:400">${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span></th>`).join("")}</tr></thead><tbody>${g.es.filter(e=>kindOf(e)==="dra").map(e=>{const d=drAll(e)||{seg:[]};return`<tr><td><b>${esc(rid(e))}</b>${simTag(e)}</td><td>${esc(d.r?rid(d.r):"")}</td>${SEGS.map((x,i)=>`<td>${pct(d.seg[i])}</td>`).join("")}</tr>`}).join("")}</tbody></table></div>`).join("")||'<p class="note">No DRA entries yet.</p>';
+  draw();
+}
+$("logT").addEventListener("click",ev=>{const tr=ev.target.closest("tr[data-id]");if(!tr)return;selId=tr.dataset.id;openForm(entries.find(e=>e.id===selId));render()});
+
+// ---------- chart
+const PROF=[0.11, 8.6, 0.51, 11, 0.6, 12, 1.1, 19.3, 1.34, 21.0, 1.67, 19, 1.8, 18, 2.21, 26.3, 2.4, 27, 2.97, 35, 3.15, 35.7, 3.58, 41, 3.68, 42, 4.18, 45, 4.26, 46, 4.76, 50.5, 4.82, 51, 5.36, 59, 5.42, 60, 5.87, 65, 6, 65.5, 6.56, 69.1, 6.69, 69.2, 6.89, 70.3, 7.58, 66.8, 7.77, 70, 7.95, 75.5, 8.09, 71.4, 8.46, 76, 8.9, 79.2, 9.01, 79, 9.5, 96, 9.62, 92, 10.16, 104, 10.26, 97, 10.74, 114, 10.8, 114.8, 11.3, 99, 11.5, 103, 11.86, 110, 12, 107.1, 12.39, 113.6, 12.75, 110.2, 12.83, 107, 13.2, 107.4, 13.76, 116, 13.84, 114.4, 14.39, 117.6, 14.88, 118.1, 14.93, 115.2, 15, 116, 15.52, 120.7, 15.62, 120.8, 16.19, 131.2, 16.25, 132.6, 16.43, 129.1, 16.92, 138.2, 17.06, 127.6, 17.43, 132.3, 17.75, 128.6, 18.21, 133.2, 18.47, 129.7, 18.66, 129.3, 19.1, 126.4, 19.23, 127.9, 19.56, 123.8, 19.82, 123.8, 20.37, 125.4, 20.44, 125.8, 20.69, 130, 21.01, 128.5, 21.59, 131.4, 21.65, 132.2, 22.16, 137.6, 22.22, 138.5, 22.71, 143.2, 22.83, 144.8, 23.34, 148.1, 23.41, 148.3, 23.91, 156.6, 24, 159, 24.53, 165.0, 24.62, 166.0, 25.17, 177, 25.52, 175.8, 25.76, 178.7, 25.86, 180.5, 26.2, 190.8, 26.4, 186.8, 26.66, 183.8, 27.07, 186.1, 27.43, 189.5, 27.92, 191.7, 28.14, 187.6, 28.39, 187.3, 28.71, 193.4, 29.11, 191.0, 29.3, 187.2, 29.43, 188.1, 29.68, 195.4, 30.03, 196.2, 30.25, 190.7, 30.77, 192.4, 31.02, 195.6, 31.2, 195.3, 31.48, 198.6, 31.91, 198.3, 32.36, 202.2, 32.58, 200.1, 32.94, 202.5, 33.06, 202.8, 33.47, 206.0, 33.6, 207.5, 34.1, 211.3, 34.23, 212.8, 34.72, 214.1, 34.83, 214.7, 35.36, 217.9, 35.42, 218.5, 35.87, 221.1, 36, 221.9, 36.43, 223.8, 36.6, 222.5, 37.13, 224.7, 37.3, 225.1, 37.75, 230.3, 37.84, 231.5, 38.21, 239.4, 38.4, 239.4, 38.99, 248.7, 39.05, 251.3, 39.34, 242.9, 39.61, 242.9, 40, 251, 40.33, 245.2, 40.65, 249.5, 40.89, 247.6, 41.25, 261.4, 41.44, 252.2, 41.78, 260.3, 42, 257.7, 42.48, 265, 42.67, 269.8, 42.86, 260.2, 43.22, 263.0, 43.33, 261.4, 43.86, 265.5, 44.37, 269.9, 44.72, 272.1, 44.89, 266.2, 45.06, 269.0, 45.59, 271.4, 45.66, 271.9, 46.16, 282.8, 46.4, 284.3, 46.76, 280.1, 46.8, 280.2, 47.15, 292.4, 47.89, 299.5, 47.93, 292, 48.08, 293.1, 48.55, 306.6, 48.63, 306.1, 49.11, 311.1, 49.4, 310.5, 49.69, 316.4, 50.1, 328, 50.33, 314.8, 50.42, 322, 50.91, 329, 51.02, 330.4, 51.46, 334, 51.83, 328.0, 52.06, 339.3, 52.25, 334.1, 52.78, 350.6, 52.85, 353.2, 53.35, 363.5, 53.66, 371.2, 53.96, 352.9, 54, 351.8, 54.57, 342.1, 54.92, 344.3, 55, 341.7, 55.21, 344.5, 55.28, 356.8, 55.85, 356.6, 56.35, 376, 56.43, 378.3, 56.71, 387, 57.11, 378.2, 57.53, 384.7, 57.7, 387.4, 58.02, 372.0, 58.3, 375.5, 58.4, 382.7, 58.84, 380.6, 59.29, 388.3, 59.55, 388.5, 59.98, 395.1, 60.44, 388.0, 60.57, 398.2, 60.91, 394.4, 61.19, 402.9, 61.41, 401.2, 61.52, 406.2, 61.87, 406.2, 62.15, 409.3, 62.59, 409.8, 62.92, 406.0, 63.17, 407.7, 63.48, 404.8, 64, 406.0, 64.16, 405.0, 64.31, 404.6, 64.76, 402.3, 64.81, 401.7, 65.35, 397.9, 65.4, 397.7, 65.95, 394.0, 66, 393.5, 66.55, 390.9, 66.7, 393.0, 67.15, 387.1, 67.2, 386.6, 67.75, 378.9, 67.95, 378.5, 68.2, 373.5, 68.43, 373.0, 68.93, 367.6, 69.03, 368.0, 69.58, 362.4, 69.73, 359.4, 70.18, 362.6, 70.33, 363.5, 70.71, 355.9, 71.06, 348.4, 71.38, 361.4, 71.56, 353.6, 71.95, 366.7, 72.09, 364.0, 72.31, 368.4, 72.6, 368.6, 72.76, 376.9, 73.21, 369.8, 73.76, 358.9, 73.81, 357.6, 74.31, 351.0, 74.56, 354.5, 74.97, 347.3, 75.02, 346.6, 75.57, 336.2, 76.03, 335.3, 76.18, 331.7, 76.23, 330.9, 76.76, 326.7, 77.18, 320.5, 77.28, 326.4, 77.43, 321.9, 77.65, 314.2, 78.05, 309.2, 78.55, 302.8, 78.75, 307.6, 79.18, 295.5, 79.23, 294.8, 79.78, 289.7, 79.94, 290.9, 80.36, 284, 80.41, 284, 80.89, 279.5, 81.08, 276.5, 81.52, 273.9, 81.62, 281.4, 82.12, 341.5, 82.24, 338.5, 82.78, 318.2, 82.8, 319.2, 83.39, 306, 83.45, 305, 83.92, 285.1, 84.04, 283.5, 84.52, 274, 84.6, 270, 85.18, 257.3, 85.39, 255.3, 85.53, 262, 85.88, 254.3, 86.16, 240.3, 86.41, 242.9, 86.83, 225, 87.01, 225.3, 87.52, 217, 87.61, 216.3, 88.17, 203, 88.23, 202.4, 88.75, 186.2, 88.85, 183.4, 89.39, 170, 89.42, 169, 89.96, 150.3, 90, 150, 90.58, 137, 90.74, 136.3, 91.18, 127, 91.28, 125.0, 91.75, 117.5, 92.19, 109.8, 92.39, 125.8, 92.46, 135.5, 92.91, 175.5, 93.06, 166.4, 93.54, 149.8, 93.65, 145.8, 94.11, 133, 94.22, 130.7, 94.75, 116.1, 94.82, 115.5, 95.36, 107.1, 95.4, 107, 95.92, 104, 96.02, 102.9, 96.57, 96.2, 96.65, 96.2, 97.16, 93.6, 97.31, 95.0, 97.79, 81, 97.81, 80.1, 98.35, 65, 98.4, 64, 98.62, 60.1, 99.04, 68.8, 99.39, 74.0, 99.65, 70.2, 100.19, 65.3, 100.22, 65, 100.79, 60.9, 100.83, 63.7, 101.39, 55.8, 101.79, 57.9, 101.93, 55.0, 102.04, 52.7, 102.21, 48.2, 102.64, 47.5, 103.13, 41.1, 103.32, 42.4, 103.79, 25.8, 104.03, 25.6, 104.36, 21.6, 104.63, 29.6, 104.94, 20.9, 105.11, 20.4, 105.46, 21.3, 105.99, 23.1, 106.11, 20.4, 106.21, 19.1, 106.45, 16.4, 107.03, 16.4, 107.07, 22.8, 107.52, 21.7, 107.99, 19.8, 108.23, 19.1, 108.36, 31.3, 108.91, 20, 109.16, 24.7, 109.2, 22.9, 109.41, 19.5, 109.81, 20, 110.32, 21.3, 110.48, 20.9, 110.98, 19.8, 111.16, 20.1, 111.57, 19.5, 111.99, 22.1, 112.01, 15.8, 112.56, 18.6, 112.57, 21.1, 112.82, 21.4, 113.34, 19.5, 113.42, 20.3, 113.86, 41.7, 114.09, 45.4, 114.54, 48.0, 114.62, 49.5, 115.05, 53.5, 115.2, 54.5, 115.79, 60.1, 116.07, 59.6, 116.22, 64.8, 116.44, 60.7, 116.99, 74.2, 117.06, 75.3, 117.45, 90.2, 117.62, 90.1, 118.14, 86.7, 118.25, 84.5, 118.66, 80.8, 118.84, 81.7, 119.18, 78.6, 119.43, 79.4, 119.95, 74.2, 120, 73.8, 120.34, 69, 120.6, 69, 120.74, 66.7, 121.23, 68.2, 121.38, 65.8, 121.88, 66.4, 122.3, 68.5, 122.42, 69.7, 122.94, 75.0, 123.05, 75.3, 123.58, 83.5, 123.89, 92.3, 123.96, 88.2, 124.25, 94.9, 124.67, 107, 124.93, 114.7, 125.3, 106.1, 125.64, 110.8, 125.88, 108.6, 126.06, 108.1, 126.55, 111.5, 126.84, 110.9, 127.15, 107.1, 127.22, 108, 127.75, 105.6, 127.82, 103.5, 128.18, 107.9, 128.69, 100.6, 128.92, 101.8, 129.21, 105.1, 129.46, 103.3, 129.63, 103.3, 129.77, 106.3, 130.48, 109, 130.64, 105.1, 130.93, 105.3, 131.33, 108.0, 131.59, 108.2, 131.81, 111.3, 132, 109, 132.57, 113.4, 132.72, 114.3, 133.13, 117.9, 133.31, 118.7, 133.75, 121.5, 133.84, 122.2, 134.26, 124.8, 134.4, 124.9, 134.87, 127.7, 135.13, 126.7, 135.55, 129.2, 135.63, 128.7, 136.13, 133.4, 136.32, 131.6, 136.74, 135.9, 136.89, 136.8, 137.04, 139.5, 137.8, 140.6, 137.92, 138.9, 138.03, 139.2, 138.57, 147.3, 138.68, 148.6, 139, 152.8, 139.2, 155.2, 139.71, 162.9, 139.94, 164.6, 140.3, 169.3, 140.45, 172.6, 140.68, 179, 141.1, 182.3, 141.53, 192, 141.63, 193, 142.07, 195.4, 142.39, 193.0, 142.69, 202.3, 142.96, 206.2, 143.38, 196.2, 143.62, 194.4, 143.95, 195.9, 144, 196.4, 144.38, 208.2, 144.61, 206.2, 145.11, 201.6, 145.21, 199.4, 145.78, 182.7, 145.87, 181.3, 146.33, 177.2, 146.41, 176.6, 146.97, 172.6, 147.14, 173.4, 147.54, 169.4, 147.69, 167.8, 148.09, 165.3, 148.25, 164.1, 148.76, 160.0, 148.88, 159.2, 149.3, 155.7, 149.44, 154.5, 149.86, 150.8, 150.21, 149.4, 150.59, 161.1, 150.79, 166.3, 151.17, 161.7, 151.26, 160.6, 151.76, 163.4, 151.85, 163.5, 152.08, 167.8, 152.6, 169.9, 152.82, 167.6, 153.14, 169.8, 153.56, 161.8, 153.67, 163.0, 153.91, 163.9, 154.2, 164.8, 154.74, 158.8, 154.87, 159.6, 155.27, 153.8, 155.63, 152.7, 155.8, 155.5, 156, 154.2, 156.53, 151.9, 156.63, 150.9, 157.17, 144.3, 157.38, 141.9, 157.76, 137.7, 157.82, 137.0, 158.33, 132.6, 158.44, 132.6, 158.97, 128.6, 159.28, 127.6, 159.57, 132.1, 159.71, 129.9, 160.13, 120.8, 160.25, 123.0, 160.56, 117.6, 160.84, 119.2, 161.17, 122.6, 161.61, 121.9, 161.99, 116.7, 162.14, 116.6, 162.31, 115.2, 162.67, 115.3, 163.01, 119.1, 163.51, 118, 163.73, 110.6, 163.86, 108.3, 164.34, 106.3, 164.42, 107.5, 164.66, 114.3, 165.06, 109.4, 165.58, 104.8, 165.73, 104.7, 166.15, 111.8, 166.26, 114, 166.78, 123.9, 166.9, 121.3, 167.23, 125.1, 167.51, 125.5, 167.95, 117.9, 168, 116.7, 168.33, 112.9, 168.77, 114.4, 168.91, 110.0, 169.24, 109, 169.62, 105.1, 169.84, 108.7, 170.3, 98.3, 170.56, 99.7, 170.69, 97.2, 171.23, 100.0, 171.49, 97.8, 171.65, 97.4, 172.18, 93.8, 172.36, 94.3, 172.71, 92.3, 172.89, 92.5, 173.24, 91.4, 173.53, 93.2, 173.9, 86.8, 174.15, 86.2, 174.39, 84.9, 174.83, 85.0, 175.09, 82.6, 175.36, 82.9, 175.7, 86.9, 176, 90.3, 176.3, 94.0, 176.41, 91.8, 176.93, 77.1, 177.31, 75.9, 177.46, 70.1, 177.98, 67.8, 178.18, 69.9, 178.28, 69.7, 178.67, 55.5, 178.82, 61.8, 179.29, 57.3, 179.44, 57.5, 179.91, 59.7, 180.09, 57.3, 180.49, 62.6, 180.61, 64.5, 181.14, 80.2, 181.4, 92.3, 181.79, 90.9, 181.94, 89.7, 182.36, 86.5, 182.54, 85.2, 182.91, 83.1, 183.07, 82.5, 183.55, 85.7, 183.65, 86.2, 184.19, 92.5, 184.28, 94.7, 184.66, 109.3, 184.81, 107.9, 185.33, 100.8, 185.43, 99.9, 185.88, 96.2, 186.16, 95.7, 186.58, 93, 186.72, 92.2, 187.1, 88.6, 187.25, 86.3, 187.45, 83.0, 187.83, 83.0, 188.11, 79.8, 188.5, 79.9, 188.89, 81.3, 189.2, 81.7, 189.56, 78.7, 189.75, 77.6, 190.15, 75.1, 190.33, 76.1, 190.5, 78.1, 190.88, 79.4, 191.35, 75, 191.63, 76.1, 191.71, 75.3, 192.25, 77.3, 192.53, 73.6, 192.68, 72.7, 193.15, 69.3, 193.33, 69.2, 193.78, 66.6, 193.86, 66.5, 194.27, 65.6, 194.4, 64.9, 194.94, 61.6, 195.2, 61.4, 195.54, 66.4, 195.62, 66.9, 196.02, 68.9, 196.22, 70.7, 196.71, 62.5, 196.85, 62.8, 197.22, 67.6, 197.48, 63.2, 197.83, 60.6, 198.13, 61.9, 198.51, 57.8, 198.7, 54.4, 198.96, 59.6, 199.59, 56.8, 199.77, 58.7, 200.05, 59.3, 200.3, 57.5, 200.41, 56.9, 200.73, 55.5, 201.23, 53.7, 201.54, 56.5, 201.65, 56.9, 201.79, 51.0, 202.27, 51.4, 202.7, 38.2, 202.91, 36.7, 203.33, 27.6, 203.54, 26.4, 203.78, 23.7, 204.14, 25.1, 204.27, 22.6, 204.6, 25.5, 204.72, 21.8, 205.68, 27.3, 205.75, 23.3, 205.93, 23.3, 206.32, 29.3, 206.42, 34.7, 206.95, 51.0, 207, 52.8, 207.43, 49.9, 207.75, 49.3, 207.91, 46.6, 208.22, 47.7, 208.72, 43.5, 208.82, 43.4, 209.34, 40.8, 209.8, 38.8, 209.99, 41.4, 210.1, 40.3, 210.27, 38.5, 210.7, 38.0, 211.1, 39.4, 211.24, 36.7, 211.75, 34.1, 211.89, 32.9, 212.25, 35.0, 212.65, 36.8, 212.99, 34.2, 213.11, 35.0, 213.53, 38.1, 213.64, 38.9, 214.12, 42, 214.44, 43.7, 214.77, 41.6, 214.8, 41.6, 215.31, 43, 215.44, 41.5, 215.97, 43.8, 216, 43.9, 216.46, 46.3, 216.73, 45.1, 217.08, 47.1, 217.23, 47.6, 217.67, 49.6, 217.83, 50.1, 218.16, 48.9, 218.6, 50.8, 218.94, 46.4, 219.11, 46.7, 219.37, 44.8, 219.65, 44.4, 220, 41.4, 220.25, 44.3, 220.61, 49.9, 220.82, 49.1, 221.36, 52.1, 221.77, 53.2, 221.97, 48.7, 222.04, 49.2, 222.57, 43.4, 222.67, 39, 223.17, 34, 223.47, 34.0, 223.79, 29.0, 223.85, 28, 224.3, 22, 224.65, 18.2, 224.99, 20.3, 225.26, 20.8, 225.48, 19.1, 225.72, 19.9, 226.15, 18.1, 226.37, 16.8, 226.68, 19, 226.96, 17.3, 227.18, 19.8, 227.44, 18.6, 227.94, 19.8, 228.23, 18.4, 228.59, 20.4, 228.62, 20.5, 229.1, 22.3, 229.2, 22.8, 229.76, 28, 229.82, 29, 230.39, 41.7, 230.44, 43, 230.86, 42.2, 231.12, 42.9, 231.21, 41.7, 231.63, 43.1, 232.13, 41.2, 232.23, 41.7, 232.7, 40.0, 232.93, 41.1, 233.16, 39.1, 233.51, 38.5, 233.7, 38, 234.36, 38.4, 234.51, 37.8, 234.75, 38.5, 235.05, 38.2, 235.55, 38.6, 235.76, 37.1, 236, 37.4, 236.31, 41.6, 236.41, 43.0, 236.67, 40, 237.34, 38.9, 237.46, 48.8, 237.71, 45.9, 238.08, 38.5, 238.2, 44, 238.63, 36.5, 238.8, 40, 239.05, 35.3, 239.42, 38.6, 239.61, 42, 240.19, 37.6, 240.44, 42.1, 240.76, 41.8, 241.15, 38.1, 241.25, 38.7, 241.79, 44, 241.87, 45.5, 242.23, 40.1, 242.48, 42.9, 242.99, 37.1, 243.32, 37.4, 243.56, 34.9, 243.65, 35.0, 244, 37.2, 244.38, 37.4, 244.76, 34.7, 244.82, 35, 245.18, 33.1, 245.52, 32.3, 245.86, 34, 246.1, 36.5, 246.49, 33.6, 246.71, 34.1, 246.98, 32.6, 247.22, 33.4, 247.73, 29.9, 247.94, 30.0, 248.37, 32.5, 248.67, 34.4, 248.9, 32.1, 249.16, 31.8, 249.37, 34.2, 249.77, 31.7, 250.13, 33, 250.43, 35.5, 250.62, 31.8, 250.87, 33.8, 251.3, 31.8, 251.65, 34.4, 251.94, 32.4, 252.02, 32.5, 252.44, 29.2, 252.89, 30.7, 253, 33.5, 253.24, 32.3, 253.34, 30, 254.02, 29.8, 254.37, 31.4, 254.55, 30.4, 254.95, 32.1, 255.09, 29.2, 255.32, 31.3, 255.79, 31.0, 256.18, 28.8, 256.27, 27.8, 256.49, 32.8, 256.99, 29.1, 257.25, 27.5, 257.55, 28.0, 257.93, 29.8, 258.16, 30.3, 258.46, 28.1, 258.9, 29.4, 259.18, 32.4, 259.27, 31.5, 259.36, 33, 259.9, 29, 260.36, 31.3, 260.62, 30.1, 260.86, 32.4, 261.1, 31.0, 261.5, 34.7, 261.65, 33.7, 262.05, 31.5, 262.29, 31.9, 262.74, 34, 262.8, 35, 263.1, 31.8, 263.65, 33.7, 263.84, 32.6, 264.22, 31.4, 264.54, 33.4, 264.62, 33.3, 265.19, 31.2, 265.46, 33.9, 265.79, 31.9, 266.04, 33.6, 266.39, 31.9, 266.56, 30.3, 266.95, 31.8, 267.18, 30, 267.22, 33.7, 267.82, 30.7, 267.85, 29.6, 268.29, 29.8, 268.46, 28, 268.98, 30.2, 269.39, 27, 269.5, 26.9, 269.87, 28.4, 270.12, 29.1, 270.56, 25.9, 270.66, 26.6, 270.97, 27.7, 271.47, 26.9, 271.77, 29.3, 271.82, 29.1, 272.37, 26.5, 272.85, 25.7, 272.94, 26.9, 273.12, 28.0, 273.5, 26.0, 273.6, 25.6, 274.09, 27.0, 274.38, 27.9, 274.78, 25.6, 274.82, 25.7, 275.26, 24.3, 275.66, 25.6, 275.83, 24.6, 276.13, 24.7, 276.23, 25.1, 276.79, 25.5, 276.9, 24.7, 277.26, 24.8, 277.69, 24.2, 278.03, 24.3, 278.31, 24.9, 278.74, 25.1, 278.9, 24.7, 279.02, 24.9, 279.24, 26.1, 279.93, 25.8, 280.07, 25.5, 280.25, 25.5, 280.77, 26.8, 280.92, 26.6, 281.28, 27.3, 281.51, 27.2, 281.66, 28.0, 282.01, 27.5, 282.59, 29.5, 282.66, 29.5, 283.15, 32.6, 283.24, 33, 283.79, 37.1, 283.87, 37.6, 284.39, 42.2, 284.52, 43.8, 284.7, 46.7, 285.03, 43.9, 285.52, 41.2, 285.63, 40.4, 286.09, 36.0, 286.21, 35.1, 286.73, 31.5, 286.8, 30.6, 287.39, 26.9, 287.57, 27.2, 287.97, 25.4, 288.01, 25.5, 288.55, 24.0, 288.61, 23.6, 289, 22, 289.25, 22, 289.75, 23.6, 289.96, 24.2, 290.23, 21.4, 290.44, 22.9, 290.98, 21.9, 291.49, 21.7, 291.54, 22.9, 291.85, 22.2, 292.02, 21.4, 292.24, 21.8, 292.78, 19.9, 292.86, 21.4, 293.31, 22.8, 293.4, 22.2, 293.68, 20.5, 294.17, 21.2, 294.47, 22.6, 294.75, 21.8, 295.02, 24.1, 295.21, 22.4, 295.73, 21.0, 295.9, 21.7, 296.15, 20.5, 296.42, 20.8, 296.84, 21.7, 297.08, 21.7, 297.48, 19.5, 297.84, 21.6, 298.18, 21.1, 298.31, 21.8, 298.6, 21.0, 298.92, 21.1, 299.33, 19.9, 299.44, 20.3, 299.97, 18.8, 300, 17.6, 300.2, 18.3, 301.04, 18.9, 301.17, 15.8, 301.33, 16.4, 301.66, 19.3, 301.87, 16.5, 302.05, 15.8, 302.5, 16.2, 302.85, 17.3, 303.01, 15.9, 303.2, 17.2, 303.64, 16.4, 303.65, 16.7, 304.25, 17.7, 304.72, 20.8, 304.88, 20.4, 305.18, 19.8, 305.4, 19.4, 305.97, 26.4, 306.25, 24.5, 306.58, 26.3, 306.68, 26.3, 307.09, 30.6, 307.2, 31, 307.78, 44.3, 307.87, 45.6, 308.3, 27.7, 308.43, 25.1, 308.83, 20.9, 309.07, 21.5, 309.48, 24.1, 309.61, 26.7, 310.15, 31.2, 310.28, 32.3, 310.44, 35.5, 311.49, 31.4, 312, 26.2, 312.47, 27.5, 313.19, 5.4, 313.45, 1.2, 313.97, 0, 314.23, -1.1, 314.71, -1.8, 314.99, -1.4, 315.11, -1.2, 315.37, -0.6, 315.94, -1.7, 316.34, -1.9, 316.44, -2.0, 316.83, -1.5, 317.23, 11.2, 317.73, 27.0, 317.92, 14, 318.07, 12, 318.48, 1.7, 318.9, 6.1, 318.98, 6.3, 318.98, 6.3];const MAOPS=[[0, 97.1], [5.027, 88.2], [17.061, 79.3], [31.914, 70.5], [38.066, 66.1], [46.083, 61.8], [53.027, 57.3], [57.114, 52.9], [64.002, 61.8], [82.006, 57.3], [88.633, 66.1], [92.392, 70.5], [107.026, 107], [107.217, 70.5], [115.204, 66.1], [125.08, 61.8], [132.845, 97.1], [142.004, 88.2], [168.573, 79.3], [186.916, 70.5], [206.955, 66.1], [214.924, 61.8], [230.324, 57.3], [235.131, 52.9]];
+const maopAt=k=>{let m=MAOPS[0][1];for(const w of MAOPS){if(w[0]<=k)m=w[1];else break}return m};
+const svg=$("chart"),svh=$("hgl");
+function latestBase(m){let r=null;for(const e of sorted())if(kindOf(e)==="baseline"&&mShort(modeOf(e))===m&&(e.p||[]).some(v=>v!=null))r=e;return r}
+function draw(){
+  const b1=latestBase("Mode 1"),b2=latestBase("Mode 2");
+  let sel=entries.find(e=>e.id===selId);if(sel===b1||sel===b2)sel=null;
+  if(!sel&&!selId)sel=[...sorted()].reverse().find(e=>kindOf(e)==="dra"&&(e.p||[]).some(v=>v!=null))||null;
+  $("lg1").textContent=b1?rid(b1)+" ("+b1.date+")"+simTxt(b1):"Baseline Mode 1 – not logged";$("lg2").textContent=b2?rid(b2)+" ("+b2.date+")"+simTxt(b2):"Baseline Mode 2 – not logged";
+  $("lgs").textContent=sel?rid(sel)+simTxt(sel):"";$("lgh").textContent=sel?"HGL "+rid(sel):"";$("lgsW").style.display=$("lghW").style.display=sel?"":"none";
+  const series=[[b1,"var(--m1)",2.5],[b2,"var(--m2)",2.5],[sel,"var(--dra)",3]].filter(a=>a[0]);
+  const W=svg.clientWidth||800,L=50,R=46,T=12,B=30;
+  const X=k=>L+(W-L-R)*k/320;
+  const grid=(H,y,max,step)=>{let g="";for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;for(let k=0;k<=320;k+=40)g+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle">${k} km</text>`;g+=`<line x1="${X(138.8)}" x2="${X(138.8)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(138.8)+4}" y="${T+12}">Dahshour</text>`;return g};
+  const pl=(pts,col,w,dash)=>pts.length?`<polyline fill="none" stroke="${col}" stroke-width="${w}"${dash?' stroke-dasharray="6 5"':""} points="${pts.map(a=>(+a[0]).toFixed(1)+","+(+a[1]).toFixed(1)).join(" ")}"/>`:"";
+  const dots=(pts,col)=>pts.map(a=>`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" fill="${col}"/>`).join("");
+  {const H=320,vals=[...MAOPS.map(m=>m[1]),...series.flatMap(([e])=>(e.p||[]).filter(v=>v!=null))];
+   const max=Math.ceil(Math.max(...vals)/20)*20,y=v=>T+(H-T-B)*(1-v/max);
+   let g=grid(H,y,max,20);
+   const ze=v=>T+(H-T-B)*(1-v/500);
+   let ar=`M${X(0)},${ze(0)}`;for(let i=0;i<PROF.length;i+=2)ar+=`L${X(PROF[i]).toFixed(1)},${ze(PROF[i+1]).toFixed(1)}`;ar+=`L${X(PROF[PROF.length-2])},${ze(0)}Z`;
+   g+=`<path d="${ar}" fill="var(--earth)" opacity=".75"/>`;
+   for(let v=0;v<=500;v+=100)g+=`<text x="${W-R+6}" y="${ze(v)+4}">${v}${v==500?" m":""}</text>`;
+   const mp=[];MAOPS.forEach((m,i)=>{const nx=i+1<MAOPS.length?MAOPS[i+1][0]:320;mp.push([X(m[0]),y(m[1])],[X(nx),y(m[1])])});
+   g+=pl(mp,"var(--bad)",2,1);
+   for(const [e,c,w] of series){const pts=PTS.map((p,i)=>[(e.p||[])[i],p[2]]).filter(a=>a[0]!=null).map(a=>[X(a[1]),y(a[0])]);g+=pl(pts,c,w)+dots(pts,c)}
+   if(!series.length)g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">Pressure profiles appear once baseline pressures are logged</text>`;
+   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g}
+  {const H=340,rhoRef=(b1&&rho(b1))||(b2&&rho(b2))||860,hd=(p,r)=>p*1e5/(r*9.80665);
+   const heads=series.map(([e,c,w])=>{const r=rho(e)||rhoRef;return[PTS.map((p,i)=>(e.p||[])[i]==null?null:[p[2],p[3]+hd(e.p[i],r)]).filter(Boolean),c,w]});
+   const lim=[];for(let i=0;i<PROF.length;i+=8){const k=PROF[i],z=PROF[i+1];lim.push([k,z+hd(maopAt(k),rhoRef)])}
+   const vals=[...heads.flatMap(h=>h[0].map(a=>a[1])),...lim.map(a=>a[1]),410];
+   const max=Math.ceil(Math.max(...vals)/200)*200,y=v=>T+(H-T-B)*(1-v/max);
+   let g=grid(H,y,max,max>1200?400:200);
+   let area=`M${X(0)},${y(0)}`;for(let i=0;i<PROF.length;i+=2)area+=`L${X(PROF[i]).toFixed(1)},${y(PROF[i+1]).toFixed(1)}`;area+=`L${X(PROF[PROF.length-2])},${y(0)}Z`;
+   g+=`<path d="${area}" fill="var(--earth)" stroke="none"/>`;
+   g+=pl(lim.map(a=>[X(a[0]),y(a[1])]),"var(--bad)",1.6,1);
+   for(const [pts,c,w] of heads){const sp=pts.map(a=>[X(a[0]),y(a[1])]);g+=pl(sp,c,w)+dots(sp,c)}
+   g+=`<text x="${X(62.6)}" y="${y(409.8)-6}" text-anchor="middle">410 m</text>`;
+   svh.setAttribute("viewBox",`0 0 ${W} ${H}`);svh.innerHTML=g}
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+// ---------- form
+function refOptions(cur){const bs=sorted().filter(x=>kindOf(x)==="baseline"&&(!editing||x.id!==editing.id));$("fRef").innerHTML='<option value="">Auto – latest baseline of the same mode</option>'+bs.map(x=>`<option value="${esc(x.id)}">${esc(rid(x))} (${esc(x.date)} ${esc(x.time)})</option>`).join("");$("fRef").value=cur||""}
+function statLabels(){const b=$("fKind").value==="baseline",o=$("fStat").options;o[0].text=b?"Steady – line stable, no DRA":"Steady – line full of DRA";o[1].text=b?"Transient – flow still settling":"Transient – DRA filling"}
+function previewId(){statLabels();
+  if(editing&&kindOf(editing)===$("fKind").value){$("fId").value=rid(editing);return}
+  if($("fKind").value==="baseline"){const s=sorted();const m=mShort($("fMode").value||(s.length?modeOf(s[s.length-1]):""))||"Mode ?";const k=s.filter(x=>x!==editing&&kindOf(x)==="baseline"&&mShort(modeOf(x))===m).length;$("fId").value="Baseline "+m+(k?" #"+(k+1):"")}
+  else{const k=sorted().filter(x=>x!==editing&&kindOf(x)==="dra").length;$("fId").value="DRA-"+(k+1)}
+  $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
+}
+function openForm(e){
+  editing=e||null;$("formSec").style.display="block";
+  const s=sorted(),last=s[s.length-1];
+  $("formTitle").textContent=e?`Edit ${rid(e)}`:"New entry";
+  const [d,t]=nowLocal();
+  $("fKind").value=e?kindOf(e):(s.length?"dra":"baseline");
+  $("fDate").value=e?e.date||"":d;$("fTime").value=e?e.time||"":t;
+  $("fStat").value=e?e.status||"steady":(last?last.status||"steady":"steady");
+  const v=(k,src)=>src&&src[k]!=null?src[k]:"";
+  $("fQ").value=v("q",e||last);$("fPpm").value=e?v("ppm",e):($("fKind").value==="baseline"?0:v("ppm",last));$("fInj").value=e&&gph(e)!=null?+gph(e).toFixed(2):"";
+  $("fPpm2").value=v("ppm2",e);$("fInj2").value=e&&gph2(e)!=null?+gph2(e).toFixed(2):"";
+  $("fMode").value=e?e.mode||"":"";$("fCrude").value=e?e.crude||"":"";
+  $("fMains").value=v("mains",e);$("fBoost").value=v("boost",e);$("fGt").value=v("gt",e);
+  PTS.forEach((p,i)=>$("p"+i).value=e&&e.p&&e.p[i]!=null?e.p[i]:"");
+  $("fNote").value=e?e.note||"":($("fKind").value==="baseline"?"Baseline – no DRA injected":"");
+  $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:"");previewId();dhShow();
+  $("delWrap").innerHTML=e?'<button class="sec" type="button" id="delBtn">Delete entry</button>':"";
+  tgt();$("formSec").scrollIntoView({behavior:"smooth",block:"start"});$("fQ").focus({preventScroll:true});
+}
+$("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
+$("fMode").addEventListener("change",previewId);
+function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value);$("fTgt").textContent=q&&c!=null?`Target ${(q*c/1000/GAL).toFixed(1)} gal/h`:"";$("fTgt2").textContent=q&&c2!=null?`Target ${(q*c2/1000/GAL).toFixed(1)} gal/h`:""}
+function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
+$("fQ").addEventListener("input",tgt);$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
+const closeForm=()=>{$("formSec").style.display="none";editing=null};
+$("newBtn").onclick=()=>{selId=null;openForm(null);render()};
+$("cancelBtn").onclick=closeForm;
+$("delWrap").addEventListener("click",async ev=>{
+  if(!editing)return;const btn=ev.target.closest("button");if(!btn)return;
+  if(btn.id==="delBtn"){btn.id="delYes";btn.textContent=`Confirm delete ${rid(editing)}`;btn.style.background="var(--bad)";btn.style.color="#fff";return}
+  if(btn.id==="delYes"){const nm=rid(editing);try{await db.doc("entries/"+editing.id).delete();flash(`${nm} deleted`);selId=null;closeForm()}catch(e){flash("Could not delete: "+(e.code||e.message))}}
+});
+let saving=false;
+$("f").addEventListener("submit",async ev=>{
+  ev.preventDefault();if(saving)return;
+  if(!db){flash("Sign in first to save entries.");return}
+  if(!$("fDate").value||!$("fTime").value){flash("Date and time are required.");return}
+  const s=sorted(),n=editing?editing.n:(s.length?Math.max(...s.map(x=>x.n))+1:0);
+  const kind=$("fKind").value;
+  if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
+  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,mains:num($("fMains").value),boost:num($("fBoost").value),gt:num($("fGt").value),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now()};
+  const nm=$("fId").value;
+  saving=true;$("saveBtn").textContent="Saving…";
+  try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);selId=id;flash(`${nm} saved`);closeForm()}
+  catch(e){flash("Could not save: "+(e.code||e.message))}
+  finally{saving=false;$("saveBtn").textContent="Save entry"}
+});
+
+// ---------- set-up form
+function fillCfg(){CFG.forEach(([k])=>{const el=$("c_"+k);if(document.activeElement!==el)el.value=cfg[k]??""})}
+$("cf").addEventListener("submit",async ev=>{ev.preventDefault();if(!db)return;const o={};CFG.forEach(([k,,t])=>{const v=$("c_"+k).value;o[k]=t==="number"?num(v):v});try{await db.doc("config/trial").set(o);$("cMsg").textContent="Set-up saved"}catch(e){$("cMsg").textContent="Could not save: "+(e.code||e.message)}});
+
+// ---------- Excel
+$("xlBtn").onclick=async()=>{
+  if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{})}
+  if(!window.XLSX){flash("Could not load the Excel library.");return}
+  relabel();const s=sorted();
+  const log=[["Run ID","Data source","Date","Time","Status","SUMED mode","Crude","Density","Flow m3/h","DRA AS ppm","DRA DH ppm","AS inj gal/h","DH inj gal/h","AS mains","AS boosters","DH GTs",...PTS.map(p=>p[0]+" "+p[1]+" barg"),"Notes"],...s.map(e=>[rid(e),e.src==="simulated"?"Simulated":"Measured",e.date,e.time,e.status,modeOf(e),e.crude,rho(e),e.q,e.ppm,e.ppm2,gph(e),gph2(e),e.mains,e.boost,e.gt,...PTS.map((p,i)=>(e.p||[])[i]),e.note])];
+  const res=[["Run ID","Compared with","Status","Flow","dP AS-DH bar","dP DH-SK bar","dP whole bar","DR AS-DH","DR DH-SK","DR whole","Pred AS-DH","Pred DH-SK","Flow vs baseline"],...s.map(e=>{const c=calc(e),d=drAll(e)||{};const dra=kindOf(e)==="dra";return[rid(e),d.r?rid(d.r):"",e.status,e.q,c.s1,c.s2,c.w,d.s1,d.s2,d.w,dra?predAS(e.ppm):null,dra?predDH(e):null,d.dq]})];
+  const seg=[["Run ID",...SEGS.flatMap(([a,bb])=>["dP "+PTS[a][1]+"-"+PTS[bb][1]]),...SEGS.map(([a,bb])=>"DR "+PTS[a][1]+"-"+PTS[bb][1])],...s.map(e=>{const c=calc(e),d=drAll(e)||{seg:[]};return[rid(e),...c.seg,...SEGS.map((x,i)=>d.seg[i])]})];
+  const setup=[["Item","Value"],...CFG.map(([k,l])=>[l,cfg[k]??""])];
+  const wb=XLSX.utils.book_new();[["Log",log],["Results",res],["Segments",seg],["Set-up",setup]].forEach(([n,a])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a.map(r=>r.map(v=>v==null?"":v))),n));
+  const out=XLSX.write(wb,{type:"array",bookType:"xlsx"});
+  try{await saveFile(`DRA trial log ${nowLocal()[0]}.xlsx`,new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}))}catch(e){flash("Download was not completed.")}
+};
+
+// ---------- backup
+$("expBtn").onclick=async()=>{const data=JSON.stringify({app:"DRA Trial Log",version:1,exported:new Date().toISOString(),config:cfg,entries:entries.map(e=>{const o={...e};return o})},null,1);
+  try{const ok=await saveFile(`DRA Trial Log backup ${nowLocal()[0]}.json`,new Blob([data],{type:"application/json"}));$("bMsg").textContent=ok?"Backup saved.":""}catch(e){$("bMsg").textContent="Download was not completed."}};
+$("impIn").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(!db){$("bMsg").textContent="Sign in to import.";return}
+  let j;try{j=JSON.parse(await f.text())}catch(e){$("bMsg").textContent="That file is not a valid backup.";return}
+  if(!j||!Array.isArray(j.entries)){$("bMsg").textContent="That file is not a DRA Trial Log backup.";return}
+  let n=0;$("bMsg").textContent="Importing…";
+  try{if(j.config&&typeof j.config==="object"){const c={};CFG.forEach(([k])=>{if(k in j.config)c[k]=j.config[k]});await db.doc("config/trial").set(c)}
+    for(const e of j.entries){if(!e||typeof e.id!=="string"||!/^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(e.id))continue;const o={...e};delete o.id;await db.doc("entries/"+e.id).set(o);n++}
+    $("bMsg").textContent=`Imported ${n} entr${n==1?"y":"ies"} and the set-up.`}catch(e){$("bMsg").textContent=`Stopped after ${n} entries: `+(e.code||e.message)}};
+
+// ---------- files (Excel and backup): share sheet on iPhone, download elsewhere
+async function saveFile(name,blob){
+  const file=new File([blob],name,{type:blob.type});
+  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});return true}catch(e){if(e.name==="AbortError")return false}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true;
+}
+
+// ---------- data: Supabase with a local copy and an offline queue
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const K_CONN="dra.conn",K_CACHE="dra.cache",K_Q="dra.queue";
+let store=lsGet(K_CACHE,{entries:{},config:{}}),queue=lsGet(K_Q,[]),sb=null,user=null,flushing=false,lastErr=null,pullT=null;
+const conn=()=>{const c=window.DRA_SUPABASE||{};const s=lsGet(K_CONN,{});return{url:(c.url||s.url||"").trim(),anonKey:(c.anonKey||s.anonKey||"").trim()}};
+function emit(){
+  entries=Object.entries(store.entries).map(([id,d])=>({id,...d}));
+  cfg={n:1.8,...(store.config||{})};fillCfg();render();
+}
+function persist(){lsSet(K_CACHE,store);lsSet(K_Q,queue);syncLabel()}
+function syncLabel(){
+  const el=$("sync");if(!el)return;
+  const n=queue.length;
+  el.className=n||lastErr||!navigator.onLine?"warn":"";
+  el.textContent=!user?"":!navigator.onLine?(n?`Offline · ${n} change${n>1?"s":""} waiting`:"Offline"):n?`${n} change${n>1?"s":""} to sync`:lastErr?"Sync problem – tap Sync now":"Synced";
+}
+function applyOp(op){
+  if(op.t==="put")store.entries[op.id]=op.data;
+  else if(op.t==="del")delete store.entries[op.id];
+  else if(op.t==="cfg")store.config=op.data;
+}
+function enqueue(op){queue=queue.filter(q=>!(q.id&&q.id===op.id)&&!(op.t==="cfg"&&q.t==="cfg"));queue.push(op);applyOp(op);persist();emit();flush()}
+const local={
+  doc(path){const [col,id]=path.split("/");return{
+    async set(o){enqueue(col==="entries"?{t:"put",id,data:o}:{t:"cfg",data:o})},
+    async delete(){enqueue({t:"del",id})}
+  }}
+};
+async function flush(){
+  if(flushing||!sb||!user||!navigator.onLine)return;flushing=true;
+  try{
+    while(queue.length){
+      const op=queue[0],now=new Date().toISOString();let r;
+      if(op.t==="put")r=await sb.from("dra_entries").upsert({user_id:user.id,id:op.id,data:op.data,updated_at:now},{onConflict:"user_id,id"});
+      else if(op.t==="del")r=await sb.from("dra_entries").delete().eq("user_id",user.id).eq("id",op.id);
+      else r=await sb.from("dra_config").upsert({user_id:user.id,data:op.data,updated_at:now},{onConflict:"user_id"});
+      if(r.error)throw r.error;
+      queue.shift();lsSet(K_Q,queue);
+    }
+    lastErr=null;
+  }catch(e){lastErr=e;console.warn("sync",e)}
+  finally{flushing=false;syncLabel()}
+}
+async function pull(){
+  if(!sb||!user||!navigator.onLine)return;
+  await flush();
+  const [a,b]=await Promise.all([sb.from("dra_entries").select("id,data"),sb.from("dra_config").select("data").eq("user_id",user.id).maybeSingle()]);
+  if(a.error||b.error){lastErr=a.error||b.error;syncLabel();if(/relation|does not exist|schema cache/i.test(lastErr.message||""))flash("The DRA tables are missing in Supabase. Run supabase-setup.sql in the SQL Editor.");return}
+  const ent={};a.data.forEach(r=>ent[r.id]=r.data);
+  store={entries:ent,config:b.data?b.data.data:{}};
+  queue.forEach(applyOp);           // keep unsynced local changes on top
+  lastErr=null;persist();emit();
+}
+const schedulePull=()=>{clearTimeout(pullT);pullT=setTimeout(()=>pull().catch(()=>{}),400)};
+
+// ---------- sign-in
+function showAuth(on,msg){
+  $("auth").style.display=on?"block":"none";
+  const c=conn();$("cfgBox").style.display=(window.DRA_SUPABASE||{}).url&&(window.DRA_SUPABASE||{}).anonKey?"none":"grid";
+  $("aUrl").value=c.url;$("aKey").value=c.anonKey;$("authMsg").textContent=msg||"";
+}
+function makeClient(){
+  const c=conn();if(!c.url||!c.anonKey||!window.supabase)return null;
+  try{return window.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"dra.auth"}})}catch(e){return null}
+}
+let rt=null;
+function startSession(u){
+  user=u;db=local;
+  $("acct").textContent=`Signed in as ${u.email}. Entries are saved on this device straight away and sent to Supabase when there is a connection.`;
+  showAuth(false);emit();pull().catch(()=>{});
+  if(!rt)rt=sb.channel("dra-log")
+    .on("postgres_changes",{event:"*",schema:"public",table:"dra_entries"},schedulePull)
+    .on("postgres_changes",{event:"*",schema:"public",table:"dra_config"},schedulePull)
+    .subscribe();
+}
+async function authAction(kind){
+  const url=$("aUrl").value.trim().replace(/\/(rest\/v1)?\/*$/,""),key=$("aKey").value.trim();
+  if(!(window.DRA_SUPABASE||{}).anonKey){if(!/^https:\/\/.+/.test(url)||!key){$("authMsg").textContent="Enter the project URL and key.";return}lsSet(K_CONN,{url,anonKey:key})}
+  sb=sb||makeClient();if(!sb){$("authMsg").textContent="Could not connect. Check the URL and key, and that you are online.";return}
+  const email=$("aEmail").value.trim(),password=$("aPass").value;
+  if(!email||!password){$("authMsg").textContent="Enter your email and password.";return}
+  $("authMsg").textContent=kind==="in"?"Signing in…":"Creating account…";
+  const r=kind==="in"?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password});
+  if(r.error){$("authMsg").textContent=r.error.message;return}
+  if(!r.data.session){$("authMsg").style.color="var(--ink)";$("authMsg").textContent="Account created. Open the confirmation email Supabase sent you, then come back and sign in.";return}
+  startSession(r.data.session.user);
+}
+$("inBtn").onclick=()=>authAction("in");
+$("upBtn").onclick=()=>authAction("up");
+$("aPass").addEventListener("keydown",e=>{if(e.key==="Enter")authAction("in")});
+$("outBtn").onclick=async()=>{
+  if(queue.length&&!confirm(`${queue.length} change(s) have not reached Supabase yet and will be lost. Sign out anyway?`))return;
+  try{await sb.auth.signOut()}catch(e){}
+  store={entries:{},config:{}};queue=[];user=null;db=null;persist();emit();showAuth(true);
+};
+$("syncBtn").onclick=()=>{lastErr=null;pull().then(()=>flash(queue.length?"Some changes are still waiting to sync.":"Synced with Supabase.")).catch(e=>flash("Sync failed: "+e.message))};
+addEventListener("online",()=>{syncLabel();pull().catch(()=>{})});
+addEventListener("offline",syncLabel);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull().catch(()=>{})});
+
+render();
+(async()=>{
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  sb=makeClient();
+  if(!sb){showAuth(true);return}
+  let s=null;try{s=(await sb.auth.getSession()).data.session}catch(e){}
+  if(s)startSession(s.user);
+  else if(Object.keys(store.entries).length&&!navigator.onLine){db=local;emit()}   // offline with no session: show the last copy
+  else showAuth(true);
+  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==="SIGNED_OUT"&&user){user=null;showAuth(true)}else if(ses&&!user)startSession(ses.user)});
+})();
+}
+</script>
+</body>
+</html>
