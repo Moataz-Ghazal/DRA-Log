@@ -156,7 +156,10 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 #auth{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
 #auth .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
 #auth h1{font-size:34px}
-#authMsg{min-height:1.5em;color:var(--bad);font-size:14px}
+#authMsg,#rsMsg{min-height:1.5em;color:var(--bad);font-size:14px}
+.linkbtn{background:none;border:0;padding:0;min-height:36px;color:var(--dra);font-weight:600;font-size:15px;justify-self:start;cursor:pointer}
+#reset{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
+#reset .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
 header .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(32px,5vw,48px)}
 header p{margin:6px 0 0;color:#bcd3df}
@@ -187,6 +190,15 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <label>Password<input id="aPass" type="password" autocomplete="current-password"></label>
   <div class="row"><button class="pri" id="inBtn">Sign in</button><button class="sec" id="upBtn">Create account</button></div>
   <div id="authMsg" role="status"></div>
+  <button type="button" class="linkbtn" id="fpBtn">Forgot password?</button>
+</div></section>
+<section id="reset"><div class="box">
+  <h1>Set a new password</h1>
+  <p class="note">Choose a new password for <b id="rsEmail"></b>. Use at least 6 characters.</p>
+  <label>New password<input id="rsPass" type="password" autocomplete="new-password"></label>
+  <label>Repeat new password<input id="rsPass2" type="password" autocomplete="new-password"></label>
+  <div class="row"><button class="pri" id="rsBtn" type="button">Save new password</button></div>
+  <div id="rsMsg" role="status"></div>
 </div></section>
 <section id="noacc"><div class="box">
   <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><h1>DRA Trial Log</h1></div>
@@ -713,6 +725,27 @@ async function authAction(kind){
 $("inBtn").onclick=()=>authAction("in");
 $("upBtn").onclick=()=>authAction("up");
 $("aPass").addEventListener("keydown",e=>{if(e.key==="Enter")authAction("in")});
+const RECOVERY=/type=recovery/.test(location.hash);
+$("fpBtn").onclick=async()=>{
+  const m=$("authMsg");m.style.color="";
+  sb=sb||makeClient();if(!sb){m.textContent="Could not connect. Check that you are online.";return}
+  const email=$("aEmail").value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){m.textContent="Type your email above first, then tap Forgot password.";$("aEmail").focus();return}
+  m.textContent="Sending…";
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(r.error){m.textContent=r.error.message;return}
+  m.style.color="var(--ink)";m.textContent="If this email has an account, a reset link is on its way. Open the link on this device (on iPhone, open it in Safari).";
+};
+function showReset(u){$("rsEmail").textContent=u&&u.email||"your account";$("reset").style.display="block";try{history.replaceState(null,"",location.pathname)}catch(e){}}
+$("rsBtn").onclick=async()=>{
+  const a=$("rsPass").value,b=$("rsPass2").value,m=$("rsMsg");m.style.color="";
+  if(a.length<6){m.textContent="Use at least 6 characters.";return}
+  if(a!==b){m.textContent="The two passwords don't match.";return}
+  m.textContent="Saving…";
+  const r=await sb.auth.updateUser({password:a});
+  if(r.error){m.textContent=r.error.message;return}
+  $("reset").style.display="none";$("rsPass").value=$("rsPass2").value="";flash("Password changed. Use the new one next time you sign in.");
+};
 $("outBtn").onclick=async()=>{
   if(queue.length&&!confirm(`${queue.length} change(s) have not reached Supabase yet and will be lost. Sign out anyway?`))return;
   try{await sb.auth.signOut()}catch(e){}
@@ -729,6 +762,7 @@ render();
   sb=makeClient();
   if(!sb){showAuth(true);return}
   let s=null;try{s=(await sb.auth.getSession()).data.session}catch(e){}
+  if(s&&RECOVERY)showReset(s.user);
   if(s)startSession(s.user);
   else if(Object.keys(store.entries).length&&!navigator.onLine){db=local;emit()}   // offline with no session: show the last copy
   else showAuth(true);
