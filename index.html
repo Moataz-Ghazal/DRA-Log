@@ -242,6 +242,16 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #delWrap{margin-left:auto}
 .hint{font-size:13px;color:var(--mute)}
+#pSet{border:2px solid var(--acc);background:light-dark(#fffbe6,#1f1c0e)}#pSet legend{font-size:17px}#pCount{font-weight:600;color:var(--mute);font-size:14px}
+#pGrid label.pin{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 6px;color:var(--ink);font-weight:500;font-size:13px}
+.pin .pl{grid-column:1/-1;line-height:1.25}.pin .pk{grid-column:1/-1;color:var(--mute);font-size:11.5px;margin-top:-2px}
+.pin .pw{grid-column:1/-1;position:relative;display:block}
+.pin input{font-size:20px;font-weight:700;min-height:50px;padding-right:52px;border:2px solid var(--line);background:var(--bg);font-variant-numeric:tabular-nums}
+.pin input::placeholder{color:var(--mute);opacity:.45;font-weight:500}
+.pin input:focus{border-color:var(--dra);outline:none;box-shadow:0 0 0 3px light-dark(#cdeaf6,#123848)}
+.pin .pw i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+.pin.done input{border-color:light-dark(#2f8f5b,#4fc488)}
+#f label.locked{opacity:.55}#f label.locked select,#f label.locked input{background:var(--plane);cursor:not-allowed}
 </style>
 <section id="formSec" role="dialog" aria-modal="true" aria-labelledby="formTitle"><div class="wrap">
   <div class="fhead"><h2 id="formTitle">New entry</h2><button type="button" class="x" id="xBtn" aria-label="Close">×</button></div>
@@ -252,6 +262,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label class="wide">SUMED mode<select id="fMode"></select></label>
       <label class="wide">Data source<select id="fSrc"><option value="measured">Measured (field reading)</option><option value="simulated">Simulated data</option></select></label>
       <label id="refWrap" class="wide">Compare with baseline<select id="fRef"></select></label>
+      <p class="hint wide" id="lockHint" style="margin:0;grid-column:1/-1"></p><button type="button" class="sec wide" id="unlockBtn" style="grid-column:1/-1;display:none">Change entry type, mode or data source</button>
       <label>Date<input type="date" id="fDate" required></label>
       <label>Time<input type="time" id="fTime" required></label>
       <label class="wide">Reading status<select id="fStat"><option value="steady">Steady – line full of DRA</option><option value="transient">Transient – DRA filling</option></select></label>
@@ -261,7 +272,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label class="dh">DRA @ Dahshour (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm2"></label>
       <label class="dh">Dahshour injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj2"><span class="hint" id="fTgt2"></span></label>
     </div>
-    <fieldset class="req"><legend>Pressures (barg)</legend><div class="grid" id="pGrid"></div></fieldset>
+    <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">Enter each reading in barg. The grey number in a box is the last logged value for that point.</p><div class="grid" id="pGrid"></div></fieldset>
     <fieldset id="pumpSet"><legend>Pumps running</legend>
       <p class="hint" id="pmHint" style="margin:0 0 6px"></p>
       <div class="psub">Ain Sukhna booster pumps</div>
@@ -389,7 +400,10 @@ var role=(()=>{try{const r=JSON.parse(localStorage.getItem("dra.role"));return r
 const canEdit=()=>role==="owner"||role==="full", canEnter=()=>canEdit()||role==="entry";
 
 // ---------- form scaffolding
-$("pGrid").innerHTML=PTS.map((p,i)=>`<label>${p[0]} ${esc(p[1])} <span class="hint">KP ${p[2]}</span><input type="number" step="any" inputmode="decimal" id="p${i}"></label>`).join("");
+$("pGrid").innerHTML=PTS.map((p,i)=>`<label class="pin"><span class="pl"><b>${p[0]}</b> ${esc(p[1])}</span><span class="pk">KP ${p[2]}</span><span class="pw"><input type="number" step="any" inputmode="decimal" enterkeyhint="next" id="p${i}" aria-label="${p[0]} ${esc(p[1])} pressure in barg"><i>barg</i></span></label>`).join("");
+const pCount=()=>{const n=PTS.filter((p,i)=>$("p"+i).value!=="").length;$("pCount").textContent=`· ${n} of ${PTS.length} entered`;PTS.forEach((p,i)=>$("p"+i).closest("label").classList.toggle("done",$("p"+i).value!==""))};
+$("pGrid").addEventListener("input",pCount);
+$("pGrid").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id&&ev.target.id[0]==="p"){ev.preventDefault();const k=+ev.target.id.slice(1);const nx=$("p"+(k+1));if(nx)nx.focus();else ev.target.blur()}});
 $("fMode").innerHTML='<option value="">Same as previous entry</option>'+MODES.map(m=>`<option>${esc(m)}</option>`).join("");
 $("fCrude").innerHTML='<option value="">Same as before</option>'+Object.keys(CRUDES).map(c=>`<option>${esc(c)}</option>`).join("");
 $("cGrid").innerHTML=CFG.map(([k,l,t])=>`<label${k==="name"||k==="notes"?' class="wide"':""}>${l}<input type="${t}" ${t=="number"?'step="any"':""} id="c_${k}"></label>`).join("");
@@ -539,20 +553,33 @@ function openForm(e){
   const s=sorted(),last=s[s.length-1];
   $("formTitle").textContent=e?`Edit ${rid(e)}`:"New entry";
   const [d,t]=nowLocal();
-  $("fKind").value=e?kindOf(e):(s.length?"dra":"baseline");
+  $("fKind").value=e?kindOf(e):(last?kindOf(last):"baseline");
   $("fDate").value=e?e.date||"":d;$("fTime").value=e?e.time||"":t;
   $("fStat").value=e?e.status||"steady":(last?last.status||"steady":"steady");
   const v=(k,src)=>src&&src[k]!=null?src[k]:"";
   $("fQ").value=v("q",e||last);$("fPpm").value=e?v("ppm",e):($("fKind").value==="baseline"?0:v("ppm",last));$("fInj").value=e&&gph(e)!=null?+gph(e).toFixed(2):"";
   $("fPpm2").value=v("ppm2",e);$("fInj2").value=e&&gph2(e)!=null?+gph2(e).toFixed(2):"";
-  $("fMode").value=e?e.mode||"":"";$("fCrude").value=e?e.crude||"":"";
-  $("fBoost").value=e?v("boost",e):v("boost",last);$("bS").value=v("pbs",e);$("bD").value=v("pbd",e);renderPumps(e||null);
+  $("fMode").value=e?e.mode||"":(last?modeOf(last)||"":"");$("fCrude").value=e?e.crude||"":"";
+  const lastP=[...s].reverse().find(x=>(x.pm&&x.pm.length)||x.boost!=null||x.pbs!=null)||null;
+  const pSrc=e||lastP;
+  $("fBoost").value=v("boost",pSrc);$("bS").value=v("pbs",pSrc);$("bD").value=v("pbd",pSrc);renderPumps(pSrc);
   PTS.forEach((p,i)=>$("p"+i).value=e&&e.p&&e.p[i]!=null?e.p[i]:"");
+  {const lastW=[...s].reverse().find(x=>x!==e&&(x.p||[]).some(v=>v!=null));PTS.forEach((p,i)=>{const v=lastW&&lastW.p?lastW.p[i]:null;$("p"+i).placeholder=v!=null?(+v).toFixed(1):"–"})}
+  pCount();
   $("fNote").value=e?e.note||"":($("fKind").value==="baseline"?"Baseline – no DRA injected":"");
-  $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:"");previewId();dhShow();
+  $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:(last&&kindOf(last)==="dra"?last.ref||"":""));previewId();dhShow();
+  setLock(!e&&!!last);
   $("delWrap").innerHTML=e?'<button class="sec" type="button" id="delBtn">Delete entry</button>':"";
   tgt();$("formSec").scrollTop=0;if(!matchMedia("(pointer:coarse)").matches)$("fQ").focus({preventScroll:true});
 }
+function setLock(on){
+  ["fKind","fMode","fSrc","fRef"].forEach(id=>{$(id).disabled=on;$(id).closest("label").classList.toggle("locked",on)});
+  $("fId").closest("label").classList.add("locked");
+  const last=sorted().slice(-1)[0];
+  $("lockHint").textContent=on&&last?`Entry type, mode, data source and baseline follow the last entry (${rid(last)}).`+(canEdit()?"":" Ask the trial lead to change them."):"";
+  $("unlockBtn").style.display=on&&canEdit()?"":"none";
+}
+$("unlockBtn").onclick=()=>setLock(false);
 $("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
 $("fMode").addEventListener("change",previewId);
 $("fMode").addEventListener("change",()=>renderPumps(pumpVals()));
