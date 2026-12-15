@@ -822,7 +822,9 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 render();
 (async()=>{
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||rl)return;const go=()=>{if($("formSec").style.display==="block")return setTimeout(go,3000);rl=true;location.reload()};go()});
+    navigator.serviceWorker.register("sw.js").then(r=>{r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{})}
   sb=makeClient();
   if(!sb){showAuth(true);return}
   let s=null;try{s=(await sb.auth.getSession()).data.session}catch(e){}

@@ -1,4 +1,4 @@
-const CACHE = "dra-log-v1";
+const CACHE = "dra-log-v2";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest",
   "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];
@@ -15,7 +15,7 @@ self.addEventListener("fetch", e => {
   if (url.hostname.endsWith("supabase.co")) return;          // database traffic: never cached
   const local = url.origin === location.origin;
   if (local) {                                                // app files: fresh when online, cached when offline
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); return r; })
+    e.respondWith(fetch(req, {cache: "no-cache"}).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(req, c)); return r; })
       .catch(() => caches.match(req).then(r => r || caches.match("./index.html"))));
   } else {                                                    // libraries and fonts: cache first
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const c = res.clone(); caches.open(CACHE).then(x => x.put(req, c)); return res; })));
