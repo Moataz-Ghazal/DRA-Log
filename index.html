@@ -151,6 +151,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .pmx div{display:flex;justify-content:space-between;gap:8px;background:var(--plane);border-radius:6px;padding:3px 8px}
 .pmx span{color:var(--mute)}.pmx b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:819px){#pumpSet .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pumpSet label{font-size:11.5px}}
+#fInj::placeholder,#fInj2::placeholder{color:var(--mute);opacity:.6}
 </style>
 </head>
 <body>
@@ -268,9 +269,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label class="wide">Reading status<select id="fStat"><option value="steady">Steady – line full of DRA</option><option value="transient">Transient – DRA filling</option></select></label>
       <label>Flow rate (m³/h)<input type="number" step="any" inputmode="decimal" id="fQ"></label>
       <label>DRA @ Ain Sukhna (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm"></label>
-      <label>AS injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj"><span class="hint" id="fTgt"></span></label>
+      <label>AS injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj"></label>
       <label class="dh">DRA @ Dahshour (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm2"></label>
-      <label class="dh">Dahshour injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj2"><span class="hint" id="fTgt2"></span></label>
+      <label class="dh">Dahshour injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj2"></label>
     </div>
     <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">Enter each reading in barg. The grey number in a box is the last logged value for that point.</p><div class="grid" id="pGrid"></div></fieldset>
     <fieldset id="pumpSet"><legend>Pumps running</legend>
@@ -398,6 +399,8 @@ const pct=v=>v==null||!isFinite(v)?"":(v*100).toFixed(1)+"%";
 let db=null,entries=[],cfg={n:1.8},editing=null,selId=null;
 var role=(()=>{try{const r=JSON.parse(localStorage.getItem("dra.role"));return r==="viewer"?"view":r}catch(e){return null}})();
 const canEdit=()=>role==="owner"||role==="full", canEnter=()=>canEdit()||role==="entry";
+let myId=null;
+const mine=e=>!!(e&&myId&&e.uid===myId), canModify=e=>canEdit()||(role==="entry"&&mine(e));
 
 // ---------- form scaffolding
 $("pGrid").innerHTML=PTS.map((p,i)=>`<label class="pin"><span class="pl"><b>${p[0]}</b> ${esc(p[1])}</span><span class="pk">KP ${p[2]}</span><span class="pw"><input type="number" step="any" inputmode="decimal" enterkeyhint="next" id="p${i}" aria-label="${p[0]} ${esc(p[1])} pressure in barg"><i>barg</i></span></label>`).join("");
@@ -548,7 +551,8 @@ function previewId(){statLabels();
   $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
 }
 function openForm(e){
-  if(e?!canEdit():!canEnter())return;
+  if(e&&!canModify(e)){if(role==="entry")flash("You can only change entries you made.");return}
+  if(!e&&!canEnter())return;
   editing=e||null;$("formSec").style.display="block";document.body.classList.add("modal");
   const s=sorted(),last=s[s.length-1];
   $("formTitle").textContent=e?`Edit ${rid(e)}`:"New entry";
@@ -568,22 +572,22 @@ function openForm(e){
   pCount();
   $("fNote").value=e?e.note||"":($("fKind").value==="baseline"?"Baseline – no DRA injected":"");
   $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:(last&&kindOf(last)==="dra"?last.ref||"":""));previewId();dhShow();
-  setLock(!e&&!!last);
-  $("delWrap").innerHTML=e?'<button class="sec" type="button" id="delBtn">Delete entry</button>':"";
+  setLock(e?!canEdit():!!last);
+  $("delWrap").innerHTML=e&&canEdit()?'<button class="sec" type="button" id="delBtn">Delete entry</button>':"";
   tgt();$("formSec").scrollTop=0;if(!matchMedia("(pointer:coarse)").matches)$("fQ").focus({preventScroll:true});
 }
 function setLock(on){
   ["fKind","fMode","fSrc","fRef"].forEach(id=>{$(id).disabled=on;$(id).closest("label").classList.toggle("locked",on)});
   $("fId").closest("label").classList.add("locked");
   const last=sorted().slice(-1)[0];
-  $("lockHint").textContent=on&&last?`Entry type, mode, data source and baseline follow the last entry (${rid(last)}).`+(canEdit()?"":" Ask the trial lead to change them."):"";
+  $("lockHint").textContent=!on?"":editing?"Entry type, mode, data source and baseline are set by the trial lead.":last?`Entry type, mode, data source and baseline follow the last entry (${rid(last)}).`+(canEdit()?"":" Ask the trial lead to change them."):"";
   $("unlockBtn").style.display=on&&canEdit()?"":"none";
 }
 $("unlockBtn").onclick=()=>setLock(false);
 $("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
 $("fMode").addEventListener("change",previewId);
 $("fMode").addEventListener("change",()=>renderPumps(pumpVals()));
-function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value);$("fTgt").textContent=q&&c!=null?`Target ${(q*c/1000/GAL).toFixed(1)} gal/h`:"";$("fTgt2").textContent=q&&c2!=null?`Target ${(q*c2/1000/GAL).toFixed(1)} gal/h`:""}
+function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value),t=(x)=>q&&x!=null&&x>0?"Target "+(q*x/1000/GAL).toFixed(1):"";$("fInj").placeholder=t(c);$("fInj2").placeholder=t(c2)}
 function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
 $("fQ").addEventListener("input",tgt);$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
 const closeForm=()=>{$("formSec").style.display="none";document.body.classList.remove("modal");editing=null};
@@ -610,7 +614,7 @@ $("f").addEventListener("submit",async ev=>{
   const s=sorted(),n=editing?editing.n:(s.length?Math.max(...s.map(x=>x.n))+1:0);
   const kind=$("fKind").value;
   if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
-  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,...(()=>{const q=pumpVals();return{boost:num($("fBoost").value),pbs:num($("bS").value),pbd:num($("bD").value),pm:q.pm,pd:q.pd,mains:q.pm.length||null,gt:q.pm.length?q.pd.length:null}})(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:"")};
+  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,...(()=>{const q=pumpVals();return{boost:num($("fBoost").value),pbs:num($("bS").value),pbd:num($("bD").value),pm:q.pm,pd:q.pd,mains:q.pm.length||null,gt:q.pm.length?q.pd.length:null}})(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
   const nm=$("fId").value;
   saving=true;$("saveBtn").textContent="Saving…";
   try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);selId=id;flash(`${nm} saved`);closeForm()}
@@ -683,7 +687,7 @@ function applyOp(op){
 function enqueue(op){queue=queue.filter(q=>!(q.id&&q.id===op.id)&&!(op.t==="cfg"&&q.t==="cfg"));queue.push(op);applyOp(op);persist();emit();flush()}
 const local={
   doc(path){const [col,id]=path.split("/");return{
-    async set(o){enqueue(col==="entries"?{t:"put",id,data:o}:{t:"cfg",data:o})},
+    async set(o){enqueue(col==="entries"?{t:"put",id,data:o,ex:!!store.entries[id]}:{t:"cfg",data:o})},
     async delete(){enqueue({t:"del",id})}
   }}
 };
@@ -692,7 +696,7 @@ async function flush(){
   try{
     while(queue.length){
       const op=queue[0],now=new Date().toISOString();let r;
-      if(op.t==="put"){r=canEdit()?await sb.from("dra_entries").upsert({id:op.id,data:op.data,updated_at:now},{onConflict:"id"}):await sb.from("dra_entries").insert({id:op.id,data:op.data,updated_at:now});if(r.error&&r.error.code==="23505"&&!canEdit())r={error:null}}
+      if(op.t==="put"){r=canEdit()?await sb.from("dra_entries").upsert({id:op.id,data:op.data,updated_at:now},{onConflict:"id"}):op.ex?await sb.from("dra_entries").update({data:op.data,updated_at:now}).eq("id",op.id):await sb.from("dra_entries").insert({id:op.id,data:op.data,updated_at:now});if(r.error&&r.error.code==="23505"&&!canEdit())r={error:null}}
       else if(op.t==="del")r=await sb.from("dra_entries").delete().eq("id",op.id);
       else r=await sb.from("dra_config").upsert({id:"trial",data:op.data,updated_at:now},{onConflict:"id"});
       if(r.error){if(r.error.code==="42501"){queue.shift();lsSet(K_Q,queue);flash("Your account can't make that change – it was not saved.");pull().catch(()=>{});continue}throw r.error}
@@ -766,7 +770,7 @@ $("naRetry").onclick=async()=>{await loadRole();if(role!=="none")pull().catch(()
 $("naOut").onclick=()=>$("outBtn").onclick();
 $("voOut").onclick=()=>$("outBtn").onclick();
 function startSession(u){
-  user=u;db=local;
+  user=u;db=local;myId=u.id;
   $("acct").textContent=`Signed in as ${u.email}. Entries are saved on this device straight away and sent to Supabase when there is a connection.`;
   showAuth(false);applyRole();emit();loadRole().then(()=>{if(role!=="none")pull().catch(()=>{})});
   if(!rt)rt=sb.channel("dra-log")
