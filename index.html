@@ -152,7 +152,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .pmx span{color:var(--mute)}.pmx b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:819px){#pumpSet .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pumpSet label{font-size:11.5px}}
 #fInj::placeholder,#fInj2::placeholder{color:var(--mute);opacity:.6}
-.tlc{margin:6px 0 8px}.tll{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.tll select{width:auto;min-height:40px;padding:4px 8px}
+.tlc{margin:6px 0 8px}.tll{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.tll select,.tll input{width:auto;min-height:40px;padding:4px 8px}
 .tln{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;margin:4px 0}.tln span{font-weight:500;color:var(--mute);font-size:14px}
 .tlbar{position:relative;padding-top:11px;margin:0 0 6px}#tlTicks{position:absolute;left:9px;right:9px;top:0;height:9px}#tlTicks i{position:absolute;top:0;width:2px;height:9px;border-radius:1px;transform:translateX(-1px)}
 #tlR{width:100%;min-height:32px;padding:0;border:0;background:none;accent-color:var(--dra)}
@@ -333,6 +333,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <h2 style="margin-top:34px">DRA concentration along the line – time-lapse</h2>
   <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow. At Dahshour (km 138.8): with a GT running (Mode 2 or 3) the Ain Sukhna DRA is sheared, so only Dahshour's injection carries on downstream; with Dahshour bypassed (Mode 1) the Ain Sukhna DRA carries on.</p>
   <div class="row tlc"><button class="pri" type="button" id="tlPlay">▶ Play</button><label class="tll">Speed<select id="tlSpd"><option value="1">1 h per second</option><option value="3" selected>3 h per second</option><option value="8">8 h per second</option></select></label><label class="tll">Entries<select id="tlSrc"><option value="measured">Measured</option><option value="simulated">Simulated</option><option value="all">All</option></select></label></div>
+  <div class="row tlc"><label class="tll">Start<input type="datetime-local" id="tlFrom"></label><label class="tll">End<input type="datetime-local" id="tlTo"></label><button class="sec" type="button" id="tlAll">Full range</button><span class="note" id="tlRng"></span></div>
   <div id="tlNow" class="tln" role="status"></div>
   <div class="tlbar"><div id="tlTicks"></div><input type="range" id="tlR" min="0" max="1000" value="1000" aria-label="Time in the time-lapse"></div>
   <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
@@ -606,16 +607,21 @@ function stopTL(){TL.play=false;$("tlPlay").textContent="▶ Play"}
 function stepTL(ts){if(!TL.play)return;const dt=Math.min(ts-TL.last,100);TL.last=ts;TL.t+=dt/1000*(+$("tlSpd").value)*3.6e6;if(TL.t>=TL.t1){TL.t=TL.t1;stopTL()}drawTL();if(TL.play)requestAnimationFrame(stepTL)}
 $("tlPlay").onclick=()=>{if(TL.play){stopTL();return}if(TL.auto||TL.t==null||TL.t>=TL.t1-6e4)TL.t=TL.t0;TL.auto=false;TL.play=true;$("tlPlay").textContent="❚❚ Pause";TL.last=performance.now();requestAnimationFrame(stepTL)};
 $("tlR").addEventListener("input",()=>{TL.auto=false;TL.t=TL.t0+(+$("tlR").value)/1000*(TL.t1-TL.t0);drawTL()});
+try{$("tlFrom").value=localStorage.getItem("dra.tlfrom")||"";$("tlTo").value=localStorage.getItem("dra.tlto")||""}catch(e){}
+const tlRange=()=>{try{localStorage.setItem("dra.tlfrom",$("tlFrom").value);localStorage.setItem("dra.tlto",$("tlTo").value)}catch(e){}stopTL();TL.auto=false;TL.t=null;drawTL();TL.t=TL.t0;drawTL()};
+$("tlFrom").addEventListener("change",tlRange);$("tlTo").addEventListener("change",tlRange);$("tlAll").onclick=()=>{$("tlFrom").value=$("tlTo").value="";tlRange()};
 $("tlSrc").addEventListener("change",()=>{try{localStorage.setItem("dra.tlsrc",$("tlSrc").value)}catch(e){}TL.auto=true;stopTL();drawTL()});
 function drawTL(){
   const svg=$("tl");$("tlD").textContent=pipeD();
   const ev=tlEvents(),W=svg.clientWidth||800,H=300,L=50,R=20,T=14,B=30,X=k=>L+(W-L-R)*k/320;
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
   if(!ev.some(x=>x.ca>0||x.cd>0)){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">The time-lapse appears once DRA entries with flow, date and time are logged</text>`;$("tlNow").textContent="";$("tlOut").innerHTML="";$("tlTicks").innerHTML="";if(TL.play)stopTL();return}
-  const lst=ev[ev.length-1];TL.t0=ev[0].t;TL.t1=Math.max(lst.t+areaM2()*KM_END*1000/lst.q*3.6e6,TL.t0+6e4);
+  const lst=ev[ev.length-1];const a0=ev[0].t,a1=Math.max(lst.t+areaM2()*KM_END*1000/lst.q*3.6e6,a0+6e4),rd=id=>{const v=$(id).value,d=v?new Date(v).getTime():NaN;return isNaN(d)?null:d},f=rd("tlFrom"),to=rd("tlTo");
+  TL.t0=f??a0;TL.t1=to??a1;const bad=TL.t1<=TL.t0;if(bad)TL.t1=TL.t0+36e5;
+  $("tlRng").textContent=bad?"End must be after start.":(f==null&&to==null?"Showing the full range: ":"Full range: ")+tFmt(a0)+" – "+tFmt(a1);
   if(TL.t==null||TL.auto)TL.t=Date.now();TL.t=Math.min(Math.max(TL.t,TL.t0),TL.t1);
   const span=TL.t1-TL.t0;$("tlR").value=Math.round((TL.t-TL.t0)/span*1000);
-  $("tlTicks").innerHTML=ev.map(x=>`<i style="left:${((x.t-TL.t0)/span*100).toFixed(2)}%;background:${x.ca>0||x.cd>0?"var(--dra)":"var(--base)"}" title="${esc(rid(x.e))} · ${tFmt(x.t)}"></i>`).join("");
+  $("tlTicks").innerHTML=ev.filter(x=>x.t>=TL.t0&&x.t<=TL.t1).map(x=>`<i style="left:${((x.t-TL.t0)/span*100).toFixed(2)}%;background:${x.ca>0||x.cd>0?"var(--dra)":"var(--base)"}" title="${esc(rid(x.e))} · ${tFmt(x.t)}"></i>`).join("");
   const prof=tlProfile(ev,TL.t),cmax=Math.max(1,...ev.map(x=>x.ca+x.cd)),st=cmax<=8?1:cmax<=20?2:cmax<=50?5:10,ym=Math.ceil(cmax*1.15/st)*st,y=v=>T+(H-T-B)*(1-v/ym);
   let g="";for(let v=0;v<=ym;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}${v===ym?" ppm":""}</text>`;
   const xs=W<560?80:40;for(let k=0;k<=320;k+=xs)g+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle">${k}${W<560&&k?"":" km"}</text>`;
@@ -628,9 +634,9 @@ function drawTL(){
   svg.innerHTML=g;
   const cur=evAt(ev,TL.t),on=prof.filter(p=>p[1]+p[2]>0),front=on.length?on[on.length-1][0]:null,full=on.length/prof.length;
   const toSK=front!=null&&front<KM_END&&cur?areaM2()*(KM_END-front)*1000/cur.q:null;
-  $("tlNow").innerHTML=`${tFmt(TL.t)} <span>${TL.t>lst.t?"after the last entry":"since "+esc(rid(cur.e))}</span>`;
+  $("tlNow").innerHTML=`${tFmt(TL.t)} <span>${!cur?"before the first entry":TL.t>lst.t?"after the last entry":"since "+esc(rid(cur.e))}</span>`;
   const kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
-  $("tlOut").innerHTML=kv("Flow m³/h",f1(cur.q,0))+kv("Injecting at AS",f1(cur.ca)+" ppm")+kv("Injecting at DH",f1(cur.cd)+" ppm")+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(full*100)+"%");
+  const cu=cur||{};$("tlOut").innerHTML=kv("Flow m³/h",f1(cu.q,0)||"–")+kv("Injecting at AS",f1(cu.ca||0)+" ppm")+kv("Injecting at DH",f1(cu.cd||0)+" ppm")+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(full*100)+"%");
 }
 // ---------- LP100 curve vs logged operating points
 const PRED2=c=>c>0?.857*c/(10.7+c):null;
