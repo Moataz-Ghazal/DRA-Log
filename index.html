@@ -388,7 +388,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
   </div>
   <h2 style="margin-top:24px">Backup</h2>
-  <p class="note">Export saves the set-up and every entry as one .json file. Import loads such a file (for example the backup from the Claude version of this log). Entries with the same ID are overwritten; others are kept.</p>
+  <p class="note">Export saves the set-up and every entry as one .json file. Import loads such a file (for example a backup from the web version of this log). Entries with the same ID are overwritten; others are kept.</p>
   <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg"></span></div>
   <form style="display:none">
   </form>
@@ -791,7 +791,6 @@ $("impIn").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(
 
 // ---------- files (Excel and backup): share sheet on iPhone, download elsewhere
 async function saveFile(name,blob){
-  if(window.claude&&claude.use){try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:name,data:blob});return true}}catch(e){if(e&&e.code&&e.code!=="unavailable")return false}}
   const file=new File([blob],name,{type:blob.type});
   if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file],title:name});return true}catch(e){if(e.name==="AbortError")return false}
