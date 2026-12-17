@@ -276,14 +276,16 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label class="dh">Dahshour injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj2"></label>
     </div>
     <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">Enter each reading in barg. The grey number in a box is the last logged value for that point.</p><div class="grid" id="pGrid"></div></fieldset>
-    <fieldset id="pumpSet"><legend>Pumps running</legend>
+    <fieldset id="pumpSet"><legend>Pump stations &amp; crude temperature</legend>
       <p class="hint" id="pmHint" style="margin:0 0 6px"></p>
-      <div class="psub">Ain Sukhna booster pumps</div>
-      <div class="grid"><label>Boosters running<input type="number" step="1" inputmode="numeric" id="fBoost"></label><label>Suction (barg)<input type="number" step="any" inputmode="decimal" id="bS"></label><label>Discharge (barg)<input type="number" step="any" inputmode="decimal" id="bD"></label></div>
-      <div class="psub">Ain Sukhna main pumps</div>
-      <div id="mainRows"></div>
-      <div class="psub dhp">Dahshour pumps</div>
-      <div id="dhRows"></div>
+      <div class="psub">Ain Sukhna booster station</div>
+      <div class="grid"><label>Suction (barg)<input type="number" step="any" inputmode="decimal" id="bS"></label><label>Discharge (barg)<input type="number" step="any" inputmode="decimal" id="bD"></label></div>
+      <div class="psub">Ain Sukhna main pumping station</div>
+      <div class="grid"><label>Suction (barg)<input type="number" step="any" inputmode="decimal" id="mS"></label><label>Discharge (barg)<input type="number" step="any" inputmode="decimal" id="mD"></label><label id="vfdW">VFD speed (rpm)<input type="number" step="any" inputmode="numeric" id="mR"></label></div>
+      <div id="dhW"><div class="psub">Dahshour GT</div>
+      <div class="grid"><label>Suction (barg)<input type="number" step="any" inputmode="decimal" id="gS"></label><label>Discharge (barg)<input type="number" step="any" inputmode="decimal" id="gD"></label><label>Speed (rpm)<input type="number" step="any" inputmode="numeric" id="gR"></label></div></div>
+      <div class="psub">Crude temperature</div>
+      <div class="grid"><label>Ain Sukhna pipeline (°C)<input type="number" step="any" inputmode="decimal" id="tA"></label><label>Delivery at Sidi Kerir (°C)<input type="number" step="any" inputmode="decimal" id="tS"></label></div>
     </fieldset>
     <details><summary>Crude in line (fill only if changed)</summary>
       <div class="grid">
@@ -446,22 +448,29 @@ const whoOf=e=>e.by||"";
 
 // ---------- pumps
 const pv=v=>v==null||!isFinite(v)?"–":(+v).toFixed(1);
-function pumpRows(e){const r=[];if(e.boost!=null||e.pbs!=null||e.pbd!=null)r.push(["AS boosters"+(e.boost!=null?" ×"+e.boost:""),e.pbs,e.pbd,null]);(e.pm||[]).forEach(p=>{if(p.s!=null||p.d!=null||p.rpm!=null)r.push(["AS "+p.n,p.s,p.d,p.rpm])});(e.pd||[]).forEach(p=>{if(p.s!=null||p.d!=null||p.rpm!=null)r.push(["Dahshour "+p.n,p.s,p.d,p.rpm])});return r}
-function pumpHtml(e){const r=pumpRows(e);return r.length?`<div class="pmx">${r.map(x=>`<div><span>${esc(x[0])}</span><b>${pv(x[1])} → ${pv(x[2])} barg${x[3]!=null?" · "+(+x[3]).toFixed(0)+" rpm":""}</b></div>`).join("")}</div>`:""}
-function pumpShort(e){const a=[];if(e.boost!=null)a.push("B"+e.boost);const m=(e.pm||[]).length||e.mains;if(m)a.push("M"+m);const d=(e.pd||[]).length||e.gt;if(d)a.push("DH"+d);return a.join(" · ")}
-function pumpTxt(e){return pumpRows(e).map(x=>`${x[0]}: ${pv(x[1])} → ${pv(x[2])} barg${x[3]!=null?", "+(+x[3]).toFixed(0)+" rpm":""}`).join("\n")}
+const PF=[["pbs","bS"],["pbd","bD"],["pms","mS"],["pmd","mD"],["vfd","mR"],["dhs","gS"],["dhd","gD"],["dhr","gR"],["tas","tA"],["tsk","tS"]];
+function stn(e){// station values, with older per-pump entries mapped across
+  const o={};PF.forEach(([k])=>o[k]=e&&e[k]!=null?e[k]:null);if(!e)return o;
+  const pm=e.pm||[],pd=e.pd||[],f=(a,k,fn)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?fn(...v):null};
+  if(o.pms==null)o.pms=f(pm,"s",Math.min);if(o.pmd==null)o.pmd=f(pm,"d",Math.max);if(o.vfd==null)o.vfd=f(pm,"rpm",Math.max);
+  if(o.dhs==null)o.dhs=f(pd,"s",Math.min);if(o.dhd==null)o.dhd=f(pd,"d",Math.max);if(o.dhr==null)o.dhr=f(pd,"rpm",Math.max);
+  return o}
+const hasStn=e=>{const o=stn(e);return PF.some(([k])=>o[k]!=null)};
+function pumpRows(e){const o=stn(e),r=[];
+  if(o.pbs!=null||o.pbd!=null)r.push(["AS boosters",o.pbs,o.pbd,null]);
+  if(o.pms!=null||o.pmd!=null||o.vfd!=null)r.push(["AS mains",o.pms,o.pmd,o.vfd]);
+  if(o.dhs!=null||o.dhd!=null||o.dhr!=null)r.push(["Dahshour GT",o.dhs,o.dhd,o.dhr]);return r}
+const tTxt=e=>{const o=stn(e);return o.tas==null&&o.tsk==null?"":`${pv(o.tas)} → ${pv(o.tsk)} °C`};
+function pumpHtml(e){const r=pumpRows(e),t=tTxt(e);return r.length||t?`<div class="pmx">${r.map(x=>`<div><span>${esc(x[0])}</span><b>${pv(x[1])} → ${pv(x[2])} barg${x[3]!=null?" · "+(+x[3]).toFixed(0)+" rpm":""}</b></div>`).join("")}${t?`<div><span>Temp AS → SK</span><b>${t}</b></div>`:""}</div>`:""}
+function pumpShort(e){const o=stn(e),a=[];if(o.pmd!=null)a.push("M "+pv(o.pmd));if(o.vfd!=null)a.push((+o.vfd).toFixed(0)+" rpm");if(o.dhd!=null)a.push("DH "+pv(o.dhd));if(o.tas!=null)a.push(pv(o.tas)+"°C");return a.join(" · ")}
+function pumpTxt(e){const t=tTxt(e);return pumpRows(e).map(x=>`${x[0]}: ${pv(x[1])} → ${pv(x[2])} barg${x[3]!=null?", "+(+x[3]).toFixed(0)+" rpm":""}`).concat(t?["Temperature AS → SK: "+t]:[]).join("\n")}
 function formMode(){const s=sorted();return $("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""))}
-function pumpVals(){const g=id=>{const el=$(id);return el?num(el.value):null};
-  return{pm:[...document.querySelectorAll("#mainRows [data-i]")].map(r=>{const i=r.dataset.i,o={n:r.dataset.n,s:g("m"+i+"s"),d:g("m"+i+"d")};if(isVS(r.dataset.n))o.rpm=g("m"+i+"r");return o}),
-         pd:[...document.querySelectorAll("#dhRows [data-i]")].map(r=>{const i=r.dataset.i;return{n:r.dataset.n,s:g("h"+i+"s"),d:g("h"+i+"d"),rpm:g("h"+i+"r")}})}}
+function pumpVals(){const o={};PF.forEach(([k,id])=>o[k]=$(id).closest("[style*='display: none']")?null:num($(id).value));return o}
 function renderPumps(src){
-  const m=mShort(formMode()),c=PUMPS[m];
-  $("pmHint").textContent=c?`${m}: ${c.m.length} main pumps at Ain Sukhna (${c.m.join(", ")})${c.d?` and ${c.d} GT pump${c.d>1?"s":""} at Dahshour`:"; Dahshour bypassed"}. Leave blank what you didn't read.`:"Choose the SUMED mode above to show the pumps running.";
-  const cell=(id,l,v)=>`<label>${l}<input type="number" step="any" inputmode="decimal" id="${id}" value="${v==null?"":esc(v)}"></label>`;
-  const pm=(src&&src.pm)||[],pd=(src&&src.pd)||[];
-  $("mainRows").innerHTML=(c?c.m:[]).map((n,i)=>{const o=pm.find(x=>x.n===n)||{};return`<div class="prow" data-i="${i}" data-n="${esc(n)}"><div class="pname">${esc(n)}</div><div class="grid">${cell("m"+i+"s","Suction (barg)",o.s)}${cell("m"+i+"d","Discharge (barg)",o.d)}${isVS(n)?cell("m"+i+"r","Speed (rpm)",o.rpm):""}</div></div>`}).join("");
-  $("dhRows").innerHTML=c&&c.d?Array.from({length:c.d},(_,i)=>{const n="GT pump "+(i+1),o=pd.find(x=>x.n===n)||{};return`<div class="prow" data-i="${i}" data-n="${n}"><div class="pname">${n}</div><div class="grid">${cell("h"+i+"s","Suction (barg)",o.s)}${cell("h"+i+"d","Discharge (barg)",o.d)}${cell("h"+i+"r","Speed (rpm)",o.rpm)}</div></div>`}).join(""):"";
-  document.querySelectorAll(".dhp").forEach(el=>el.style.display=c&&c.d?"":"none");
+  if(src!==undefined){const o=stn(src);PF.forEach(([k,id])=>$(id).value=o[k]==null?"":o[k])}
+  const m=mShort(formMode()),c=PUMPS[m],dh=!c||c.d>0,vs=!c||c.m.some(isVS);
+  $("dhW").style.display=dh?"":"none";$("vfdW").style.display=vs?"":"none";
+  $("pmHint").textContent=(c?`${m}: ${vs?"main pumps with VFD":"fixed-speed main pumps"}, ${dh?"Dahshour GT running":"Dahshour bypassed"}. `:"")+"Filled in from the last log; change what's different.";
 }
 
 // ---------- render
@@ -567,9 +576,9 @@ function openForm(e){
   $("fQ").value=v("q",e||last);$("fPpm").value=e?v("ppm",e):($("fKind").value==="baseline"?0:v("ppm",last));$("fInj").value=e&&gph(e)!=null?+gph(e).toFixed(2):"";
   $("fPpm2").value=v("ppm2",e);$("fInj2").value=e&&gph2(e)!=null?+gph2(e).toFixed(2):"";
   $("fMode").value=e?e.mode||"":(last?modeOf(last)||"":"");$("fCrude").value=e?e.crude||"":"";
-  const lastP=[...s].reverse().find(x=>(x.pm&&x.pm.length)||x.boost!=null||x.pbs!=null)||null;
+  const lastP=[...s].reverse().find(hasStn)||null;
   const pSrc=e||lastP;
-  $("fBoost").value=v("boost",pSrc);$("bS").value=v("pbs",pSrc);$("bD").value=v("pbd",pSrc);renderPumps(pSrc);
+  renderPumps(pSrc);
   PTS.forEach((p,i)=>$("p"+i).value=e&&e.p&&e.p[i]!=null?e.p[i]:"");
   {const lastW=[...s].reverse().find(x=>x!==e&&(x.p||[]).some(v=>v!=null));PTS.forEach((p,i)=>{const v=lastW&&lastW.p?lastW.p[i]:null;$("p"+i).placeholder=v!=null?(+v).toFixed(1):"–"})}
   pCount();
@@ -589,7 +598,7 @@ function setLock(on){
 $("unlockBtn").onclick=()=>setLock(false);
 $("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
 $("fMode").addEventListener("change",previewId);
-$("fMode").addEventListener("change",()=>renderPumps(pumpVals()));
+$("fMode").addEventListener("change",()=>renderPumps());
 function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value),t=(x)=>q&&x!=null&&x>0?"Target "+(q*x/1000/GAL).toFixed(1):"";$("fInj").placeholder=t(c);$("fInj2").placeholder=t(c2)}
 function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
 $("fQ").addEventListener("input",tgt);$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
@@ -617,7 +626,7 @@ $("f").addEventListener("submit",async ev=>{
   const s=sorted(),n=editing?editing.n:(s.length?Math.max(...s.map(x=>x.n))+1:0);
   const kind=$("fKind").value;
   if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
-  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,...(()=>{const q=pumpVals();return{boost:num($("fBoost").value),pbs:num($("bS").value),pbd:num($("bD").value),pm:q.pm,pd:q.pd,mains:q.pm.length||null,gt:q.pm.length?q.pd.length:null}})(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
+  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
   const nm=$("fId").value;
   saving=true;$("saveBtn").textContent="Saving…";
   try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);selId=id;flash(`${nm} saved`);closeForm()}
@@ -634,7 +643,7 @@ $("xlBtn").onclick=async()=>{
   if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{})}
   if(!window.XLSX){flash("Could not load the Excel library.");return}
   relabel();const s=sorted();
-  const log=[["Run ID","Entered by","Data source","Date","Time","Status","SUMED mode","Crude","Density","Flow m3/h","DRA AS ppm","DRA DH ppm","AS inj gal/h","DH inj gal/h","AS mains","AS boosters","DH GTs",...PTS.map(p=>p[0]+" "+p[1]+" barg"),"Notes"],...s.map(e=>[rid(e),whoOf(e),e.src==="simulated"?"Simulated":"Measured",e.date,e.time,e.status,modeOf(e),e.crude,rho(e),e.q,e.ppm,e.ppm2,gph(e),gph2(e),e.mains,e.boost,e.gt,...PTS.map((p,i)=>(e.p||[])[i]),e.note])];
+  const log=[["Run ID","Entered by","Data source","Date","Time","Status","SUMED mode","Crude","Density","Flow m3/h","DRA AS ppm","DRA DH ppm","AS inj gal/h","DH inj gal/h","Booster suction barg","Booster discharge barg","Mains suction barg","Mains discharge barg","VFD rpm","DH GT suction barg","DH GT discharge barg","DH GT rpm","AS crude temp C","SK delivery temp C",...PTS.map(p=>p[0]+" "+p[1]+" barg"),"Notes"],...s.map(e=>[rid(e),whoOf(e),e.src==="simulated"?"Simulated":"Measured",e.date,e.time,e.status,modeOf(e),e.crude,rho(e),e.q,e.ppm,e.ppm2,gph(e),gph2(e),...(o=>PF.map(([k])=>o[k]))(stn(e)),...PTS.map((p,i)=>(e.p||[])[i]),e.note])];
   const res=[["Run ID","Compared with","Status","Flow","dP AS-DH bar","dP DH-SK bar","dP whole bar","DR AS-DH","DR DH-SK","DR whole","Pred AS-DH","Pred DH-SK","Flow vs baseline"],...s.map(e=>{const c=calc(e),d=drAll(e)||{};const dra=kindOf(e)==="dra";return[rid(e),d.r?rid(d.r):"",e.status,e.q,c.s1,c.s2,c.w,d.s1,d.s2,d.w,dra?predAS(e.ppm):null,dra?predDH(e):null,d.dq]})];
   const seg=[["Run ID",...SEGS.flatMap(([a,bb])=>["dP "+PTS[a][1]+"-"+PTS[bb][1]]),...SEGS.map(([a,bb])=>"DR "+PTS[a][1]+"-"+PTS[bb][1])],...s.map(e=>{const c=calc(e),d=drAll(e)||{seg:[]};return[rid(e),...c.seg,...SEGS.map((x,i)=>d.seg[i])]})];
   const setup=[["Item","Value"],...CFG.map(([k,l])=>[l,cfg[k]??""])];
