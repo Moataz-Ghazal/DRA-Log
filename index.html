@@ -331,14 +331,14 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP head limit</span><span data-lm="1"><i style="background:var(--m1)"></i>HGL baseline Mode 1</span><span data-lm="2"><i style="background:var(--m2)"></i>HGL baseline Mode 2</span><span id="lh1W"><i style="background:var(--dra)"></i><span id="lh1"></span></span><span id="lh2W"><i style="background:var(--dra2)"></i><span id="lh2"></span></span><span id="lghW"><i style="background:var(--ink)"></i><span id="lgh">HGL selected entry</span></span></div>
   <p class="note">The baselines shown are the latest of each mode. Tap an entry in the Log to add it to both charts and edit it. The hydraulic gradient is head = elevation + pressure ÷ (ρg), drawn straight between measuring points.</p>
   <h2 style="margin-top:34px">DRA concentration along the line – time-lapse</h2>
-  <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow, and Dahshour's injection is added on top downstream of km 138.8.</p>
+  <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow. At Dahshour (km 138.8): with a GT running (Mode 2 or 3) the Ain Sukhna DRA is sheared, so only Dahshour's injection carries on downstream; with Dahshour bypassed (Mode 1) the Ain Sukhna DRA carries on.</p>
   <div class="row tlc"><button class="pri" type="button" id="tlPlay">▶ Play</button><label class="tll">Speed<select id="tlSpd"><option value="1">1 h per second</option><option value="3" selected>3 h per second</option><option value="8">8 h per second</option></select></label><label class="tll">Entries<select id="tlSrc"><option value="measured">Measured</option><option value="simulated">Simulated</option><option value="all">All</option></select></label></div>
   <div id="tlNow" class="tln" role="status"></div>
   <div class="tlbar"><div id="tlTicks"></div><input type="range" id="tlR" min="0" max="1000" value="1000" aria-label="Time in the time-lapse"></div>
   <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
-  <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA added at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
+  <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA injected at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
   <div id="tlOut" class="kv tlkv"></div>
-  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. After the last entry the flow is held at its last value.</p>
+  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. After the last entry the flow is held at its last value.</p>
 </div></section>
 
 <section class="pane on" data-tab="log"><div class="wrap">
@@ -593,14 +593,14 @@ function tlEvents(){
     const b=kindOf(e)==="baseline",dhOn=!b&&mShort(modeOf(e))!=="Mode 1",ia=gph(e),id=gph2(e);
     const ca=b?0:ia!=null?ia*GAL*1000/q:e.ppm!=null?e.ppm:pa;
     const cd=b||!dhOn?0:id!=null?id*GAL*1000/q:e.ppm2!=null?e.ppm2:pd;
-    pa=ca;pd=cd;ev.push({t,q,ca,cd,e})}
+    pa=ca;pd=cd;const mm=mShort(modeOf(e));ev.push({t,q,ca,cd,e,gt:mm==="Mode 2"||mm==="Mode 3"})}
   let V=0;ev.forEach((x,i)=>{if(i)V+=ev[i-1].q*(x.t-ev[i-1].t)/3.6e6;x.V=V});
   return ev}
 const evAt=(ev,t)=>{let r=null;for(const x of ev){if(x.t<=t)r=x;else break}return r};
 const volAt=(ev,t)=>{const x=evAt(ev,t);return x?x.V+x.q*(t-x.t)/3.6e6:null};
 const evVol=(ev,W)=>{if(W<0)return null;let r=null;for(const x of ev){if(x.V<=W)r=x;else break}return r};
 function tlProfile(ev,T){
-  const VT=volAt(ev,T),A=areaM2(),out=[],at=km=>{const a=VT==null?null:evVol(ev,VT-A*km*1000),d=VT!=null&&km>=KM_DH?evVol(ev,VT-A*(km-KM_DH)*1000):null;return[km,a?a.ca:0,d?d.cd:0]};
+  const VT=volAt(ev,T),A=areaM2(),out=[],at=km=>{const a=VT==null?null:evVol(ev,VT-A*km*1000),d=VT!=null&&km>=KM_DH?evVol(ev,VT-A*(km-KM_DH)*1000):null;return d&&d.gt?[km,0,d.cd]:[km,a?a.ca:0,d?d.cd:0]};
   for(let k=0;k<KM_END;k+=0.5)out.push(at(k));out.push(at(KM_END));return out}
 function stopTL(){TL.play=false;$("tlPlay").textContent="▶ Play"}
 function stepTL(ts){if(!TL.play)return;const dt=Math.min(ts-TL.last,100);TL.last=ts;TL.t+=dt/1000*(+$("tlSpd").value)*3.6e6;if(TL.t>=TL.t1){TL.t=TL.t1;stopTL()}drawTL();if(TL.play)requestAnimationFrame(stepTL)}
