@@ -324,23 +324,18 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <h2>Pipeline pressure and hydraulic gradient</h2>
   <style>.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 12px;background:var(--plane)}.seg button{border-radius:0;min-height:40px;padding:0 16px;background:none;color:var(--mute);font-size:15px}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--deep);color:#fff}@media (max-width:819px){.seg{display:flex}.seg button{flex:1;padding:0 8px;font-size:14px}}</style>
   <div class="seg" id="cmode" role="group" aria-label="Modes shown on the charts"><button type="button" data-m="both">Both modes</button><button type="button" data-m="1">Mode 1</button><button type="button" data-m="2">Mode 2</button></div>
-  <p class="ct">Pressure profile (barg, left) with pipeline elevation (m, right)</p>
-  <svg id="chart" class="chart" style="height:320px" role="img" aria-label="Pressure against kilometre point"></svg>
-  <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP</span><span data-lm="1"><i style="background:var(--m1)"></i><span id="lg1">Baseline Mode 1</span></span><span data-lm="2"><i style="background:var(--m2)"></i><span id="lg2">Baseline Mode 2</span></span><span id="ld1W"><i style="background:var(--dra)"></i><span id="ld1"></span></span><span id="ld2W"><i style="background:var(--dra2)"></i><span id="ld2"></span></span><span id="lgT" style="display:contents"></span><span id="lgsW"><i style="background:var(--ink)"></i><span id="lgs">Selected entry</span></span></div>
+  <style>#cview{margin-left:8px}#cbox{touch-action:pan-y}.cv{animation:cvIn .25s ease}@keyframes cvIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}@media (max-width:819px){#cview{margin-left:0}}</style>
+  <div class="seg" id="cview" role="group" aria-label="Chart shown"><button type="button" data-v="h">Hydraulic gradient</button><button type="button" data-v="p">Pressure profile</button></div>
+  <div id="cbox"><div class="cv" data-v="p">
+  <p class="ct">Pressure profile along the line (barg)</p>
+  <svg id="chart" class="chart" style="height:360px" role="img" aria-label="Pressure against kilometre point"></svg>
+  <div class="leg"><span><i class="d" style="border-color:var(--bad)"></i>MAOP</span><span data-lm="1"><i style="background:var(--m1)"></i><span id="lg1">Baseline Mode 1</span></span><span data-lm="2"><i style="background:var(--m2)"></i><span id="lg2">Baseline Mode 2</span></span><span id="ld1W"><i style="background:var(--dra)"></i><span id="ld1"></span></span><span id="ld2W"><i style="background:var(--dra2)"></i><span id="ld2"></span></span><span><i style="background:var(--dra);height:10px;opacity:.5"></i>DRA now from Ain Sukhna (ppm, right)</span><span><i style="background:var(--dra2);height:10px;opacity:.5"></i>DRA now from Dahshour</span><span id="lgT" style="display:contents"></span><span id="lgsW"><i style="background:var(--ink)"></i><span id="lgs">Selected entry</span></span></div>
+  </div><div class="cv" data-v="h">
   <p class="ct">Pipeline profile and hydraulic gradient (m)</p>
   <svg id="hgl" class="chart" style="height:340px" role="img" aria-label="Ground elevation and hydraulic gradient against kilometre point"></svg>
-  <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP head limit</span><span data-lm="1"><i style="background:var(--m1)"></i>HGL baseline Mode 1</span><span data-lm="2"><i style="background:var(--m2)"></i>HGL baseline Mode 2</span><span id="lh1W"><i style="background:var(--dra)"></i><span id="lh1"></span></span><span id="lh2W"><i style="background:var(--dra2)"></i><span id="lh2"></span></span><span id="lhT" style="display:contents"></span><span id="lghW"><i style="background:var(--ink)"></i><span id="lgh">HGL selected entry</span></span></div>
-  <p class="note">The baselines shown are the latest of each mode. Entries ticked in the Log are drawn on both charts (every entry except baselines is ticked to start with); tapping an entry also adds it and opens it for editing. The hydraulic gradient is head = elevation + pressure ÷ (ρg), drawn straight between measuring points.</p>
-  <h2 style="margin-top:34px">DRA concentration along the line – time-lapse</h2>
-  <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow. At Dahshour (km 138.8): with a GT running (Mode 2 or 3) the Ain Sukhna DRA is sheared, so only Dahshour's injection carries on downstream; with Dahshour bypassed (Mode 1) the Ain Sukhna DRA carries on.</p>
-  <div class="row tlc"><button class="pri" type="button" id="tlPlay">▶ Play</button><label class="tll">Speed<select id="tlSpd"><option value="1">1 h per second</option><option value="3" selected>3 h per second</option><option value="8">8 h per second</option></select></label><label class="tll">Entries<select id="tlSrc"><option value="measured">Measured</option><option value="simulated">Simulated</option><option value="all">All</option></select></label></div>
-  <div class="row tlc"><label class="tll">Start<input type="datetime-local" id="tlFrom"></label><label class="tll">End<input type="datetime-local" id="tlTo"></label><button class="sec" type="button" id="tlAll">Full range</button><span class="note" id="tlRng"></span></div>
-  <div id="tlNow" class="tln" role="status"></div>
-  <div class="tlbar"><div id="tlTicks"></div><input type="range" id="tlR" min="0" max="1000" value="1000" aria-label="Time in the time-lapse"></div>
-  <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
-  <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA injected at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
-  <div id="tlOut" class="kv tlkv"></div>
-  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. After the last entry the flow is held at its last value.</p>
+  <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP head limit</span><span data-lm="1"><i style="background:var(--m1)"></i>HGL baseline Mode 1</span><span data-lm="2"><i style="background:var(--m2)"></i>HGL baseline Mode 2</span><span id="lh1W"><i style="background:var(--dra)"></i><span id="lh1"></span></span><span id="lh2W"><i style="background:var(--dra2)"></i><span id="lh2"></span></span><span><i style="background:var(--dra);height:10px;opacity:.5"></i>DRA now from Ain Sukhna (ppm, right)</span><span><i style="background:var(--dra2);height:10px;opacity:.5"></i>DRA now from Dahshour</span><span id="lhT" style="display:contents"></span><span id="lghW"><i style="background:var(--ink)"></i><span id="lgh">HGL selected entry</span></span></div>
+  </div></div>
+  <p class="ct" style="margin-top:2px">DRA in the line now</p><div id="cnowT" class="tln" role="status"></div><div id="cnowO" class="kv tlkv"></div>
 </div></section>
 
 <section class="pane on" data-tab="log"><div class="wrap">
@@ -361,6 +356,18 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div id="segG"></div>
 </div></section>
 
+<section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
+  <h2>DRA concentration along the line – time-lapse</h2>
+  <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow. At Dahshour (km 138.8): with a GT running (Mode 2 or 3) the Ain Sukhna DRA is sheared, so only Dahshour's injection carries on downstream; with Dahshour bypassed (Mode 1) the Ain Sukhna DRA carries on.</p>
+  <div class="row tlc"><button class="pri" type="button" id="tlPlay">▶ Play</button><label class="tll">Speed<select id="tlSpd"><option value="1">1 h per second</option><option value="3" selected>3 h per second</option><option value="8">8 h per second</option></select></label><label class="tll">Entries<select id="tlSrc"><option value="measured">Measured</option><option value="simulated">Simulated</option><option value="all">All</option></select></label></div>
+  <div class="row tlc"><label class="tll">Start<input type="datetime-local" id="tlFrom"></label><label class="tll">End<input type="datetime-local" id="tlTo"></label><button class="sec" type="button" id="tlAll">Full range</button><span class="note" id="tlRng"></span></div>
+  <div id="tlNow" class="tln" role="status"></div>
+  <div class="tlbar"><div id="tlTicks"></div><input type="range" id="tlR" min="0" max="1000" value="1000" aria-label="Time in the time-lapse"></div>
+  <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
+  <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA injected at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
+  <div id="tlOut" class="kv tlkv"></div>
+  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. After the last entry the flow is held at its last value.</p>
+</div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
   <h2>LP100 drag reduction curve vs logged readings</h2>
   <label class="cvchk"><input type="checkbox" id="cvSeg">Also plot each segment between pressure points</label>
@@ -543,6 +550,12 @@ let CM="both";try{CM=localStorage.getItem("dra.cm")||"both"}catch(e){}
 const cmUI=()=>{document.querySelectorAll("#cmode button").forEach(b=>{b.classList.toggle("on",b.dataset.m===CM);b.setAttribute("aria-pressed",b.dataset.m===CM)});document.querySelectorAll("[data-lm]").forEach(el=>el.style.display=CM==="both"||el.dataset.lm===CM?"":"none")};
 $("cmode").addEventListener("click",ev=>{const b=ev.target.closest("button[data-m]");if(!b)return;CM=b.dataset.m;try{localStorage.setItem("dra.cm",CM)}catch(e){}cmUI();draw()});
 cmUI();
+let CV="h";try{CV=localStorage.getItem("dra.cv2")||"h"}catch(e){}if(CV!=="p")CV="h";
+const cvUI=()=>{document.querySelectorAll("#cview button").forEach(b=>{b.classList.toggle("on",b.dataset.v===CV);b.setAttribute("aria-pressed",b.dataset.v===CV)});document.querySelectorAll("#cbox .cv").forEach(d=>d.style.display=d.dataset.v===CV?"":"none")};
+const setCV=v=>{if(v===CV)return;CV=v;try{localStorage.setItem("dra.cv2",v)}catch(e){}cvUI();draw()};
+$("cview").addEventListener("click",ev=>{const b=ev.target.closest("button[data-v]");if(b)setCV(b.dataset.v)});
+{let sx=null,sy=null;const bx=$("cbox");bx.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});bx.addEventListener("touchend",e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)setCV(dx<0?"p":"h")},{passive:true})}
+cvUI();
 function latestBase(m){let r=null;for(const e of sorted())if(kindOf(e)==="baseline"&&mShort(modeOf(e))===m&&(e.p||[]).some(v=>v!=null))r=e;return r}
 function draw(){
   const b1=CM==="2"?null:latestBase("Mode 1"),b2=CM==="1"?null:latestBase("Mode 2");
@@ -555,22 +568,26 @@ function draw(){
   $("lgs").textContent=sel?rid(sel)+simTxt(sel):"";$("lgh").textContent=sel?"HGL "+rid(sel):"";$("lgsW").style.display=$("lghW").style.display=sel?"":"none";for(const [k,d] of [["1",d1],["2",d2]]){$("ld"+k).textContent=d?"Latest DRA Mode "+k+": "+rid(d)+simTxt(d):"";$("lh"+k).textContent=d?"HGL "+rid(d):"";$("ld"+k+"W").style.display=$("lh"+k+"W").style.display=d?"":"none"}
   $("lgT").innerHTML=tks.map(([e,c])=>`<span><i style="background:${c}"></i>${esc(rid(e))}${simTxt(e)}</span>`).join("");$("lhT").innerHTML=tks.map(([e,c])=>`<span><i style="background:${c}"></i>HGL ${esc(rid(e))}</span>`).join("");
   const series=[[b1,"var(--m1)",2.5],[b2,"var(--m2)",2.5],...tks,[sel,"var(--ink)",3]].filter(a=>a[0]);
-  const W=svg.clientWidth||800,L=50,R=46,T=12,B=30;
+  const W=svg.clientWidth||svh.clientWidth||800,L=50,R=46,T=12,B=30;
   const X=k=>L+(W-L-R)*k/320;
   const grid=(H,y,max,step)=>{let g="";for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;const st=W<560?80:40;for(let k=0;k<=320;k+=st)g+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle">${k}${W<560&&k?"":" km"}</text>`;g+=`<line x1="${X(138.8)}" x2="${X(138.8)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(138.8)+4}" y="${T+12}">Dahshour</text>`;return g};
   const pl=(pts,col,w,dash)=>pts.length?`<polyline fill="none" stroke="${col}" stroke-width="${w}"${dash?' stroke-dasharray="6 5"':""} points="${pts.map(a=>(+a[0]).toFixed(1)+","+(+a[1]).toFixed(1)).join(" ")}"/>`:"";
   const dots=(pts,col)=>pts.map(a=>`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" fill="${col}"/>`).join("");
-  {const H=320,vals=[...MAOPS.map(m=>m[1]),...series.flatMap(([e])=>(e.p||[]).filter(v=>v!=null))];
-   const max=Math.ceil(Math.max(...vals)/20)*20,y=v=>T+(H-T-B)*(1-v/max);
+  {const H=360,ZK=[];for(let i=0;i<PROF.length;i+=2)ZK.push([PROF[i],PROF[i+1]]);
+   const zAt=k=>{if(k<=ZK[0][0])return ZK[0][1];for(let i=1;i<ZK.length;i++)if(ZK[i][0]>=k){const a=ZK[i-1],b=ZK[i];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(k-a[0])/(b[0]-a[0])}return ZK[ZK.length-1][1]};
+   const rhoRef=(b1&&rho(b1))||(b2&&rho(b2))||860,KEND=PTS[PTS.length-1][2];
+   const XS=[...new Set([...ZK.map(a=>a[0]),...PTS.map(p=>p[2])])].filter(x=>x<=KEND).sort((a,b)=>a-b);
+   const prof=e=>{const r=rho(e)||rhoRef,g9=r*9.80665/1e5,pt=PTS.map((p,i)=>(e.p||[])[i]==null?null:{n:p[0]+" "+p[1],k:p[2],p:e.p[i],h:zAt(p[2])+e.p[i]/g9}).filter(Boolean),out=[];
+     for(let j=0;j<pt.length-1;j++){const a=pt[j],b=pt[j+1];out.push([a.k,a.p]);for(const x of XS)if(x>a.k&&x<b.k){const h=a.h+(b.h-a.h)*(x-a.k)/(b.k-a.k);out.push([x,Math.max(0,(h-zAt(x))*g9)])}}
+     if(pt.length)out.push([pt[pt.length-1].k,pt[pt.length-1].p]);return{out,pt}};
+   const lines=series.map(([e,c,w])=>[prof(e),c,w]);
+   const max=Math.ceil(Math.max(...MAOPS.map(m=>m[1]),...lines.flatMap(([l])=>l.out.map(a=>a[1])))/20)*20,y=v=>T+(H-T-B)*(1-v/max);
    let g=grid(H,y,max,20);
-   const ze=v=>T+(H-T-B)*(1-v/500);
-   let ar=`M${X(0)},${ze(0)}`;for(let i=0;i<PROF.length;i+=2)ar+=`L${X(PROF[i]).toFixed(1)},${ze(PROF[i+1]).toFixed(1)}`;ar+=`L${X(PROF[PROF.length-2])},${ze(0)}Z`;
-   g+=`<path d="${ar}" fill="var(--earth)" opacity=".75"/>`;
-   for(let v=0;v<=500;v+=100)g+=`<text x="${W-R+6}" y="${ze(v)+4}">${v}${v==500?" m":""}</text>`;
    const mp=[];MAOPS.forEach((m,i)=>{const nx=i+1<MAOPS.length?MAOPS[i+1][0]:320;mp.push([X(m[0]),y(m[1])],[X(nx),y(m[1])])});
    g+=pl(mp,"var(--bad)",2,1);
-   for(const [e,c,w] of series){const pts=PTS.map((p,i)=>[(e.p||[])[i],p[2]]).filter(a=>a[0]!=null).map(a=>[X(a[1]),y(a[0])]);g+=pl(pts,c,w)+dots(pts,c)}
+   for(const [l,c,w] of lines){g+=pl(l.out.map(a=>[X(a[0]),y(a[1])]),c,w)+l.pt.map(q=>`<circle cx="${X(q.k).toFixed(1)}" cy="${y(q.p).toFixed(1)}" r="3.5" fill="${c}"><title>${esc(q.n)}: ${(+q.p).toFixed(1)} barg (measured)</title></circle>`).join("")}
    if(!series.length)g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">Pressure profiles appear once baseline pressures are logged</text>`;
+   g=dnLayer(W,H,X,T,B,R)+g;
    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g}
   {const H=340,rhoRef=(b1&&rho(b1))||(b2&&rho(b2))||860,hd=(p,r)=>p*1e5/(r*9.80665);
    const heads=series.map(([e,c,w])=>{const r=rho(e)||rhoRef;return[PTS.map((p,i)=>(e.p||[])[i]==null?null:[p[2],p[3]+hd(e.p[i],r)]).filter(Boolean),c,w]});
@@ -583,8 +600,9 @@ function draw(){
    g+=pl(lim.map(a=>[X(a[0]),y(a[1])]),"var(--bad)",1.6,1);
    for(const [pts,c,w] of heads){const sp=pts.map(a=>[X(a[0]),y(a[1])]);g+=pl(sp,c,w)+dots(sp,c)}
    g+=`<text x="${X(62.6)}" y="${y(409.8)-6}" text-anchor="middle">410 m</text>`;
+   g=g.replace(`<path d="${area}" fill="var(--earth)" stroke="none"/>`,m=>m+dnLayer(W,H,X,T,B,R));
    svh.setAttribute("viewBox",`0 0 ${W} ${H}`);svh.innerHTML=g}
-  drawTL();drawCurves();
+  drawTL();drawCurves();drawNow();
 }
 // ---------- DRA time-lapse along the line
 const KM_DH=138.8,KM_END=PTS[PTS.length-1][2],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -611,6 +629,7 @@ const evVol=(ev,W)=>{if(W<0)return null;let r=null;for(const x of ev){if(x.V<=W)
 function tlProfile(ev,T){
   const VT=volAt(ev,T),A=areaM2(),out=[],at=km=>{const a=VT==null?null:evVol(ev,VT-A*km*1000),d=VT!=null&&km>=KM_DH?evVol(ev,VT-A*(km-KM_DH)*1000):null;return d&&d.gt?[km,0,d.cd]:[km,a?a.ca:0,d?d.cd:0]};
   for(let k=0;k<KM_END;k+=0.5)out.push(at(k));out.push(at(KM_END));return out}
+const kj=(l,c,q)=>`<div><span>${l}</span><b>${f1((c||0)*(q||0)/1000/GAL)} gal/h</b><span>${f1(c||0)} ppm at ${f1(q,0)||"–"} m³/h</span></div>`;
 function stopTL(){TL.play=false;$("tlPlay").textContent="▶ Play"}
 function stepTL(ts){if(!TL.play)return;const dt=Math.min(ts-TL.last,100);TL.last=ts;TL.t+=dt/1000*(+$("tlSpd").value)*3.6e6;if(TL.t>=TL.t1){TL.t=TL.t1;stopTL()}drawTL();if(TL.play)requestAnimationFrame(stepTL)}
 $("tlPlay").onclick=()=>{if(TL.play){stopTL();return}if(TL.auto||TL.t==null||TL.t>=TL.t1-6e4)TL.t=TL.t0;TL.auto=false;TL.play=true;$("tlPlay").textContent="❚❚ Pause";TL.last=performance.now();requestAnimationFrame(stepTL)};
@@ -644,8 +663,27 @@ function drawTL(){
   const toSK=front!=null&&front<KM_END&&cur?areaM2()*(KM_END-front)*1000/cur.q:null;
   $("tlNow").innerHTML=`${tFmt(TL.t)} <span>${!cur?"before the first entry":TL.t>lst.t?"after the last entry":"since "+esc(rid(cur.e))}</span>`;
   const kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
-  const cu=cur||{};$("tlOut").innerHTML=kv("Flow m³/h",f1(cu.q,0)||"–")+kv("Injecting at AS",f1(cu.ca||0)+" ppm")+kv("Injecting at DH",f1(cu.cd||0)+" ppm")+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(full*100)+"%");
+  const cu=cur||{};$("tlOut").innerHTML=kv("Flow m³/h",f1(cu.q,0)||"–")+kj("Injecting at AS",cu.ca,cu.q)+kj("Injecting at DH",cu.cd,cu.q)+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(full*100)+"%");
 }
+function dnLayer(W,H,X,T,B,R){
+  const ev=tlEvents();if(!ev.some(x=>x.ca>0||x.cd>0))return"";
+  const T0=Math.max(Date.now(),ev[0].t),prof=tlProfile(ev,T0),cmax=Math.max(1,...ev.map(x=>x.ca+x.cd)),st=cmax<=8?2:cmax<=20?5:cmax<=50?10:20,ym=Math.ceil(cmax*1.1/st)*st,hh=(H-T-B)*.38,yc=v=>H-B-hh*v/ym;
+  let a=`M${X(0)},${yc(0)}`;prof.forEach(p=>a+=`L${X(p[0]).toFixed(1)},${yc(p[1]).toFixed(1)}`);a+=`L${X(KM_END)},${yc(0)}Z`;
+  const dh=prof.filter(p=>p[0]>=KM_DH);let d="";if(dh.some(p=>p[2]>0)){d=`M${X(dh[0][0]).toFixed(1)},${yc(dh[0][1]).toFixed(1)}`;dh.forEach(p=>d+=`L${X(p[0]).toFixed(1)},${yc(p[1]+p[2]).toFixed(1)}`);[...dh].reverse().forEach(p=>d+=`L${X(p[0]).toFixed(1)},${yc(p[1]).toFixed(1)}`);d+="Z"}
+  let g=`<path d="${a}" fill="var(--dra)" opacity=".28"/>`+(d?`<path d="${d}" fill="var(--dra2)" opacity=".3"/>`:"");
+  g+=`<polyline fill="none" stroke="var(--dra)" stroke-width="1.2" stroke-dasharray="4 3" points="${prof.map(p=>X(p[0]).toFixed(1)+","+yc(p[1]+p[2]).toFixed(1)).join(" ")}"/>`;
+  for(let v=0;v<=ym;v+=st)g+=`<text x="${W-R+6}" y="${yc(v)+4}" style="fill:var(--dra)">${v}</text>`;g+=`<text x="${W-R+6}" y="${yc(ym)-12}" style="fill:var(--dra)">ppm</text>`;
+  return g}
+function drawNow(){
+  const ev=tlEvents(),now=Date.now();
+  if(!ev.some(x=>x.ca>0||x.cd>0)){$("cnowT").textContent="Shown on the charts once DRA entries with flow, date and time are logged.";$("cnowO").innerHTML="";return}
+  const T0=Math.max(now,ev[0].t),prof=tlProfile(ev,T0),lst=ev[ev.length-1],cur=evAt(ev,T0)||{},on=prof.filter(p=>p[1]+p[2]>0),front=on.length?on[on.length-1][0]:null;
+  const toSK=front!=null&&front<KM_END&&cur.q?areaM2()*(KM_END-front)*1000/cur.q:null;
+  $("cnowT").innerHTML=`${tFmt(T0)} <span>${now>lst.t?"flow held at the last entry ("+esc(rid(lst.e))+")":"since "+esc(rid(cur.e))}</span>`;
+  const kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  $("cnowO").innerHTML=kv("Flow m³/h",f1(cur.q,0)||"–")+kj("Injecting at AS",cur.ca,cur.q)+kj("Injecting at DH",cur.cd,cur.q)+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(on.length/prof.length*100)+"%");
+}
+setInterval(()=>{if(document.querySelector('.pane[data-tab=charts].on'))draw()},60000);
 // ---------- LP100 curve vs logged operating points
 const PRED2=c=>c>0?.857*c/(10.7+c):null;
 const CRV=[{k:"s1",t:"Ain Sukhna → Dahshour (P01 → P07)",f:predAS,x:e=>e.ppm,seg:[0,1,2,3,4,5]},{k:"s2",t:"Dahshour → Sidi Kerir (P08 → P13)",f:PRED2,x:e=>e.ppm2>0?e.ppm2:e.ppm,seg:[6,7,8,9,10]}];
@@ -677,7 +715,7 @@ function drawCurves(){
     $("cvS"+i).textContent=mn==null?"":`${pts.length} logged point${pts.length>1?"s":""}, on average ${Math.abs(mn*100).toFixed(1)} percentage points ${mn>=0?"above":"below"} the curve.`;
   })}
 $("cvSeg").addEventListener("change",drawCurves);
-const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe($("tl"));ro.observe($("cv0"));
+const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("tl"));ro.observe($("cv0"));
 
 // ---------- form
 function refOptions(cur){const bs=sorted().filter(x=>kindOf(x)==="baseline"&&(!editing||x.id!==editing.id));$("fRef").innerHTML='<option value="">Auto – latest baseline of the same mode</option>'+bs.map(x=>`<option value="${esc(x.id)}">${esc(rid(x))} (${esc(x.date)} ${esc(x.time)})</option>`).join("");$("fRef").value=cur||""}
