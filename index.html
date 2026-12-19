@@ -270,7 +270,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="fhead"><h2 id="formTitle">New entry</h2><button type="button" class="x" id="xBtn" aria-label="Close">×</button></div>
   <form id="f" novalidate>
     <div class="grid req">
-      <label class="wide">Run ID<input id="fId" disabled></label>
+      <label class="wide">Run ID <span class="hint" style="font-weight:500">(type a name to rename this entry; leave as shown for automatic numbering)</span><input id="fId" disabled></label>
       <label class="wide">Entry type<select id="fKind"><option value="baseline">Baseline (no DRA)</option><option value="dra">DRA injection</option></select></label>
       <label class="wide">SUMED mode<select id="fMode"></select></label>
       <label class="wide">Data source<select id="fSrc"><option value="measured">Measured (field reading)</option><option value="simulated">Simulated data</option></select></label>
@@ -466,7 +466,8 @@ function modeOf(e){let m="";for(const x of before(e))if(x.mode)m=x.mode;return e
 const mShort=m=>m?m.slice(0,6):"";
 function rho(e){let c="";for(const x of before(e))if(x.crude)c=x.crude;return CRUDES[e.crude||c]??null}
 let LBL={};
-function relabel(){LBL={};let d=0;const cnt={};for(const e of sorted()){if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;LBL[e.id]="Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else{d++;LBL[e.id]="DRA-"+d}}}
+let AUTO={};
+function relabel(){LBL={};AUTO={};let d=0;const cnt={};for(const e of sorted()){if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;AUTO[e.id]="Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else{d++;AUTO[e.id]="DRA-"+d}LBL[e.id]=(e.label&&String(e.label).trim())||AUTO[e.id]}}
 const rid=e=>e?LBL[e.id]||"":"";
 function refOf(e){
   if(!e||kindOf(e)==="baseline")return null;
@@ -728,9 +729,9 @@ const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("
 function refOptions(cur){const bs=sorted().filter(x=>kindOf(x)==="baseline"&&(!editing||x.id!==editing.id));$("fRef").innerHTML='<option value="">Auto – latest baseline of the same mode</option>'+bs.map(x=>`<option value="${esc(x.id)}">${esc(rid(x))} (${esc(x.date)} ${esc(x.time)})</option>`).join("");$("fRef").value=cur||""}
 function statLabels(){const b=$("fKind").value==="baseline",o=$("fStat").options;o[0].text=b?"Steady – line stable, no DRA":"Steady – line full of DRA";o[1].text=b?"Transient – flow still settling":"Transient – DRA filling"}
 function previewId(){statLabels();
-  if(editing&&kindOf(editing)===$("fKind").value){$("fId").value=rid(editing);return}
-  if($("fKind").value==="baseline"){const s=sorted();const m=mShort($("fMode").value||(s.length?modeOf(s[s.length-1]):""))||"Mode ?";const k=s.filter(x=>x!==editing&&kindOf(x)==="baseline"&&mShort(modeOf(x))===m).length;$("fId").value="Baseline "+m+(k?" #"+(k+1):"")}
-  else{const k=sorted().filter(x=>x!==editing&&kindOf(x)==="dra").length;$("fId").value="DRA-"+(k+1)}
+  if(editing&&kindOf(editing)===$("fKind").value){$("fId").value=rid(editing);$("fId").dataset.auto=AUTO[editing.id]||"";return}
+  if($("fKind").value==="baseline"){const s=sorted();const m=mShort($("fMode").value||(s.length?modeOf(s[s.length-1]):""))||"Mode ?";const k=s.filter(x=>x!==editing&&kindOf(x)==="baseline"&&mShort(modeOf(x))===m).length;$("fId").value="Baseline "+m+(k?" #"+(k+1):"");$("fId").dataset.auto=$("fId").value}
+  else{const k=sorted().filter(x=>x!==editing&&kindOf(x)==="dra").length;$("fId").value="DRA-"+(k+1);$("fId").dataset.auto=$("fId").value}
   $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
 }
 function openForm(e){
@@ -761,7 +762,7 @@ function openForm(e){
 }
 function setLock(on){
   ["fKind","fMode","fSrc","fRef"].forEach(id=>{$(id).disabled=on;$(id).closest("label").classList.toggle("locked",on)});
-  $("fId").closest("label").classList.add("locked");
+  $("fId").disabled=!canEdit();$("fId").closest("label").classList.toggle("locked",!canEdit());
   const last=sorted().slice(-1)[0];
   $("lockHint").textContent=!on?"":editing?"Entry type, mode, data source and baseline are set by the trial lead.":last?`Entry type, mode, data source and baseline follow the last entry (${rid(last)}).`+(canEdit()?"":" Ask the trial lead to change them."):"";
   $("unlockBtn").style.display=on&&canEdit()?"":"none";
@@ -799,7 +800,7 @@ $("f").addEventListener("submit",async ev=>{
   const s=sorted(),n=editing?editing.n:(s.length?Math.max(...s.map(x=>x.n))+1:0);
   const kind=$("fKind").value;
   if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
-  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
+  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),label:(v=>v&&v!==$("fId").dataset.auto?v:"")($("fId").value.trim()),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
   const nm=$("fId").value;
   saving=true;$("saveBtn").textContent="Saving…";
   try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);selId=id;flash(`${nm} saved`);closeForm()}
