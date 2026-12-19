@@ -161,6 +161,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .cvchk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin:0 0 8px}.cvchk input{width:22px;min-height:22px;height:22px;accent-color:var(--dra)}
 .leg i.pt{width:11px;height:11px;border-radius:50%}
 th.ck,td.ck{width:30px;text-align:center}#logT th:nth-child(2),#logT td:nth-child(2){text-align:left}input.chk{width:22px;height:22px;min-height:22px;padding:0;margin:0;accent-color:var(--dra);vertical-align:middle;cursor:pointer}.card .t input.chk{margin-right:8px;vertical-align:-3px}
+.ptn{display:block;font-weight:500;font-size:10px;color:var(--mute);line-height:1.15;margin-top:1px}.pp .ptn{font-size:9px;white-space:normal}.pp{grid-template-columns:repeat(4,1fr)}
 .eid{font:500 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);letter-spacing:.02em;white-space:nowrap}
 .card .t .eid{display:block;margin-top:1px}#formTitle .eid{font-size:12px;vertical-align:middle;margin-left:6px}
 </style>
@@ -342,7 +343,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <section class="pane on" data-tab="log"><div class="wrap">
   <h2>Log</h2>
   <div class="scroll tbl"><table id="logT"></table></div><div class="cards" id="logC"></div>
-  <p class="note">BL = baseline, M1/M2 = SUMED mode, AS = Ain Sukhna, DH = Dahshour; pressures P01–P13 in barg (hover a column heading for its location).</p><p class="note cards">Tap an entry to show it on the charts and edit it.</p>
+  <p class="note">BL = baseline, M1/M2 = SUMED mode, AS = Ain Sukhna, DH = Dahshour; pressures in barg by SCADA PT tag and point name, for the line set in Set-up.</p><p class="note cards">Tap an entry to show it on the charts and edit it.</p>
   <p class="note" id="empty"></p>
 </div></section>
 
@@ -423,14 +424,17 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 </style>
 <script>
 {
-const PTS=[["P01","Ain Sukhna outlet",0,9.3,97.1],["P02","Valve 2",40.585,248.95,66.1],["P03","Valve 3",83.145,315.5,57.3],["P04","Surge relief station",102,52.7,70.5],["P05","East Nile bank",106.088,20.8,70.5],["P06","West Nile bank",107.458,21.1,70.5],["P07","Dahshour inlet",138.77,149.44,97.1],["P08","Dahshour outlet",138.9,151.22,97.1],["P09","Valve 9",167.347,123.05,88.2],["P10","Valve 11",205.261,24.15,70.5],["P11","Valve 12",226.396,17,61.8],["P12","Valve 13",286.804,30.6,52.9],["P13","Sidi Kerir inlet",318.98,6.3,52.9]];
+const PTS=[["PT1/PT2","Ain Sukhna outlet",0,9.3,97.1],["PT3","Valve 2",40.585,248.95,66.1],["PT4","Valve 3",83.145,315.5,57.3],["PT5/PT6","East Nile bank",106.088,20.8,70.5],["PT7/PT8","West Nile bank",107.458,21.1,70.5],["PT9/PT10","Dahshour inlet",138.77,149.44,97.1],["PT11/PT12","Dahshour outlet",138.9,151.22,97.1],["PT13","Valve 9",167.347,123.05,88.2],["PT14","Valve 11",205.261,24.15,70.5],["PT15","Valve 12",226.396,17,61.8],["PT16","Valve 13",286.804,30.6,52.9],["PT17/PT18","Sidi Kerir inlet",318.98,6.3,52.9]];
 const CRUDES={"Arab Light":852.4,"Belayim Land":920.8,"Basrah Medium":884,"Belayim Marine":885.3,"Murban":822.5,"Qarun":847.7,"Ras Gharib":931.6,"Upper Zakum":859.3,"Albacora":935.4,"Arab Heavy":893.9,"B22":929.1,"Eastern Desert":864.3,"Es Sider":837.8,"Geyisum":913.9,"Iracima":863.2,"Ras Badran":916.7,"Garib Light":900,"Syrian Heavy":906.8,"Sinai Blend":912,"Syrian Light":863,"Suez Mix":866.4,"Zafarana":926.4,"Kuwait Export (KU)":868.1};
 const MODES=["Mode 1 – 2 fixed mains, Dahshour bypassed","Mode 2 – 2 fixed + VS mains, 1 GT at Dahshour","Mode 3 – 3 fixed + VS mains, 2 GTs at Dahshour"];
 const PUMPS={"Mode 1":{m:["Fixed 1","Fixed 2"],d:0},"Mode 2":{m:["Fixed 1","Fixed 2","Variable speed"],d:1},"Mode 3":{m:["Fixed 1","Fixed 2","Fixed 3","Variable speed"],d:2}};
 const isVS=n=>/variable/i.test(n);
-const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[7,8],[8,9],[9,10],[10,11],[11,12]];
-const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
+const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11]];
+const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
 const $=id=>document.getElementById(id);
+const TAGS={1:["PT1/PT2","PT3","PT4","PT5/PT6","PT7/PT8","PT9/PT10","PT11/PT12","PT13","PT14","PT15","PT16","PT17/PT18"],2:["PT19/PT20","PT21","PT22","PT23/PT24","PT25/PT26","PT27/PT28","PT29/PT30","PT31","PT32","PT33","PT34","PT35/PT36"]};
+const fixP=e=>{if(e&&Array.isArray(e.p)&&e.p.length===13)e.p=e.p.slice(0,3).concat(e.p.slice(4));return e};
+function applyTags(){const t=TAGS[/2/.test(String((typeof cfg!=="undefined"&&cfg&&cfg.line)||""))?2:1];PTS.forEach((p,i)=>{p[0]=t[i];const el=$("p"+i);if(el){const b=el.closest("label").querySelector(".pl b");if(b)b.textContent=p[0];el.setAttribute("aria-label",p[0]+" "+p[1]+" pressure in barg")}})}
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>v===""||v==null||isNaN(+v)?null:+v;
 const f1=(v,d=1)=>v==null||!isFinite(v)?"":(+v).toFixed(d);
@@ -472,7 +476,7 @@ function refOf(e){
   return same||any;
 }
 function dp(e,a,b){const p=e.p||[],r=rho(e);if(p[a]==null||p[b]==null||r==null)return null;return p[a]-p[b]+r*9.80665*(PTS[a][3]-PTS[b][3])/1e5}
-function calc(e){const s1=dp(e,0,6),s2=dp(e,7,12);return{s1,s2,w:s1!=null&&s2!=null?s1+s2:null,seg:SEGS.map(([a,b])=>dp(e,a,b))}}
+function calc(e){const s1=dp(e,0,5),s2=dp(e,6,11);return{s1,s2,w:s1!=null&&s2!=null?s1+s2:null,seg:SEGS.map(([a,b])=>dp(e,a,b))}}
 function drAll(e){const r=refOf(e);if(!r)return null;const c=calc(e),cr=calc(r);const k=(r.q&&e.q)?Math.pow(e.q/r.q,+cfg.n||1.8):1;const f=(x,xb)=>x==null||xb==null||!xb?null:1-x/(xb*k);return{r,s1:f(c.s1,cr.s1),s2:f(c.s2,cr.s2),w:f(c.w,cr.w),seg:c.seg.map((v,i)=>f(v,cr.seg[i])),dq:r.q&&e.q?e.q/r.q-1:null}}
 const predAS=c=>c>0?.856*c/(9.9+c):null;
 const predDH=e=>e.ppm2>0?.857*e.ppm2/(10.7+e.ppm2):(e.ppm>0?.857*e.ppm/(10.7+e.ppm):null);
@@ -512,7 +516,7 @@ function renderPumps(src){
 
 // ---------- render
 function render(){
-  relabel();
+  applyTags();relabel();
   const s=sorted();
   $("sub").textContent=`SUMED pipeline · ${cfg.line||"Line 1"} · Ain Sukhna → Sidi Kerir · ${cfg.product||"LP100"}${cfg.supplier?" ("+cfg.supplier+")":""}`;
   $("kN").textContent=s.length;
@@ -525,9 +529,9 @@ function render(){
   $("empty").textContent=s.length?"":(db?"No entries yet. Press New entry to log the Baseline first.":"Loading entries…");
   const dshort=d=>{if(!d)return"";const p=d.split("-");return p.length==3?`${+p[2]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]}`:d};
   const allOn=s.length>0&&s.every(onChart);
-  $("logT").innerHTML=`<thead><tr><th class="ck"><input type="checkbox" class="chk" data-all="1" aria-label="Chart all entries"${allOn?" checked":""}></th><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS ${iuL()}</th><th>DH ppm</th><th>DH ${iuL()}</th>${PTS.map(p=>`<th title="${esc(p[1])}">${p[0]}</th>`).join("")}<th title="B = AS boosters, M = AS main pumps, DH = Dahshour pumps running">Pumps</th><th style="text-align:left">Notes</th></tr></thead><tbody>${s.map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td class="ck"><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}></td><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}${whoOf(e)?`<div class="eid">${esc(whoOf(e))}</div>`:""}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(toU(gph(e)))}</td><td>${f1(e.ppm2)}</td><td>${f1(toU(gph2(e)))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td title="${esc(pumpTxt(e))}" style="text-align:left">${esc(pumpShort(e))}</td><td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
+  $("logT").innerHTML=`<thead><tr><th class="ck"><input type="checkbox" class="chk" data-all="1" aria-label="Chart all entries"${allOn?" checked":""}></th><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS ${iuL()}</th><th>DH ppm</th><th>DH ${iuL()}</th>${PTS.map(p=>`<th title="${esc(p[1])} · km ${p[2]}">${p[0]}<span class="ptn">${esc(p[1])}</span></th>`).join("")}<th title="B = AS boosters, M = AS main pumps, DH = Dahshour pumps running">Pumps</th><th style="text-align:left">Notes</th></tr></thead><tbody>${s.map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td class="ck"><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}></td><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}${whoOf(e)?`<div class="eid">${esc(whoOf(e))}</div>`:""}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(toU(gph(e)))}</td><td>${f1(e.ppm2)}</td><td>${f1(toU(gph2(e)))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td title="${esc(pumpTxt(e))}" style="text-align:left">${esc(pumpShort(e))}</td><td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
   const kv=(l,v)=>v===""||v==null?"":`<div><span>${l}</span><b>${v}</b></div>`;
-  $("logC").innerHTML=[...s].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}>${esc(rid(e))}${simTag(e)}${whoOf(e)?`<span class="eid">${esc(whoOf(e))}</span>`:""}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS "+iuL(),f1(toU(gph(e))))}${kv("DH ppm",f1(e.ppm2))}${kv("DH "+iuL(),f1(toU(gph2(e))))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${pumpHtml(e)}${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
+  $("logC").innerHTML=[...s].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}>${esc(rid(e))}${simTag(e)}${whoOf(e)?`<span class="eid">${esc(whoOf(e))}</span>`:""}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS "+iuL(),f1(toU(gph(e))))}${kv("DH ppm",f1(e.ppm2))}${kv("DH "+iuL(),f1(toU(gph2(e))))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span><span class="ptn">${esc(p[1])}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${pumpHtml(e)}${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
   const resCard=e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>${isB?"Baseline":"vs "+esc(d.r?rid(d.r):"–")}</small></div><div class="m">${stat(e)} · ${f1(e.q,0)} m³/h${isB?"":" · AS "+f1(e.ppm)+" ppm"+(e.ppm2!=null?" · DH "+f1(e.ppm2)+" ppm":"")}</div>${isB?"":`<div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:8px"><div><span class="note" style="font-size:12px">DR whole line</span><div class="big">${pct(d.w)||"–"}</div></div><div style="text-align:right"><span class="note" style="font-size:12px">Flow vs baseline</span><div style="font-weight:800;font-size:18px">${pct(d.dq)||"–"}</div></div></div>`}<div class="kv">${isB?"":kv("DR AS→DH",pct(d.s1))+kv("DR DH→SK",pct(d.s2))+kv("Pred. AS→DH",pct(predAS(e.ppm)))+kv("Pred. DH→SK",pct(predDH(e)))}${kv("ΔP AS→DH bar",f1(c.s1,2))}${kv("ΔP DH→SK bar",f1(c.s2,2))}${kv("ΔP whole bar",f1(c.w,2))}</div></div>`};
   const segCard=e=>{const d=drAll(e)||{seg:[]};return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>vs ${esc(d.r?rid(d.r):"–")}</small></div>${SEGS.map(([a,bb],i)=>`<div class="sg"><span>${esc(PTS[a][1])} → ${esc(PTS[bb][1])} · ${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span><b>${pct(d.seg[i])||"–"}</b></div>`).join("")}</div>`};
   const grpMode=e=>{const r=kindOf(e)==="baseline"?e:(refOf(e)||e);return modeOf(r)||"Mode not set"};
@@ -689,12 +693,12 @@ function drawNow(){
 setInterval(()=>{if(document.querySelector('.pane[data-tab=charts].on'))draw()},60000);
 // ---------- LP100 curve vs logged operating points
 const PRED2=c=>c>0?.857*c/(10.7+c):null;
-const CRV=[{k:"s1",t:"Ain Sukhna → Dahshour (P01 → P07)",f:predAS,x:e=>e.ppm,seg:[0,1,2,3,4,5]},{k:"s2",t:"Dahshour → Sidi Kerir (P08 → P13)",f:PRED2,x:e=>e.ppm2>0?e.ppm2:e.ppm,seg:[6,7,8,9,10]}];
+const CRV=[{k:"s1",t:()=>`Ain Sukhna → Dahshour (${PTS[0][0]} → ${PTS[5][0]})`,f:predAS,x:e=>e.ppm,seg:[0,1,2,3,4]},{k:"s2",t:()=>`Dahshour → Sidi Kerir (${PTS[6][0]} → ${PTS[11][0]})`,f:PRED2,x:e=>e.ppm2>0?e.ppm2:e.ppm,seg:[5,6,7,8,9]}];
 const mCol=m=>m==="Mode 1"?"var(--m1)":m==="Mode 2"?"var(--m2)":"var(--dra2)";
 function drawCurves(){
   const segOn=$("cvSeg").checked,ds=sorted().filter(e=>kindOf(e)==="dra").map(e=>({e,d:drAll(e)})).filter(x=>x.d);
   CRV.forEach((c,i)=>{
-    const svg=$("cv"+i);$("cvT"+i).textContent=c.t;
+    const svg=$("cv"+i);$("cvT"+i).textContent=c.t();
     const ok=p=>p.x>0&&p.y!=null&&isFinite(p.y);
     const pts=ds.map(({e,d})=>({e,x:c.x(e),y:d[c.k]})).filter(ok);
     const sp=segOn?ds.flatMap(({e,d})=>c.seg.map(j=>({e,j,x:c.x(e),y:d.seg[j]}))).filter(ok):[];
@@ -849,7 +853,7 @@ const K_CONN="dra.conn",K_CACHE="dra.cache",K_Q="dra.queue";
 let store=lsGet(K_CACHE,{entries:{},config:{}}),queue=lsGet(K_Q,[]),sb=null,user=null,flushing=false,lastErr=null,pullT=null;
 const conn=()=>{const c=window.DRA_SUPABASE||{};const s=lsGet(K_CONN,{});return{url:(c.url||s.url||"").trim(),anonKey:(c.anonKey||s.anonKey||"").trim()}};
 function emit(){
-  entries=Object.entries(store.entries).map(([id,d])=>({id,...d}));
+  entries=Object.entries(store.entries).map(([id,d])=>fixP({id,...d}));
   cfg={n:1.8,...(store.config||{})};fillCfg();render();
 }
 function persist(){lsSet(K_CACHE,store);lsSet(K_Q,queue);syncLabel()}
