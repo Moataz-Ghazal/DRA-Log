@@ -280,9 +280,10 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label class="wide">Reading status<select id="fStat"><option value="steady">Steady – line full of DRA</option><option value="transient">Transient – DRA filling</option></select></label>
       <label>Flow rate (m³/h)<input type="number" step="any" inputmode="decimal" id="fQ"></label>
       <label>DRA @ Ain Sukhna (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm"></label>
-      <label>AS injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj"></label>
+      <label>Injection rate unit<select id="fIU"><option value="L">L/h</option><option value="gal">gal/h</option></select></label>
+      <label>AS injection (<span class="iu">L/h</span>)<input type="number" step="any" inputmode="decimal" id="fInj"></label>
       <label class="dh">DRA @ Dahshour (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm2"></label>
-      <label class="dh">Dahshour injection (gal/h)<input type="number" step="any" inputmode="decimal" id="fInj2"></label>
+      <label class="dh">Dahshour injection (<span class="iu">L/h</span>)<input type="number" step="any" inputmode="decimal" id="fInj2"></label>
     </div>
     <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">Enter each reading in barg. The grey number in a box is the last logged value for that point.</p><div class="grid" id="pGrid"></div></fieldset>
     <fieldset id="pumpSet"><legend>Pump stations &amp; crude temperature</legend>
@@ -366,7 +367,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
   <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA injected at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
   <div id="tlOut" class="kv tlkv"></div>
-  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. After the last entry the flow is held at its last value.</p>
+  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. After the last entry the flow is held at its last value.</p>
 </div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
   <h2>LP100 drag reduction curve vs logged readings</h2>
@@ -476,6 +477,8 @@ function drAll(e){const r=refOf(e);if(!r)return null;const c=calc(e),cr=calc(r);
 const predAS=c=>c>0?.856*c/(9.9+c):null;
 const predDH=e=>e.ppm2>0?.857*e.ppm2/(10.7+e.ppm2):(e.ppm>0?.857*e.ppm/(10.7+e.ppm):null);
 const GAL=3.78541;const gph=e=>e.injg!=null?e.injg:(e.inj!=null?e.inj/GAL:null);const gph2=e=>e.injg2!=null?e.injg2:(e.inj2!=null?e.inj2/GAL:null);
+let IU="L";try{IU=localStorage.getItem("dra.iu")||"L"}catch(e){}if(IU!=="gal")IU="L";
+const iuL=()=>IU==="gal"?"gal/h":"L/h",toU=g=>g==null?null:(IU==="gal"?g:g*GAL),fromU=v=>v==null?null:(IU==="gal"?v:v/GAL);
 const simTag=e=>e&&e.src==="simulated"?' <span class="sim">Simulated</span>':"";const simTxt=e=>e&&e.src==="simulated"?" – simulated":"";
 const stat=e=>e.status==="transient"?"Transient":"Steady";
 const whoOf=e=>e.by||"";
@@ -522,9 +525,9 @@ function render(){
   $("empty").textContent=s.length?"":(db?"No entries yet. Press New entry to log the Baseline first.":"Loading entries…");
   const dshort=d=>{if(!d)return"";const p=d.split("-");return p.length==3?`${+p[2]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]}`:d};
   const allOn=s.length>0&&s.every(onChart);
-  $("logT").innerHTML=`<thead><tr><th class="ck"><input type="checkbox" class="chk" data-all="1" aria-label="Chart all entries"${allOn?" checked":""}></th><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS gal/h</th><th>DH ppm</th><th>DH gal/h</th>${PTS.map(p=>`<th title="${esc(p[1])}">${p[0]}</th>`).join("")}<th title="B = AS boosters, M = AS main pumps, DH = Dahshour pumps running">Pumps</th><th style="text-align:left">Notes</th></tr></thead><tbody>${s.map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td class="ck"><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}></td><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}${whoOf(e)?`<div class="eid">${esc(whoOf(e))}</div>`:""}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(gph(e))}</td><td>${f1(e.ppm2)}</td><td>${f1(gph2(e))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td title="${esc(pumpTxt(e))}" style="text-align:left">${esc(pumpShort(e))}</td><td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
+  $("logT").innerHTML=`<thead><tr><th class="ck"><input type="checkbox" class="chk" data-all="1" aria-label="Chart all entries"${allOn?" checked":""}></th><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS ${iuL()}</th><th>DH ppm</th><th>DH ${iuL()}</th>${PTS.map(p=>`<th title="${esc(p[1])}">${p[0]}</th>`).join("")}<th title="B = AS boosters, M = AS main pumps, DH = Dahshour pumps running">Pumps</th><th style="text-align:left">Notes</th></tr></thead><tbody>${s.map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td class="ck"><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}></td><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}${whoOf(e)?`<div class="eid">${esc(whoOf(e))}</div>`:""}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(toU(gph(e)))}</td><td>${f1(e.ppm2)}</td><td>${f1(toU(gph2(e)))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td title="${esc(pumpTxt(e))}" style="text-align:left">${esc(pumpShort(e))}</td><td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
   const kv=(l,v)=>v===""||v==null?"":`<div><span>${l}</span><b>${v}</b></div>`;
-  $("logC").innerHTML=[...s].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}>${esc(rid(e))}${simTag(e)}${whoOf(e)?`<span class="eid">${esc(whoOf(e))}</span>`:""}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS gal/h",f1(gph(e)))}${kv("DH ppm",f1(e.ppm2))}${kv("DH gal/h",f1(gph2(e)))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${pumpHtml(e)}${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
+  $("logC").innerHTML=[...s].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}>${esc(rid(e))}${simTag(e)}${whoOf(e)?`<span class="eid">${esc(whoOf(e))}</span>`:""}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS "+iuL(),f1(toU(gph(e))))}${kv("DH ppm",f1(e.ppm2))}${kv("DH "+iuL(),f1(toU(gph2(e))))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${pumpHtml(e)}${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
   const resCard=e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>${isB?"Baseline":"vs "+esc(d.r?rid(d.r):"–")}</small></div><div class="m">${stat(e)} · ${f1(e.q,0)} m³/h${isB?"":" · AS "+f1(e.ppm)+" ppm"+(e.ppm2!=null?" · DH "+f1(e.ppm2)+" ppm":"")}</div>${isB?"":`<div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:8px"><div><span class="note" style="font-size:12px">DR whole line</span><div class="big">${pct(d.w)||"–"}</div></div><div style="text-align:right"><span class="note" style="font-size:12px">Flow vs baseline</span><div style="font-weight:800;font-size:18px">${pct(d.dq)||"–"}</div></div></div>`}<div class="kv">${isB?"":kv("DR AS→DH",pct(d.s1))+kv("DR DH→SK",pct(d.s2))+kv("Pred. AS→DH",pct(predAS(e.ppm)))+kv("Pred. DH→SK",pct(predDH(e)))}${kv("ΔP AS→DH bar",f1(c.s1,2))}${kv("ΔP DH→SK bar",f1(c.s2,2))}${kv("ΔP whole bar",f1(c.w,2))}</div></div>`};
   const segCard=e=>{const d=drAll(e)||{seg:[]};return`<div class="card"><div class="t"><span>${esc(rid(e))}${simTag(e)}</span><small>vs ${esc(d.r?rid(d.r):"–")}</small></div>${SEGS.map(([a,bb],i)=>`<div class="sg"><span>${esc(PTS[a][1])} → ${esc(PTS[bb][1])} · ${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span><b>${pct(d.seg[i])||"–"}</b></div>`).join("")}</div>`};
   const grpMode=e=>{const r=kindOf(e)==="baseline"?e:(refOf(e)||e);return modeOf(r)||"Mode not set"};
@@ -629,7 +632,7 @@ const evVol=(ev,W)=>{if(W<0)return null;let r=null;for(const x of ev){if(x.V<=W)
 function tlProfile(ev,T){
   const VT=volAt(ev,T),A=areaM2(),out=[],at=km=>{const a=VT==null?null:evVol(ev,VT-A*km*1000),d=VT!=null&&km>=KM_DH?evVol(ev,VT-A*(km-KM_DH)*1000):null;return d&&d.gt?[km,0,d.cd]:[km,a?a.ca:0,d?d.cd:0]};
   for(let k=0;k<KM_END;k+=0.5)out.push(at(k));out.push(at(KM_END));return out}
-const kj=(l,c,q)=>`<div><span>${l}</span><b>${f1((c||0)*(q||0)/1000/GAL)} gal/h</b><span>${f1(c||0)} ppm at ${f1(q,0)||"–"} m³/h</span></div>`;
+const kj=(l,c,q)=>`<div><span>${l}</span><b>${f1(toU((c||0)*(q||0)/1000/GAL))} ${iuL()}</b><span>${f1(c||0)} ppm at ${f1(q,0)||"–"} m³/h</span></div>`;
 function stopTL(){TL.play=false;$("tlPlay").textContent="▶ Play"}
 function stepTL(ts){if(!TL.play)return;const dt=Math.min(ts-TL.last,100);TL.last=ts;TL.t+=dt/1000*(+$("tlSpd").value)*3.6e6;if(TL.t>=TL.t1){TL.t=TL.t1;stopTL()}drawTL();if(TL.play)requestAnimationFrame(stepTL)}
 $("tlPlay").onclick=()=>{if(TL.play){stopTL();return}if(TL.auto||TL.t==null||TL.t>=TL.t1-6e4)TL.t=TL.t0;TL.auto=false;TL.play=true;$("tlPlay").textContent="❚❚ Pause";TL.last=performance.now();requestAnimationFrame(stepTL)};
@@ -737,8 +740,8 @@ function openForm(e){
   $("fDate").value=e?e.date||"":d;$("fTime").value=e?e.time||"":t;
   $("fStat").value=e?e.status||"steady":(last?last.status||"steady":"steady");
   const v=(k,src)=>src&&src[k]!=null?src[k]:"";
-  $("fQ").value=v("q",e||last);$("fPpm").value=e?v("ppm",e):($("fKind").value==="baseline"?0:v("ppm",last));$("fInj").value=e&&gph(e)!=null?+gph(e).toFixed(2):"";
-  $("fPpm2").value=v("ppm2",e);$("fInj2").value=e&&gph2(e)!=null?+gph2(e).toFixed(2):"";
+  $("fQ").value=v("q",e||last);$("fPpm").value=e?v("ppm",e):($("fKind").value==="baseline"?0:v("ppm",last));$("fInj").value=e&&gph(e)!=null?+toU(gph(e)).toFixed(2):"";
+  $("fPpm2").value=v("ppm2",e);$("fInj2").value=e&&gph2(e)!=null?+toU(gph2(e)).toFixed(2):"";
   $("fMode").value=e?e.mode||"":(last?modeOf(last)||"":"");$("fCrude").value=e?e.crude||"":"";
   const lastP=[...s].reverse().find(hasStn)||null;
   const pSrc=e||lastP;
@@ -763,9 +766,11 @@ $("unlockBtn").onclick=()=>setLock(false);
 $("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
 $("fMode").addEventListener("change",previewId);
 $("fMode").addEventListener("change",()=>renderPumps());
-function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value),t=(x)=>q&&x!=null&&x>0?"Target "+(q*x/1000/GAL).toFixed(1):"";$("fInj").placeholder=t(c);$("fInj2").placeholder=t(c2)}
+function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value),t=(x)=>q&&x!=null&&x>0?"Target "+toU(q*x/1000/GAL).toFixed(1):"";$("fInj").placeholder=t(c);$("fInj2").placeholder=t(c2)}
 function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
-$("fQ").addEventListener("input",tgt);$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
+$("fQ").addEventListener("input",tgt);
+const iuUI=()=>{$("fIU").value=IU;document.querySelectorAll("#f .iu").forEach(el=>el.textContent=iuL())};iuUI();
+$("fIU").addEventListener("change",()=>{const old=IU;IU=$("fIU").value;["fInj","fInj2"].forEach(id=>{const v=num($(id).value);if(v!=null){const g=old==="gal"?v:v/GAL;$(id).value=+(IU==="gal"?g:g*GAL).toFixed(2)}});try{localStorage.setItem("dra.iu",IU)}catch(e){}iuUI();tgt();render()});$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
 const closeForm=()=>{$("formSec").style.display="none";document.body.classList.remove("modal");editing=null};
 $("xBtn").onclick=()=>closeForm();
 $("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm()});
@@ -790,7 +795,7 @@ $("f").addEventListener("submit",async ev=>{
   const s=sorted(),n=editing?editing.n:(s.length?Math.max(...s.map(x=>x.n))+1:0);
   const kind=$("fKind").value;
   if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
-  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:num($("fInj").value),ppm2:num($("fPpm2").value),injg2:num($("fInj2").value),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
+  const rec={n,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
   const nm=$("fId").value;
   saving=true;$("saveBtn").textContent="Saving…";
   try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);selId=id;flash(`${nm} saved`);closeForm()}
