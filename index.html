@@ -163,6 +163,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 th.ck,td.ck{width:30px;text-align:center}#logT th:nth-child(2),#logT td:nth-child(2){text-align:left}input.chk{width:22px;height:22px;min-height:22px;padding:0;margin:0;accent-color:var(--dra);vertical-align:middle;cursor:pointer}.card .t input.chk{margin-right:8px;vertical-align:-3px}
 .ptn{display:block;font-weight:500;font-size:10px;color:var(--mute);line-height:1.15;margin-top:1px}.pp .ptn{font-size:9px;white-space:normal}.pp{grid-template-columns:repeat(4,1fr)}
 #ctip{position:fixed;z-index:60;display:none;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:8px 10px;font-size:12.5px;line-height:1.45;max-width:290px;font-variant-numeric:tabular-nums}#ctip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}#ctip .h{font-weight:700}#ctip .m{color:var(--mute)}.hvl{stroke:var(--mute);stroke-dasharray:3 3;pointer-events:none}
+small.g{display:block;font-size:11px;font-weight:500;color:var(--mute);line-height:1.2}.kpi b small.g{font-size:12px;margin-top:1px}#ctip small.g{display:inline;font-size:11px;margin-left:4px}
 .eid{font:500 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);letter-spacing:.02em;white-space:nowrap}
 .card .t .eid{display:block;margin-top:1px}#formTitle .eid{font-size:12px;vertical-align:middle;margin-left:6px}
 </style>
@@ -372,6 +373,15 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (DRA-3 unless changed); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
 </div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
+  <h2>DRA inventory</h2>
+  <div class="kpis" id="invK"></div>
+  <p class="ct" id="invCT" style="margin-top:14px"></p>
+  <svg id="invC" class="chart" style="height:240px" role="img" aria-label="DRA consumption over time"></svg>
+  <div class="leg"><span><i style="background:var(--dra)"></i>Ain Sukhna</span><span><i style="background:var(--dra2)"></i>Dahshour</span></div>
+  <div class="scroll tbl"><table id="invT"></table></div><div class="cards" id="invCards"></div>
+  <p class="note" id="invN"></p>
+</div></section>
+<section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
   <h2>LP100 drag reduction curve vs logged readings</h2>
   <label class="cvchk"><input type="checkbox" id="cvSeg">Also plot each segment between pressure points</label>
   <div class="cvg"><div><p class="ct" id="cvT0"></p><svg id="cv0" class="chart" style="height:300px" role="img" aria-label="Drag reduction against DRA concentration, Ain Sukhna to Dahshour"></svg><p class="note" id="cvS0"></p></div><div><p class="ct" id="cvT1"></p><svg id="cv1" class="chart" style="height:300px" role="img" aria-label="Drag reduction against DRA concentration, Dahshour to Sidi Kerir"></svg><p class="note" id="cvS1"></p></div></div>
@@ -431,7 +441,7 @@ const MODES=["Mode 1 – 2 fixed mains, Dahshour bypassed","Mode 2 – 2 fixed +
 const PUMPS={"Mode 1":{m:["Fixed 1","Fixed 2"],d:0},"Mode 2":{m:["Fixed 1","Fixed 2","Variable speed"],d:1},"Mode 3":{m:["Fixed 1","Fixed 2","Fixed 3","Variable speed"],d:2}};
 const isVS=n=>/variable/i.test(n);
 const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11]];
-const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
+const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["stockAS","DRA stock at Ain Sukhna at start (L)","number"],["stockDH","DRA stock at Dahshour at start (L)","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
 const $=id=>document.getElementById(id);
 let HOV={},DNP=null;
 const TAGS={1:["PT1/PT2","PT3","PT4","PT5/PT6","PT7/PT8","PT9/PT10","PT11/PT12","PT13","PT14","PT15","PT16","PT17/PT18"],2:["PT19/PT20","PT21","PT22","PT23/PT24","PT25/PT26","PT27/PT28","PT29/PT30","PT31","PT32","PT33","PT34","PT35/PT36"]};
@@ -616,7 +626,7 @@ function draw(){
    HOV.hgl={W,H,L,R,T,B,f:x=>{const km=(x-L)/(W-L-R)*320;let i=0;PTS.forEach((q,j)=>{if(Math.abs(q[2]-km)<Math.abs(PTS[i][2]-km))i=j});const q=PTS[i],rows=series.map(([e,c])=>[e,c,(e.p||[])[i],rho(e)||rhoRef]).filter(a=>a[2]!=null);
      return{gx:X(q[2]),html:`<div class="h">${esc(q[0])} · ${esc(q[1])}</div><div class="m">km ${q[2]} · elevation ${q[3]} m</div>`+(rows.length?rows.map(([e,c,v,r])=>`<div><i style="background:${c}"></i>${esc(rid(e))}: <b>${(q[3]+hd(v,r)).toFixed(0)} m</b> <span class="m">(${(+v).toFixed(2)} barg)</span></div>`).join(""):'<div class="m">No reading here</div>')+dnTip(q[2])}}};
    svh.setAttribute("viewBox",`0 0 ${W} ${H}`);svh.innerHTML=g}
-  drawTL();drawCurves();drawNow();
+  drawTL();drawCurves();drawNow();drawInv();
 }
 // ---------- DRA time-lapse along the line
 const KM_DH=138.8,KM_END=PTS[PTS.length-1][2],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -703,6 +713,35 @@ function drawNow(){
   $("cnowO").innerHTML=kv("Flow m³/h",f1(cur.q,0)||"–")+kj("Injecting at AS",cur.ca,cur.q)+kj("Injecting at DH",cur.cd,cur.q)+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(on.length/prof.length*100)+"%");
 }
 setInterval(()=>{if(document.querySelector('.pane[data-tab=charts].on'))draw()},60000);
+function drawInv(){
+  const svg=$("invC");if(!svg)return;
+  const ev=tlEvents(),now=Date.now(),u=1,ul="L",fv=v=>v==null||!isFinite(v)?"–":`${Math.round(v).toLocaleString("en-US")} L<small class="g">${Math.round(v/GAL).toLocaleString("en-US")} gal</small>`,fr=v=>v==null||!isFinite(v)?"–":`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`;
+  const sA=num(cfg.stockAS),sD=num(cfg.stockDH);
+  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry runs to now), using the same entries as the DRA filling plots (from ${String((cfg&&cfg.tlstart)||"DRA-3")} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow. Opening stocks are set in Set-up, in litres.`;
+  if(!ev.length){$("invK").innerHTML="";$("invT").innerHTML="";$("invCards").innerHTML="";svg.innerHTML="";$("invCT").textContent="";HOV.invC=null;$("invN").textContent="Appears once DRA entries with flow, date and time are logged.";return}
+  let cA=0,cD=0;const rows=[];
+  ev.forEach((x,i)=>{const t1=i+1<ev.length?ev[i+1].t:Math.max(now,x.t),h=Math.max(0,(t1-x.t)/3.6e6),rA=x.ca*x.q/1000,rD=x.cd*x.q/1000,a0=cA,d0=cD;cA+=rA*h;cD+=rD*h;rows.push({x,t1,h,rA,rD,a0,d0,cA,cD,open:i+1>=ev.length})});
+  const last=rows[rows.length-1],rem=(st,c)=>st==null?null:st-c,days=(st,c,r)=>st==null||!(r>0)?null:Math.max(0,(st-c)/r/24);
+  const kp=(l,v,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${sub?`<span>${sub}</span>`:""}</div>`;
+  const dA=days(sA,cA,last.rA),dD=days(sD,cD,last.rD);
+  $("invK").innerHTML=kp("Injecting now at Ain Sukhna",fr(last.rA))+kp("Used to date, Ain Sukhna",fv(cA))+kp("Remaining at Ain Sukhna",sA==null?"Set stock":fv(rem(sA,cA)),dA==null?"":`about ${dA.toFixed(1)} days at the current rate`)
+    +kp("Injecting now at Dahshour",fr(last.rD))+kp("Used to date, Dahshour",fv(cD))+kp("Remaining at Dahshour",sD==null?"Set stock":fv(rem(sD,cD)),dD==null?"":`about ${dD.toFixed(1)} days at the current rate`);
+  const df=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+  const R=[...rows].reverse();
+  $("invT").innerHTML=`<thead><tr><th>Run ID</th><th>From</th><th>To</th><th>Hours</th><th>AS rate</th><th>DH rate</th><th>AS used</th><th>DH used</th><th>AS cumulative</th><th>DH cumulative</th><th>AS remaining</th><th>DH remaining</th></tr></thead><tbody>${R.map(r=>`<tr><td><b>${esc(rid(r.x.e))}</b></td><td>${df(r.x.t)}</td><td>${r.open?"now":df(r.t1)}</td><td>${r.h.toFixed(1)}</td><td>${fr(r.rA)}</td><td>${fr(r.rD)}</td><td>${fv(r.cA-r.a0)}</td><td>${fv(r.cD-r.d0)}</td><td>${fv(r.cA)}</td><td>${fv(r.cD)}</td><td>${fv(rem(sA,r.cA))}</td><td>${fv(rem(sD,r.cD))}</td></tr>`).join("")}</tbody>`;
+  $("invCards").innerHTML=R.map(r=>`<div class="card"><div class="t"><span>${esc(rid(r.x.e))}</span><small>${df(r.x.t)} → ${r.open?"now":df(r.t1)}</small></div><div class="kv"><div><span>Hours</span><b>${r.h.toFixed(1)}</b></div><div><span>AS rate</span><b>${fr(r.rA)}</b></div><div><span>DH rate</span><b>${fr(r.rD)}</b></div><div><span>AS cumulative</span><b>${fv(r.cA)}</b></div><div><span>DH cumulative</span><b>${fv(r.cD)}</b></div><div><span>Remaining AS / DH</span><b>${fv(rem(sA,r.cA))} / ${fv(rem(sD,r.cD))}</b></div></div></div>`).join("");
+  const useRem=sA!=null||sD!=null;$("invCT").textContent=(useRem?"Remaining DRA stock":"Cumulative DRA used")+" (litres left, gallons right)";
+  const W=svg.clientWidth||800,H=240,L=64,Rm=64,T=12,B=28,t0=ev[0].t,t1=Math.max(last.t1,t0+36e5),X=t=>L+(W-L-Rm)*(t-t0)/(t1-t0);
+  const serA=[],serD=[];rows.forEach(r=>{const va=a=>useRem?rem(sA,a):a,vd=d=>useRem?rem(sD,d):d;serA.push([r.x.t,va(r.a0)],[r.t1,va(r.cA)]);serD.push([r.x.t,vd(r.d0)],[r.t1,vd(r.cD)])});
+  const vals=[...serA,...serD].map(a=>a[1]).filter(v=>v!=null&&isFinite(v)).map(v=>v*u),mx=Math.max(1,...vals),mn=Math.min(0,...vals),st=Math.pow(10,Math.floor(Math.log10((mx-mn)||1)))*((mx-mn)/Math.pow(10,Math.floor(Math.log10((mx-mn)||1)))>5?2:1)/1,ymax=Math.ceil(mx/st)*st,ymin=Math.floor(mn/st)*st,Y=v=>T+(H-T-B)*(1-(v-ymin)/((ymax-ymin)||1));
+  let g="";for(let v=ymin;v<=ymax+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v).toLocaleString("en-US")}</text><text x="${W-Rm+6}" y="${Y(v)+4}">${Math.round(v/GAL).toLocaleString("en-US")}</text>`;
+  const nT=W<560?3:5;for(let k=0;k<=nT;k++){const t=t0+(t1-t0)*k/nT,d=new Date(t);g+=`<text x="${X(t)}" y="${H-8}" text-anchor="${k==0?"start":k==nT?"end":"middle"}">${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:00</text>`}
+  const pl2=(arr,c)=>{const pts=arr.filter(a=>a[1]!=null&&isFinite(a[1]));return pts.length?`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map(a=>X(a[0]).toFixed(1)+","+Y(a[1]*u).toFixed(1)).join(" ")}"/>`:""};
+  if(!useRem||sA!=null)g+=pl2(serA,"var(--dra)");if(!useRem||sD!=null)g+=pl2(serD,"var(--dra2)");
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  HOV.invC={W,H,L,R:Rm,T,B,f:x=>{const t=t0+(x-L)/(W-L-Rm)*(t1-t0);const r=rows.find(r=>t>=r.x.t&&t<=r.t1)||last,f=r.h?Math.min(1,Math.max(0,(t-r.x.t)/(r.t1-r.x.t))):1,a=r.a0+(r.cA-r.a0)*f,d=r.d0+(r.cD-r.d0)*f;
+    return{gx:X(Math.min(Math.max(t,t0),t1)),html:`<div class="h">${df(Math.min(Math.max(t,t0),t1))}</div><div class="m">${esc(rid(r.x.e))}</div><div class="m">AS ${fr(r.rA)} · DH ${fr(r.rD)}</div><div><i style="background:var(--dra)"></i>AS used <b>${fv(a)}</b>${sA!=null?` · left ${fv(sA-a)}`:""}</div><div><i style="background:var(--dra2)"></i>DH used <b>${fv(d)}</b>${sD!=null?` · left ${fv(sD-d)}`:""}</div>`}}};
+}
 // ---------- LP100 curve vs logged operating points
 const PRED2=c=>c>0?.857*c/(10.7+c):null;
 const CRV=[{k:"s1",t:()=>`Ain Sukhna → Dahshour (${PTS[0][0]} → ${PTS[5][0]})`,f:predAS,x:e=>e.ppm,seg:[0,1,2,3,4]},{k:"s2",t:()=>`Dahshour → Sidi Kerir (${PTS[6][0]} → ${PTS[11][0]})`,f:PRED2,x:e=>e.ppm2>0?e.ppm2:e.ppm,seg:[5,6,7,8,9]}];
@@ -743,7 +782,7 @@ function hovAt(el,cx,cy){const h=HOV[el.id];if(!h)return hideTip();const r=el.ge
   ctip.innerHTML=o.html;ctip.style.display="block";const tw=ctip.offsetWidth,th=ctip.offsetHeight;let lx=cx+14,ly=cy+14;if(lx+tw>innerWidth-8)lx=cx-tw-14;if(ly+th>innerHeight-8)ly=cy-th-14;ctip.style.left=Math.max(8,lx)+"px";ctip.style.top=Math.max(8,ly)+"px";
   let gl=el.querySelector(".hvl");if(!gl){gl=document.createElementNS("http://www.w3.org/2000/svg","line");gl.setAttribute("class","hvl");el.appendChild(gl)}
   if(o.gx!=null){gl.setAttribute("x1",o.gx);gl.setAttribute("x2",o.gx);gl.setAttribute("y1",h.T);gl.setAttribute("y2",h.H-h.B);gl.style.display=""}else gl.style.display="none"}
-["chart","hgl","tl","cv0","cv1"].forEach(id=>{const el=$(id);if(!el)return;el.addEventListener("mousemove",e=>hovAt(el,e.clientX,e.clientY));el.addEventListener("mouseleave",hideTip);
+["chart","hgl","tl","cv0","cv1","invC"].forEach(id=>{const el=$(id);if(!el)return;el.addEventListener("mousemove",e=>hovAt(el,e.clientX,e.clientY));el.addEventListener("mouseleave",hideTip);
   el.addEventListener("touchstart",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true});el.addEventListener("touchmove",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true})});
 document.addEventListener("touchstart",e=>{if(!e.target.closest("svg.chart"))hideTip()},{passive:true});addEventListener("scroll",hideTip,{passive:true});
 const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("tl"));ro.observe($("cv0"));
