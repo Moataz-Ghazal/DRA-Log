@@ -274,7 +274,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label class="wide">Entry type<select id="fKind"><option value="baseline">Baseline (no DRA)</option><option value="dra">DRA injection</option></select></label>
       <label class="wide">SUMED mode<select id="fMode"></select></label>
       <label class="wide">Data source<select id="fSrc"><option value="measured">Measured (field reading)</option><option value="simulated">Simulated data</option></select></label>
-      <label id="refWrap" class="wide">Compare with baseline<select id="fRef"></select></label>
+      <label id="refWrap" class="wide">Compare with baseline <span class="hint" style="font-weight:500">(same-mode baselines and comparison logs dated before this entry)</span><select id="fRef"></select></label>
       <p class="hint wide" id="lockHint" style="margin:0;grid-column:1/-1"></p><button type="button" class="sec wide" id="unlockBtn" style="grid-column:1/-1;display:none">Change entry type, mode or data source</button>
       <label>Date<input type="date" id="fDate" required></label>
       <label>Time<input type="time" id="fTime" required></label>
@@ -368,7 +368,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
   <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA injected at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
   <div id="tlOut" class="kv tlkv"></div>
-  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. After the last entry the flow is held at its last value.</p>
+  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (DRA-3 unless changed); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
 </div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
   <h2>LP100 drag reduction curve vs logged readings</h2>
@@ -430,7 +430,7 @@ const MODES=["Mode 1 – 2 fixed mains, Dahshour bypassed","Mode 2 – 2 fixed +
 const PUMPS={"Mode 1":{m:["Fixed 1","Fixed 2"],d:0},"Mode 2":{m:["Fixed 1","Fixed 2","Variable speed"],d:1},"Mode 3":{m:["Fixed 1","Fixed 2","Fixed 3","Variable speed"],d:2}};
 const isVS=n=>/variable/i.test(n);
 const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11]];
-const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
+const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
 const $=id=>document.getElementById(id);
 const TAGS={1:["PT1/PT2","PT3","PT4","PT5/PT6","PT7/PT8","PT9/PT10","PT11/PT12","PT13","PT14","PT15","PT16","PT17/PT18"],2:["PT19/PT20","PT21","PT22","PT23/PT24","PT25/PT26","PT27/PT28","PT29/PT30","PT31","PT32","PT33","PT34","PT35/PT36"]};
 const fixP=e=>{if(e&&Array.isArray(e.p)&&e.p.length===13)e.p=e.p.slice(0,3).concat(e.p.slice(4));return e};
@@ -471,7 +471,7 @@ function relabel(){LBL={};AUTO={};let d=0;const cnt={};for(const e of sorted()){
 const rid=e=>e?LBL[e.id]||"":"";
 function refOf(e){
   if(!e||kindOf(e)==="baseline")return null;
-  if(e.ref){const r=entries.find(x=>x.id===e.ref&&kindOf(x)==="baseline");if(r)return r}
+  if(e.ref){const r=entries.find(x=>x.id===e.ref&&x.id!==e.id);if(r)return r}
   const m=mShort(modeOf(e));let same=null,any=null;
   for(const x of before(e))if(kindOf(x)==="baseline"){any=x;if(mShort(modeOf(x))===m)same=x}
   return same||any;
@@ -621,7 +621,8 @@ const TL={t:null,t0:0,t1:0,play:false,last:0,auto:true};
 try{const v=localStorage.getItem("dra.tlsrc");if(v)$("tlSrc").value=v}catch(e){}
 function tlEvents(){
   const src=$("tlSrc").value;
-  const es=entries.filter(e=>src==="all"||(src==="simulated")===(e.src==="simulated")).map(e=>({e,t:tOf(e)})).filter(x=>x.t!=null).sort((a,b)=>a.t-b.t||a.e.n-b.e.n);
+  const stL=String((cfg&&cfg.tlstart)||"DRA-3").trim(),stE=stL?(entries.find(e=>rid(e)===stL)||entries.find(e=>AUTO[e.id]===stL)):null,stT=stE?tOf(stE):null;
+  const es=entries.filter(e=>src==="all"||(src==="simulated")===(e.src==="simulated")).map(e=>({e,t:tOf(e)})).filter(x=>x.t!=null&&(stT==null||x.t>=stT)).sort((a,b)=>a.t-b.t||a.e.n-b.e.n);
   const ev=[];let q=null,pa=0,pd=0;
   for(const {e,t} of es){
     if(e.q>0)q=e.q;if(!q)continue;
@@ -726,7 +727,13 @@ $("cvSeg").addEventListener("change",drawCurves);
 const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("tl"));ro.observe($("cv0"));
 
 // ---------- form
-function refOptions(cur){const bs=sorted().filter(x=>kindOf(x)==="baseline"&&(!editing||x.id!==editing.id));$("fRef").innerHTML='<option value="">Auto – latest baseline of the same mode</option>'+bs.map(x=>`<option value="${esc(x.id)}">${esc(rid(x))} (${esc(x.date)} ${esc(x.time)})</option>`).join("");$("fRef").value=cur||""}
+function fillStartT(){const st=String((cfg&&cfg.tlstart)||"DRA-3").trim(),e=st?(entries.find(x=>rid(x)===st)||entries.find(x=>AUTO[x.id]===st)):null;return e?tOf(e):null}
+function refOptions(cur){
+  const m=mShort($("fMode").value||(editing?modeOf(editing):(sorted().length?modeOf(sorted()[sorted().length-1]):""))),dt=Date.parse(($("fDate").value||"9999-12-31")+"T"+($("fTime").value||"23:59")),st=fillStartT();
+  const isRef=x=>kindOf(x)==="baseline"||(st!=null&&tOf(x)!=null&&tOf(x)<st);
+  const bs=sorted().filter(x=>(!editing||x.id!==editing.id)&&isRef(x)&&(!m||mShort(modeOf(x))===m)&&(tOf(x)==null||isNaN(dt)||tOf(x)<=dt)).sort((a,b)=>(tOf(b)||0)-(tOf(a)||0));
+  const keep=cur&&!bs.some(x=>x.id===cur)?entries.find(x=>x.id===cur):null;
+  $("fRef").innerHTML='<option value="">Auto – latest baseline of the same mode</option>'+bs.concat(keep?[keep]:[]).map(x=>`<option value="${esc(x.id)}">${esc(rid(x))} · ${esc(x.date)} ${esc(x.time)}${x.src==="simulated"?" · simulated":""}${x===keep?" (not same mode / later)":""}</option>`).join("");$("fRef").value=cur||""}
 function statLabels(){const b=$("fKind").value==="baseline",o=$("fStat").options;o[0].text=b?"Steady – line stable, no DRA":"Steady – line full of DRA";o[1].text=b?"Transient – flow still settling":"Transient – DRA filling"}
 function previewId(){statLabels();
   if(editing&&kindOf(editing)===$("fKind").value){$("fId").value=rid(editing);$("fId").dataset.auto=AUTO[editing.id]||"";return}
@@ -770,6 +777,7 @@ function setLock(on){
 $("unlockBtn").onclick=()=>setLock(false);
 $("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
 $("fMode").addEventListener("change",previewId);
+["fMode","fDate","fTime"].forEach(id=>$(id).addEventListener("change",()=>refOptions($("fRef").value)));
 $("fMode").addEventListener("change",()=>renderPumps());
 function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value),t=(x)=>q&&x!=null&&x>0?"Target "+toU(q*x/1000/GAL).toFixed(1):"";$("fInj").placeholder=t(c);$("fInj2").placeholder=t(c2)}
 function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
