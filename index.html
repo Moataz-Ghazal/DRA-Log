@@ -162,6 +162,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .leg i.pt{width:11px;height:11px;border-radius:50%}
 th.ck,td.ck{width:30px;text-align:center}#logT th:nth-child(2),#logT td:nth-child(2){text-align:left}input.chk{width:22px;height:22px;min-height:22px;padding:0;margin:0;accent-color:var(--dra);vertical-align:middle;cursor:pointer}.card .t input.chk{margin-right:8px;vertical-align:-3px}
 .ptn{display:block;font-weight:500;font-size:10px;color:var(--mute);line-height:1.15;margin-top:1px}.pp .ptn{font-size:9px;white-space:normal}.pp{grid-template-columns:repeat(4,1fr)}
+#ctip{position:fixed;z-index:60;display:none;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:8px 10px;font-size:12.5px;line-height:1.45;max-width:290px;font-variant-numeric:tabular-nums}#ctip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}#ctip .h{font-weight:700}#ctip .m{color:var(--mute)}.hvl{stroke:var(--mute);stroke-dasharray:3 3;pointer-events:none}
 .eid{font:500 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);letter-spacing:.02em;white-space:nowrap}
 .card .t .eid{display:block;margin-top:1px}#formTitle .eid{font-size:12px;vertical-align:middle;margin-left:6px}
 </style>
@@ -432,6 +433,7 @@ const isVS=n=>/variable/i.test(n);
 const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11]];
 const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
 const $=id=>document.getElementById(id);
+let HOV={},DNP=null;
 const TAGS={1:["PT1/PT2","PT3","PT4","PT5/PT6","PT7/PT8","PT9/PT10","PT11/PT12","PT13","PT14","PT15","PT16","PT17/PT18"],2:["PT19/PT20","PT21","PT22","PT23/PT24","PT25/PT26","PT27/PT28","PT29/PT30","PT31","PT32","PT33","PT34","PT35/PT36"]};
 const fixP=e=>{if(e&&Array.isArray(e.p)&&e.p.length===13)e.p=e.p.slice(0,3).concat(e.p.slice(4));return e};
 function applyTags(){const t=TAGS[/2/.test(String((typeof cfg!=="undefined"&&cfg&&cfg.line)||""))?2:1];PTS.forEach((p,i)=>{p[0]=t[i];const el=$("p"+i);if(el){const b=el.closest("label").querySelector(".pl b");if(b)b.textContent=p[0];el.setAttribute("aria-label",p[0]+" "+p[1]+" pressure in barg")}})}
@@ -466,8 +468,8 @@ function modeOf(e){let m="";for(const x of before(e))if(x.mode)m=x.mode;return e
 const mShort=m=>m?m.slice(0,6):"";
 function rho(e){let c="";for(const x of before(e))if(x.crude)c=x.crude;return CRUDES[e.crude||c]??null}
 let LBL={};
-let AUTO={};
-function relabel(){LBL={};AUTO={};let d=0;const cnt={};for(const e of sorted()){if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;AUTO[e.id]="Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else{d++;AUTO[e.id]="DRA-"+d}LBL[e.id]=(e.label&&String(e.label).trim())||AUTO[e.id]}}
+let AUTO={},NEXTD=1;
+function relabel(){LBL={};AUTO={};let d=0;const cnt={};for(const e of sorted()){const lb=(e.label&&String(e.label).trim())||"";if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;AUTO[e.id]=lb?"":"Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else if(lb){const mm=/^DRA-(\d+)$/i.exec(lb);if(mm)d=Math.max(d,+mm[1]);AUTO[e.id]=""}else{d++;AUTO[e.id]="DRA-"+d}LBL[e.id]=lb||AUTO[e.id]}NEXTD=d+1}
 const rid=e=>e?LBL[e.id]||"":"";
 function refOf(e){
   if(!e||kindOf(e)==="baseline")return null;
@@ -595,6 +597,8 @@ function draw(){
    g+=pl(mp,"var(--bad)",2,1);
    for(const [l,c,w] of lines){g+=pl(l.out.map(a=>[X(a[0]),y(a[1])]),c,w)+l.pt.map(q=>`<circle cx="${X(q.k).toFixed(1)}" cy="${y(q.p).toFixed(1)}" r="3.5" fill="${c}"><title>${esc(q.n)}: ${(+q.p).toFixed(1)} barg (measured)</title></circle>`).join("")}
    if(!series.length)g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">Pressure profiles appear once baseline pressures are logged</text>`;
+   HOV.chart={W,H,L,R,T,B,f:x=>{const km=(x-L)/(W-L-R)*320;let i=0;PTS.forEach((q,j)=>{if(Math.abs(q[2]-km)<Math.abs(PTS[i][2]-km))i=j});const q=PTS[i],rows=series.map(([e,c])=>[e,c,(e.p||[])[i]]).filter(a=>a[2]!=null);
+     return{gx:X(q[2]),html:`<div class="h">${esc(q[0])} · ${esc(q[1])}</div><div class="m">km ${q[2]}</div>`+(rows.length?rows.map(([e,c,v])=>`<div><i style="background:${c}"></i>${esc(rid(e))}: <b>${(+v).toFixed(2)} barg</b></div>`).join(""):'<div class="m">No reading here</div>')+dnTip(q[2])}}};
    g=dnLayer(W,H,X,T,B,R)+g;
    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g}
   {const H=340,rhoRef=(b1&&rho(b1))||(b2&&rho(b2))||860,hd=(p,r)=>p*1e5/(r*9.80665);
@@ -609,6 +613,8 @@ function draw(){
    for(const [pts,c,w] of heads){const sp=pts.map(a=>[X(a[0]),y(a[1])]);g+=pl(sp,c,w)+dots(sp,c)}
    g+=`<text x="${X(62.6)}" y="${y(409.8)-6}" text-anchor="middle">410 m</text>`;
    g=g.replace(`<path d="${area}" fill="var(--earth)" stroke="none"/>`,m=>m+dnLayer(W,H,X,T,B,R));
+   HOV.hgl={W,H,L,R,T,B,f:x=>{const km=(x-L)/(W-L-R)*320;let i=0;PTS.forEach((q,j)=>{if(Math.abs(q[2]-km)<Math.abs(PTS[i][2]-km))i=j});const q=PTS[i],rows=series.map(([e,c])=>[e,c,(e.p||[])[i],rho(e)||rhoRef]).filter(a=>a[2]!=null);
+     return{gx:X(q[2]),html:`<div class="h">${esc(q[0])} · ${esc(q[1])}</div><div class="m">km ${q[2]} · elevation ${q[3]} m</div>`+(rows.length?rows.map(([e,c,v,r])=>`<div><i style="background:${c}"></i>${esc(rid(e))}: <b>${(q[3]+hd(v,r)).toFixed(0)} m</b> <span class="m">(${(+v).toFixed(2)} barg)</span></div>`).join(""):'<div class="m">No reading here</div>')+dnTip(q[2])}}};
    svh.setAttribute("viewBox",`0 0 ${W} ${H}`);svh.innerHTML=g}
   drawTL();drawCurves();drawNow();
 }
@@ -651,7 +657,7 @@ function drawTL(){
   const svg=$("tl");$("tlD").textContent=pipeD();
   const ev=tlEvents(),W=svg.clientWidth||800,H=300,L=50,R=20,T=14,B=30,X=k=>L+(W-L-R)*k/320;
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
-  if(!ev.some(x=>x.ca>0||x.cd>0)){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">The time-lapse appears once DRA entries with flow, date and time are logged</text>`;$("tlNow").textContent="";$("tlOut").innerHTML="";$("tlTicks").innerHTML="";if(TL.play)stopTL();return}
+  if(!ev.some(x=>x.ca>0||x.cd>0)){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">The time-lapse appears once DRA entries with flow, date and time are logged</text>`;$("tlNow").textContent="";$("tlOut").innerHTML="";$("tlTicks").innerHTML="";HOV.tl=null;if(TL.play)stopTL();return}
   const lst=ev[ev.length-1];const a0=ev[0].t,a1=Math.max(lst.t+areaM2()*KM_END*1000/lst.q*3.6e6,a0+6e4),rd=id=>{const v=$(id).value,d=v?new Date(v).getTime():NaN;return isNaN(d)?null:d},f=rd("tlFrom"),to=rd("tlTo");
   TL.t0=f??a0;TL.t1=to??a1;const bad=TL.t1<=TL.t0;if(bad)TL.t1=TL.t0+36e5;
   $("tlRng").textContent=bad?"End must be after start.":(f==null&&to==null?"Showing the full range: ":"Full range: ")+tFmt(a0)+" – "+tFmt(a1);
@@ -667,6 +673,8 @@ function drawTL(){
   g+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.4" points="${prof.map(p=>X(p[0]).toFixed(1)+","+y(p[1]+p[2]).toFixed(1)).join(" ")}"/>`;
   g+=`<line x1="${X(KM_DH)}" x2="${X(KM_DH)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(KM_DH)+4}" y="${T+12}">Dahshour</text>`;
   g+=PTS.map(p=>`<circle cx="${X(p[2]).toFixed(1)}" cy="${y(0)}" r="3" fill="var(--bg)" stroke="var(--mute)" stroke-width="1.5"><title>${p[0]} ${esc(p[1])} · km ${p[2]}</title></circle>`).join("");
+  HOV.tl={W,H,L,R,T,B,f:x=>{const km=Math.max(0,Math.min(KM_END,(x-L)/(W-L-R)*320));let q=prof[0];for(const r of prof)if(Math.abs(r[0]-km)<Math.abs(q[0]-km))q=r;
+    return{gx:X(q[0]),html:`<div class="h">km ${q[0].toFixed(1)}</div><div><i style="background:var(--dra)"></i>From Ain Sukhna: <b>${q[1].toFixed(1)} ppm</b></div>`+(q[0]>=KM_DH?`<div><i style="background:var(--dra2)"></i>From Dahshour: <b>${q[2].toFixed(1)} ppm</b></div>`:"")+`<div class="m">Total ${(q[1]+q[2]).toFixed(1)} ppm</div>`}}};
   svg.innerHTML=g;
   const cur=evAt(ev,TL.t),on=prof.filter(p=>p[1]+p[2]>0),front=on.length?on[on.length-1][0]:null,full=on.length/prof.length;
   const toSK=front!=null&&front<KM_END&&cur?areaM2()*(KM_END-front)*1000/cur.q:null;
@@ -674,9 +682,11 @@ function drawTL(){
   const kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
   const cu=cur||{};$("tlOut").innerHTML=kv("Flow m³/h",f1(cu.q,0)||"–")+kj("Injecting at AS",cu.ca,cu.q)+kj("Injecting at DH",cu.cd,cu.q)+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(full*100)+"%");
 }
+function dnTip(km){if(!DNP)return"";let q=DNP[0];for(const r of DNP)if(Math.abs(r[0]-km)<Math.abs(q[0]-km))q=r;return`<div class="m" style="margin-top:3px">DRA now: ${q[1].toFixed(1)} ppm from AS${q[0]>=KM_DH?` + ${q[2].toFixed(1)} from DH`:""}</div>`}
 function dnLayer(W,H,X,T,B,R){
-  const ev=tlEvents();if(!ev.some(x=>x.ca>0||x.cd>0))return"";
+  const ev=tlEvents();if(!ev.some(x=>x.ca>0||x.cd>0)){DNP=null;return""}
   const T0=Math.max(Date.now(),ev[0].t),prof=tlProfile(ev,T0),cmax=Math.max(1,...ev.map(x=>x.ca+x.cd)),st=cmax<=8?2:cmax<=20?5:cmax<=50?10:20,ym=Math.ceil(cmax*1.1/st)*st,hh=(H-T-B)*.38,yc=v=>H-B-hh*v/ym;
+  DNP=prof;
   let a=`M${X(0)},${yc(0)}`;prof.forEach(p=>a+=`L${X(p[0]).toFixed(1)},${yc(p[1]).toFixed(1)}`);a+=`L${X(KM_END)},${yc(0)}Z`;
   const dh=prof.filter(p=>p[0]>=KM_DH);let d="";if(dh.some(p=>p[2]>0)){d=`M${X(dh[0][0]).toFixed(1)},${yc(dh[0][1]).toFixed(1)}`;dh.forEach(p=>d+=`L${X(p[0]).toFixed(1)},${yc(p[1]+p[2]).toFixed(1)}`);[...dh].reverse().forEach(p=>d+=`L${X(p[0]).toFixed(1)},${yc(p[1]).toFixed(1)}`);d+="Z"}
   let g=`<path d="${a}" fill="var(--dra)" opacity=".28"/>`+(d?`<path d="${d}" fill="var(--dra2)" opacity=".3"/>`:"");
@@ -719,11 +729,23 @@ function drawCurves(){
       const m=p.e.src==="simulated"?`<rect x="${(cx-6).toFixed(1)}" y="${(cy-6).toFixed(1)}" width="12" height="12" fill="${f}" stroke="${cl}" stroke-width="2.5">${tt}</rect>`:`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.5" fill="${f}" stroke="${cl}" stroke-width="2.5">${tt}</circle>`;
       return m+(pts.length<=12?`<text x="${(cx+9).toFixed(1)}" y="${(cy-8).toFixed(1)}" style="fill:var(--ink);font-size:11px">${esc(rid(p.e))}</text>`:"")}).join("");
     if(!pts.length)g+=`<text x="${(L+W-R)/2}" y="${Y(.2)}" text-anchor="middle" style="font-size:14px">No DRA readings for this section yet</text>`;
+    HOV["cv"+i]={W,H,L,R,T,B,f:(x,yy)=>{let best=null,bd=1e9;for(const q of pts){const d=Math.hypot(X(q.x)-x,Y(q.y)-yy);if(d<bd){bd=d;best=q}}
+      if(!best||bd>40){const v=Math.max(0,(x-L)/(W-L-R)*xm);return{gx:x,html:`<div class="m">LP100 curve at ${f1(v)} ppm: <b>${pct(c.f(v))}</b></div>`}}
+      return{gx:X(best.x),html:`<div class="h">${esc(rid(best.e))}</div><div>${f1(best.x)} ppm · measured <b>${pct(best.y)}</b></div><div class="m">LP100 curve ${pct(c.f(best.x))} · ${best.e.status==="transient"?"transient":"steady"}${best.e.src==="simulated"?" · simulated":""}</div>`}}};
     svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
     const dv=pts.map(p=>p.y-c.f(p.x)),mn=dv.length?dv.reduce((s,v)=>s+v,0)/dv.length:null;
     $("cvS"+i).textContent=mn==null?"":`${pts.length} logged point${pts.length>1?"s":""}, on average ${Math.abs(mn*100).toFixed(1)} percentage points ${mn>=0?"above":"below"} the curve.`;
   })}
 $("cvSeg").addEventListener("change",drawCurves);
+const ctip=document.createElement("div");ctip.id="ctip";document.body.appendChild(ctip);
+function hideTip(){ctip.style.display="none";document.querySelectorAll(".hvl").forEach(l=>l.style.display="none")}
+function hovAt(el,cx,cy){const h=HOV[el.id];if(!h)return hideTip();const r=el.getBoundingClientRect();if(!r.width)return;const x=(cx-r.left)*h.W/r.width,yy=(cy-r.top)*h.H/r.height;if(x<h.L-12||x>h.W-h.R+12)return hideTip();const o=h.f(x,yy);if(!o)return hideTip();
+  ctip.innerHTML=o.html;ctip.style.display="block";const tw=ctip.offsetWidth,th=ctip.offsetHeight;let lx=cx+14,ly=cy+14;if(lx+tw>innerWidth-8)lx=cx-tw-14;if(ly+th>innerHeight-8)ly=cy-th-14;ctip.style.left=Math.max(8,lx)+"px";ctip.style.top=Math.max(8,ly)+"px";
+  let gl=el.querySelector(".hvl");if(!gl){gl=document.createElementNS("http://www.w3.org/2000/svg","line");gl.setAttribute("class","hvl");el.appendChild(gl)}
+  if(o.gx!=null){gl.setAttribute("x1",o.gx);gl.setAttribute("x2",o.gx);gl.setAttribute("y1",h.T);gl.setAttribute("y2",h.H-h.B);gl.style.display=""}else gl.style.display="none"}
+["chart","hgl","tl","cv0","cv1"].forEach(id=>{const el=$(id);if(!el)return;el.addEventListener("mousemove",e=>hovAt(el,e.clientX,e.clientY));el.addEventListener("mouseleave",hideTip);
+  el.addEventListener("touchstart",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true});el.addEventListener("touchmove",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true})});
+document.addEventListener("touchstart",e=>{if(!e.target.closest("svg.chart"))hideTip()},{passive:true});addEventListener("scroll",hideTip,{passive:true});
 const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("tl"));ro.observe($("cv0"));
 
 // ---------- form
@@ -732,13 +754,14 @@ function refOptions(cur){
   const m=mShort($("fMode").value||(editing?modeOf(editing):(sorted().length?modeOf(sorted()[sorted().length-1]):""))),dt=Date.parse(($("fDate").value||"9999-12-31")+"T"+($("fTime").value||"23:59")),st=fillStartT();
   const isRef=x=>kindOf(x)==="baseline"||(st!=null&&tOf(x)!=null&&tOf(x)<st);
   const bs=sorted().filter(x=>(!editing||x.id!==editing.id)&&isRef(x)&&(!m||mShort(modeOf(x))===m)&&(tOf(x)==null||isNaN(dt)||tOf(x)<=dt)).sort((a,b)=>(tOf(b)||0)-(tOf(a)||0));
+  if(!editing&&(cur==="@last"||(cur&&!bs.some(x=>x.id===cur)))){const ids=new Set(bs.map(x=>x.id)),src=[...sorted()].reverse().find(x=>kindOf(x)==="dra"&&x.ref&&ids.has(x.ref));cur=src?src.ref:""}
   const keep=cur&&!bs.some(x=>x.id===cur)?entries.find(x=>x.id===cur):null;
   $("fRef").innerHTML='<option value="">Auto – latest baseline of the same mode</option>'+bs.concat(keep?[keep]:[]).map(x=>`<option value="${esc(x.id)}">${esc(rid(x))} · ${esc(x.date)} ${esc(x.time)}${x.src==="simulated"?" · simulated":""}${x===keep?" (not same mode / later)":""}</option>`).join("");$("fRef").value=cur||""}
 function statLabels(){const b=$("fKind").value==="baseline",o=$("fStat").options;o[0].text=b?"Steady – line stable, no DRA":"Steady – line full of DRA";o[1].text=b?"Transient – flow still settling":"Transient – DRA filling"}
 function previewId(){statLabels();
   if(editing&&kindOf(editing)===$("fKind").value){$("fId").value=rid(editing);$("fId").dataset.auto=AUTO[editing.id]||"";return}
   if($("fKind").value==="baseline"){const s=sorted();const m=mShort($("fMode").value||(s.length?modeOf(s[s.length-1]):""))||"Mode ?";const k=s.filter(x=>x!==editing&&kindOf(x)==="baseline"&&mShort(modeOf(x))===m).length;$("fId").value="Baseline "+m+(k?" #"+(k+1):"");$("fId").dataset.auto=$("fId").value}
-  else{const k=sorted().filter(x=>x!==editing&&kindOf(x)==="dra").length;$("fId").value="DRA-"+(k+1);$("fId").dataset.auto=$("fId").value}
+  else{$("fId").value=editing?(AUTO[editing.id]||rid(editing)):"DRA-"+NEXTD;$("fId").dataset.auto=$("fId").value}
   $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
 }
 function openForm(e){
@@ -762,7 +785,7 @@ function openForm(e){
   {const lastW=[...s].reverse().find(x=>x!==e&&(x.p||[]).some(v=>v!=null));PTS.forEach((p,i)=>{const v=lastW&&lastW.p?lastW.p[i]:null;$("p"+i).placeholder=v!=null?(+v).toFixed(1):"–"})}
   pCount();
   $("fNote").value=e?e.note||"":($("fKind").value==="baseline"?"Baseline – no DRA injected":"");
-  $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:(last&&kindOf(last)==="dra"?last.ref||"":""));previewId();dhShow();
+  $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:"@last");previewId();dhShow();
   setLock(e?!canEdit():!!last);
   $("delWrap").innerHTML=e&&canEdit()?'<button class="sec" type="button" id="delBtn">Delete entry</button>':"";
   tgt();$("formSec").scrollTop=0;if(!matchMedia("(pointer:coarse)").matches)$("fQ").focus({preventScroll:true});
