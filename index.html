@@ -476,7 +476,7 @@ const kindOf=e=>e.kind||(e.n===0?"baseline":"dra");
 const before=e=>sorted().filter(x=>x.n<=e.n);
 function modeOf(e){let m="";for(const x of before(e))if(x.mode)m=x.mode;return e.mode||m}
 const mShort=m=>m?m.slice(0,6):"";
-function rho(e){let c="";for(const x of before(e))if(x.crude)c=x.crude;return CRUDES[e.crude||c]??null}
+function rho(e){let c="";for(const x of before(e))if(x.crude)c=x.crude;if(!(e.crude||c)){const f=sorted().find(x=>x.crude&&CRUDES[x.crude]!=null);c=f?f.crude:""}return CRUDES[e.crude||c]??null}
 let LBL={};
 let AUTO={},NEXTD=1;
 function relabel(){LBL={};AUTO={};let d=0;const cnt={};for(const e of sorted()){const lb=(e.label&&String(e.label).trim())||"";if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;AUTO[e.id]=lb?"":"Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else if(lb){const mm=/^DRA-(\d+)$/i.exec(lb);if(mm)d=Math.max(d,+mm[1]);AUTO[e.id]=""}else{d++;AUTO[e.id]="DRA-"+d}LBL[e.id]=lb||AUTO[e.id]}NEXTD=d+1}
@@ -557,9 +557,9 @@ function render(){
   draw();
 }
 $("logC").addEventListener("click",ev=>{if(ev.target.closest(".chk"))return;const c=ev.target.closest(".card[data-id]");if(!c)return;selId=c.dataset.id;openForm(entries.find(e=>e.id===selId));render()});
-const CHK=(()=>{try{return JSON.parse(localStorage.getItem("dra.chk"))||{}}catch(e){return{}}})();
-function onChart(e){return e.id in CHK?!!CHK[e.id]:kindOf(e)!=="baseline"}
-["logT","logC"].forEach(id=>$(id).addEventListener("change",ev=>{const c=ev.target.closest(".chk");if(!c)return;if(c.dataset.all)sorted().forEach(e=>CHK[e.id]=c.checked);else CHK[c.dataset.ck]=c.checked;try{localStorage.setItem("dra.chk",JSON.stringify(CHK))}catch(e){}render()}));
+const CHK={};// ticks last for this visit; by default only the last entry is ticked
+function onChart(e){if(e.id in CHK)return!!CHK[e.id];const l=sorted().slice(-1)[0];return!!l&&e.id===l.id}
+["logT","logC"].forEach(id=>$(id).addEventListener("change",ev=>{const c=ev.target.closest(".chk");if(!c)return;if(c.dataset.all)sorted().forEach(e=>CHK[e.id]=c.checked);else CHK[c.dataset.ck]=c.checked;render()}));
 $("logT").addEventListener("click",ev=>{if(ev.target.closest(".chk"))return;const tr=ev.target.closest("tr[data-id]");if(!tr)return;selId=tr.dataset.id;openForm(entries.find(e=>e.id===selId));render()});
 
 // ---------- chart
@@ -578,12 +578,15 @@ $("cview").addEventListener("click",ev=>{const b=ev.target.closest("button[data-
 cvUI();
 function latestBase(m){let r=null;for(const e of sorted())if(kindOf(e)==="baseline"&&mShort(modeOf(e))===m&&(e.p||[]).some(v=>v!=null))r=e;return r}
 function draw(){
-  const b1=CM==="2"?null:latestBase("Mode 1"),b2=CM==="1"?null:latestBase("Mode 2");
+  const ck=sorted().filter(onChart),hasP=e=>!!e&&(e.p||[]).some(v=>v!=null);
+  const cmpBase=m=>{let r=null;for(const e of ck){const b=kindOf(e)==="baseline"?null:refOf(e);if(hasP(b)&&mShort(modeOf(b))===m)r=b}return r};
+  const b1=CM==="2"?null:(ck.length?cmpBase("Mode 1"):latestBase("Mode 1")),b2=CM==="1"?null:(ck.length?cmpBase("Mode 2"):latestBase("Mode 2"));
   const latestDra=m=>[...sorted()].reverse().find(e=>kindOf(e)==="dra"&&mShort(modeOf(refOf(e)||e))===m&&(e.p||[]).some(v=>v!=null))||null;
   const d1=null,d2=null,PAL=["var(--dra)","var(--dra2)","#2f8f5b","#7b5cd6","#c0392b","#b8860b","#3a86c8","#d4589a"],modeOk=e=>CM==="both"||mShort(modeOf(refOf(e)||e))==="Mode "+CM;
   const tk=sorted().filter(e=>onChart(e)&&e!==b1&&e!==b2&&modeOk(e)&&(e.p||[]).some(v=>v!=null));let ci=0;
   const tks=tk.map(e=>{const m=mShort(modeOf(e));return kindOf(e)==="baseline"?[e,m==="Mode 1"?"var(--m1)":m==="Mode 2"?"var(--m2)":"var(--mute)",2]:[e,PAL[ci++%PAL.length],2.6]});
   let sel=entries.find(e=>e.id===selId);if(sel===b1||sel===b2||tk.includes(sel))sel=null;
+  document.querySelectorAll('[data-lm="1"]').forEach(el=>el.style.display=b1?"":"none");document.querySelectorAll('[data-lm="2"]').forEach(el=>el.style.display=b2?"":"none");
   $("lg1").textContent=b1?rid(b1)+" ("+b1.date+")"+simTxt(b1):"Baseline Mode 1 – not logged";$("lg2").textContent=b2?rid(b2)+" ("+b2.date+")"+simTxt(b2):"Baseline Mode 2 – not logged";
   $("lgs").textContent=sel?rid(sel)+simTxt(sel):"";$("lgh").textContent=sel?"HGL "+rid(sel):"";$("lgsW").style.display=$("lghW").style.display=sel?"":"none";for(const [k,d] of [["1",d1],["2",d2]]){$("ld"+k).textContent=d?"Latest DRA Mode "+k+": "+rid(d)+simTxt(d):"";$("lh"+k).textContent=d?"HGL "+rid(d):"";$("ld"+k+"W").style.display=$("lh"+k+"W").style.display=d?"":"none"}
   $("lgT").innerHTML=tks.map(([e,c])=>`<span><i style="background:${c}"></i>${esc(rid(e))}${simTxt(e)}</span>`).join("");$("lhT").innerHTML=tks.map(([e,c])=>`<span><i style="background:${c}"></i>HGL ${esc(rid(e))}</span>`).join("");
