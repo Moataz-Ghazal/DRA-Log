@@ -387,6 +387,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 </div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
   <h2>LP100 drag reduction curve vs logged readings</h2>
+  <label class="tll rfl">Show<select id="cvSt" aria-label="Readings shown on the drag reduction curve"><option value="all">Steady and transient</option><option value="steady">Steady only</option><option value="transient">Transient only</option></select></label>
   <label class="cvchk"><input type="checkbox" id="cvSeg">Also plot each segment between pressure points</label>
   <div class="cvg"><div><p class="ct" id="cvT0"></p><svg id="cv0" class="chart" style="height:300px" role="img" aria-label="Drag reduction against DRA concentration, Ain Sukhna to Dahshour"></svg><p class="note" id="cvS0"></p></div><div><p class="ct" id="cvT1"></p><svg id="cv1" class="chart" style="height:300px" role="img" aria-label="Drag reduction against DRA concentration, Dahshour to Sidi Kerir"></svg><p class="note" id="cvS1"></p></div></div>
   <div class="leg"><span><i style="background:var(--ink)"></i>LP100 simulator curve</span><span><i class="pt" style="background:var(--m1)"></i>Mode 1</span><span><i class="pt" style="background:var(--m2)"></i>Mode 2</span><span><i class="pt" style="background:var(--dra2)"></i>Mode 3</span><span>● steady · ○ transient (DRA filling) · ■ simulated data</span></div>
@@ -770,7 +771,7 @@ const PRED2=c=>c>0?.857*c/(10.7+c):null;
 const CRV=[{k:"s1",t:()=>`Ain Sukhna → Dahshour (${PTS[0][0]} → ${PTS[5][0]})`,f:predAS,x:ppmAS,seg:[0,1,2,3,4]},{k:"s2",t:()=>`Dahshour → Sidi Kerir (${PTS[6][0]} → ${PTS[11][0]})`,f:PRED2,x:ppmDS,seg:[5,6,7,8,9]}];
 const mCol=m=>m==="Mode 1"?"var(--m1)":m==="Mode 2"?"var(--m2)":"var(--dra2)";
 function drawCurves(){
-  const segOn=$("cvSeg").checked,ds=sorted().filter(e=>kindOf(e)==="dra").map(e=>({e,d:drAll(e)})).filter(x=>x.d);
+  const segOn=$("cvSeg").checked,cst=$("cvSt").value||"all",ds=sorted().filter(e=>kindOf(e)==="dra"&&(cst==="all"||(e.status==="transient"?"transient":"steady")===cst)).map(e=>({e,d:drAll(e)})).filter(x=>x.d);
   CRV.forEach((c,i)=>{
     const svg=$("cv"+i);$("cvT"+i).textContent=c.t();
     const ok=p=>p.x!=null&&p.x>=0&&p.y!=null&&isFinite(p.y);
@@ -799,6 +800,8 @@ function drawCurves(){
     $("cvS"+i).textContent=mn==null?"":`${pts.length} logged point${pts.length>1?"s":""}, on average ${Math.abs(mn*100).toFixed(1)} percentage points ${mn>=0?"above":"below"} the curve.`;
   })}
 $("cvSeg").addEventListener("change",drawCurves);
+try{$("cvSt").value=localStorage.getItem("dra.cvst")||"all"}catch(e){}if(!$("cvSt").value)$("cvSt").value="all";
+$("cvSt").addEventListener("change",()=>{try{localStorage.setItem("dra.cvst",$("cvSt").value)}catch(e){}drawCurves()});
 const ctip=document.createElement("div");ctip.id="ctip";document.body.appendChild(ctip);
 function hideTip(){ctip.style.display="none";document.querySelectorAll(".hvl").forEach(l=>l.style.display="none")}
 function hovAt(el,cx,cy){const h=HOV[el.id];if(!h)return hideTip();const r=el.getBoundingClientRect();if(!r.width)return;const x=(cx-r.left)*h.W/r.width,yy=(cy-r.top)*h.H/r.height;if(x<h.L-12||x>h.W-h.R+12)return hideTip();const o=h.f(x,yy);if(!o)return hideTip();
