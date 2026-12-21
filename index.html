@@ -377,6 +377,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
   <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA injected at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
   <div id="tlOut" class="kv tlkv"></div>
+  <div id="frW" style="display:none"><p class="ct" style="margin-top:14px">New dose front: arrival at the end of the section</p>
+  <div class="scroll tbl"><table id="frT"></table></div><div class="cards" id="frC"></div>
+  <p class="note">One item for each change in injection rate that changes the ppm, latest first. The front moves with the logged flow, including later flow changes; expected arrivals hold the last logged flow. An Ain Sukhna dose is followed to Dahshour, and on to Sidi Kerir if Dahshour is not injecting when the front gets there.</p></div>
   <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (DRA-3 unless changed); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
 </div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
@@ -663,7 +666,7 @@ function draw(){
    HOV.hgl={W,H,L,R,T,B,f:x=>{const km=(x-L)/(W-L-R)*320;let i=0;PTS.forEach((q,j)=>{if(Math.abs(q[2]-km)<Math.abs(PTS[i][2]-km))i=j});const q=PTS[i],rows=series.map(([e,c])=>[e,c,(e.p||[])[i],rho(e)||rhoRef]).filter(a=>a[2]!=null);
      return{gx:X(q[2]),html:`<div class="h">${esc(q[0])} · ${esc(q[1])}</div><div class="m">km ${q[2]} · elevation ${q[3]} m</div>`+(rows.length?rows.map(([e,c,v,r])=>`<div><i style="background:${c}"></i>${esc(rid(e))}: <b>${(q[3]+hd(v,r)).toFixed(0)} m</b> <span class="m">(${(+v).toFixed(2)} barg)</span></div>`).join(""):'<div class="m">No reading here</div>')+dnTip(q[2])}}};
    svh.setAttribute("viewBox",`0 0 ${W} ${H}`);svh.innerHTML=g}
-  drawTL();drawCurves();drawNow();drawInv();applySort();
+  drawTL();drawFronts();drawCurves();drawNow();drawInv();applySort();
 }
 // ---------- DRA time-lapse along the line
 const KM_DH=138.8,KM_END=PTS[PTS.length-1][2],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -699,7 +702,7 @@ $("tlR").addEventListener("input",()=>{TL.auto=false;TL.t=TL.t0+(+$("tlR").value
 try{$("tlFrom").value=localStorage.getItem("dra.tlfrom")||"";$("tlTo").value=localStorage.getItem("dra.tlto")||""}catch(e){}
 const tlRange=()=>{try{localStorage.setItem("dra.tlfrom",$("tlFrom").value);localStorage.setItem("dra.tlto",$("tlTo").value)}catch(e){}stopTL();TL.auto=false;TL.t=null;drawTL();TL.t=TL.t0;drawTL()};
 $("tlFrom").addEventListener("change",tlRange);$("tlTo").addEventListener("change",tlRange);$("tlAll").onclick=()=>{$("tlFrom").value=$("tlTo").value="";tlRange()};
-$("tlSrc").addEventListener("change",()=>{try{localStorage.setItem("dra.tlsrc",$("tlSrc").value)}catch(e){}TL.auto=true;stopTL();drawTL()});
+$("tlSrc").addEventListener("change",()=>{try{localStorage.setItem("dra.tlsrc",$("tlSrc").value)}catch(e){}TL.auto=true;stopTL();drawTL();drawFronts()});
 function drawTL(){
   const svg=$("tl");$("tlD").textContent=pipeD();
   const ev=tlEvents(),W=svg.clientWidth||800,H=300,L=50,R=20,T=14,B=30,X=k=>L+(W-L-R)*k/320;
@@ -728,6 +731,30 @@ function drawTL(){
   $("tlNow").innerHTML=`${tFmt(TL.t)} <span>${!cur?"before the first entry":TL.t>lst.t?"after the last entry":"since "+esc(rid(cur.e))}</span>`;
   const kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
   const cu=cur||{};$("tlOut").innerHTML=kv("Flow m³/h",f1(cu.q,0)||"–")+kj("Injecting at AS",cu.ca,cu.q)+kj("Injecting at DH",cu.cd,cu.q)+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(full*100)+"%");
+}
+// ---------- arrival of each new dose at the end of its section
+const timeAtVol=(ev,V)=>{const x=evVol(ev,V);return x&&x.q>0?x.t+(V-x.V)/x.q*3.6e6:null};
+function doseFronts(ev){// one item per injection change; legs = [section, start, arrival, note]
+  const A=areaM2()*1000,V1=A*KM_DH,V2=A*(KM_END-KM_DH),out=[],ch=(c0,q0,c1,q1)=>Math.abs(c1-c0)>0.05&&Math.abs(c1*q1-c0*q0)/1000>0.05;
+  let p={q:0,ca:0,cd:0};
+  ev.forEach((x,i)=>{
+    if(i+1<ev.length&&ev[i+1].t===x.t)return;// replaced by another entry at the same time
+    if(ch(p.ca,p.q,x.ca,x.q)){
+      const t1=timeAtVol(ev,x.V+V1),d=evAt(ev,t1),legs=[["Ain Sukhna → Dahshour",x.t,t1,""]];
+      if(!(d.cd>0))legs.push(["Dahshour → Sidi Kerir",t1,timeAtVol(ev,x.V+V1+V2),d.gt?"Dahshour GT running: the Ain Sukhna DRA is sheared there, so this is the oil arriving, without active DRA":"Dahshour not injecting: the Ain Sukhna dose carries on"]);
+      out.push({x,st:"Ain Sukhna",c0:p.ca,q0:p.q,c1:x.ca,legs})}
+    if(ch(p.cd,p.q,x.cd,x.q))out.push({x,st:"Dahshour",c0:p.cd,q0:p.q,c1:x.cd,legs:[["Dahshour → Sidi Kerir",x.t,timeAtVol(ev,x.V+V2),""]]});
+    p=x});
+  return out.reverse()}
+function drawFronts(){
+  const ev=tlEvents(),fr=doseFronts(ev),now=Date.now();
+  $("frW").style.display=fr.length?"":"none";if(!fr.length){$("frT").innerHTML=$("frC").innerHTML="";return}
+  const dose=(c,q)=>c>0?`${(c*q/1000).toFixed(1)} L/h<small class="g">${(c*q/1000/GAL).toFixed(1)} gal/h · ${c.toFixed(1)} ppm</small>`:"0",
+    dur=ms=>{const h=ms/3.6e6;return h.toFixed(1)+" h"+(h>=24?`<small class="g">${(h/24).toFixed(1)} days</small>`:"")},
+    arr=t=>`${tFmt(t)}<small class="g">${t<=now?"arrived":"expected, in "+((t-now)/3.6e6).toFixed(1)+" h"}</small>`,
+    note=n=>n?`<small class="g" style="white-space:normal;max-width:34ch">${n}</small>`:"";
+  $("frT").innerHTML=`<thead><tr><th>Run ID</th><th>Changed at</th><th>Station</th><th>Old rate</th><th>New rate</th><th style="text-align:left">Section</th><th>Front reaches end</th><th>Time in section</th><th>Time since change</th></tr></thead><tbody>${fr.map(f=>f.legs.map((l,i)=>`<tr>${i?'<td></td><td></td><td></td><td></td><td></td>':`<td><b>${esc(rid(f.x.e))}</b></td><td>${tFmt(f.x.t)}</td><td>${f.st}</td><td>${dose(f.c0,f.q0)}</td><td>${dose(f.c1,f.x.q)}</td>`}<td style="text-align:left">${l[0]}${note(l[3])}</td><td><b>${arr(l[2])}</b></td><td>${dur(l[2]-l[1])}</td><td>${dur(l[2]-f.x.t)}</td></tr>`).join("")).join("")}</tbody>`;
+  $("frC").innerHTML=fr.map(f=>`<div class="card"><div class="t"><span>${esc(rid(f.x.e))} · ${f.st}</span><small>${tFmt(f.x.t)}</small></div><div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><span>Old rate</span><b>${dose(f.c0,f.q0)}</b></div><div><span>New rate</span><b>${dose(f.c1,f.x.q)}</b></div></div>${f.legs.map((l,i)=>`<div class="m" style="margin:10px 0 2px"><b>${l[0]}</b>${note(l[3])}</div><div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><span>Front reaches end</span><b>${arr(l[2])}</b></div><div><span>Time in section</span><b>${dur(l[2]-l[1])}</b></div>${i?`<div><span>Time since change</span><b>${dur(l[2]-f.x.t)}</b></div>`:""}</div>`).join("")}</div>`).join("");
 }
 function dnTip(km){if(!DNP)return"";let q=DNP[0];for(const r of DNP)if(Math.abs(r[0]-km)<Math.abs(q[0]-km))q=r;return`<div class="m" style="margin-top:3px">DRA now: ${q[1].toFixed(1)} ppm from AS${q[0]>=KM_DH?` + ${q[2].toFixed(1)} from DH`:""}</div>`}
 function dnLayer(W,H,X,T,B,R){
