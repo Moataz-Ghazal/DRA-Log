@@ -379,7 +379,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div id="tlOut" class="kv tlkv"></div>
   <div id="frW" style="display:none"><p class="ct" style="margin-top:14px">New dose front: arrival at the end of the section</p>
   <div class="scroll tbl"><table id="frT"></table></div><div class="cards" id="frC"></div>
-  <p class="note">One item for each change in injection rate that changes the ppm, latest first. The front moves with the logged flow, including later flow changes; expected arrivals hold the last logged flow. An Ain Sukhna dose is followed to Dahshour, and on to Sidi Kerir if Dahshour is not injecting when the front gets there.</p></div>
+  <p class="note">One item for each new dose, latest first. Changes in injection rate or ppm smaller than <span id="frP">10</span>% of the last dose are ignored (set the limit in Set-up); starting or stopping injection always counts. The front moves with the logged flow, including later flow changes; expected arrivals hold the last logged flow. An Ain Sukhna dose is followed to Dahshour, and on to Sidi Kerir if Dahshour is not injecting when the front gets there.</p></div>
   <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (DRA-3 unless changed); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
 </div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
@@ -453,7 +453,7 @@ const MODES=["Mode 1 – 2 fixed mains, Dahshour bypassed","Mode 2 – 2 fixed +
 const PUMPS={"Mode 1":{m:["Fixed 1","Fixed 2"],d:0},"Mode 2":{m:["Fixed 1","Fixed 2","Variable speed"],d:1},"Mode 3":{m:["Fixed 1","Fixed 2","Fixed 3","Variable speed"],d:2}};
 const isVS=n=>/variable/i.test(n);
 const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11]];
-const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["stockASg","DRA stock at Ain Sukhna at start (gal)","number"],["stockDHg","DRA stock at Dahshour at start (gal)","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
+const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["chg","Ignore injection changes smaller than (%, blank = 10)","number"],["stockASg","DRA stock at Ain Sukhna at start (gal)","number"],["stockDHg","DRA stock at Dahshour at start (gal)","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
 const $=id=>document.getElementById(id);
 let HOV={},DNP=null;
 const TAGS={1:["PT1/PT2","PT3","PT4","PT5/PT6","PT7/PT8","PT9/PT10","PT11/PT12","PT13","PT14","PT15","PT16","PT17/PT18"],2:["PT19/PT20","PT21","PT22","PT23/PT24","PT25/PT26","PT27/PT28","PT29/PT30","PT31","PT32","PT33","PT34","PT35/PT36"]};
@@ -734,20 +734,22 @@ function drawTL(){
 }
 // ---------- arrival of each new dose at the end of its section
 const timeAtVol=(ev,V)=>{const x=evVol(ev,V);return x&&x.q>0?x.t+(V-x.V)/x.q*3.6e6:null};
+const chgPct=()=>{const v=num(cfg.chg);return v==null||v<0?10:v};
 function doseFronts(ev){// one item per injection change; legs = [section, start, arrival, note]
-  const A=areaM2()*1000,V1=A*KM_DH,V2=A*(KM_END-KM_DH),out=[],ch=(c0,q0,c1,q1)=>Math.abs(c1-c0)>0.05&&Math.abs(c1*q1-c0*q0)/1000>0.05;
-  let p={q:0,ca:0,cd:0};
+  const A=areaM2()*1000,V1=A*KM_DH,V2=A*(KM_END-KM_DH),out=[],lim=Math.max(chgPct()/100,0.005),rel=(a,b)=>!(a>0)&&!(b>0)?0:!(a>0)||!(b>0)?9:Math.abs(b-a)/a;
+  // compared with the last dose that counted, so small steps add up; a change of rate only or ppm only just follows the flow
+  const A0={c:0,q:0},D0={c:0,q:0},ch=(o,c,q)=>{const r=rel(o.c*o.q,c*q)>=lim-1e-9,m=rel(o.c,c)>=lim-1e-9,old={...o};if(r||m){o.c=c;o.q=q}return r&&m?old:null};
   ev.forEach((x,i)=>{
     if(i+1<ev.length&&ev[i+1].t===x.t)return;// replaced by another entry at the same time
-    if(ch(p.ca,p.q,x.ca,x.q)){
+    const oa=ch(A0,x.ca,x.q),od=ch(D0,x.cd,x.q);
+    if(oa){
       const t1=timeAtVol(ev,x.V+V1),d=evAt(ev,t1),legs=[["Ain Sukhna → Dahshour",x.t,t1,""]];
       if(!(d.cd>0))legs.push(["Dahshour → Sidi Kerir",t1,timeAtVol(ev,x.V+V1+V2),d.gt?"Dahshour GT running: the Ain Sukhna DRA is sheared there, so this is the oil arriving, without active DRA":"Dahshour not injecting: the Ain Sukhna dose carries on"]);
-      out.push({x,st:"Ain Sukhna",c0:p.ca,q0:p.q,c1:x.ca,legs})}
-    if(ch(p.cd,p.q,x.cd,x.q))out.push({x,st:"Dahshour",c0:p.cd,q0:p.q,c1:x.cd,legs:[["Dahshour → Sidi Kerir",x.t,timeAtVol(ev,x.V+V2),""]]});
-    p=x});
+      out.push({x,st:"Ain Sukhna",c0:oa.c,q0:oa.q,c1:x.ca,legs})}
+    if(od)out.push({x,st:"Dahshour",c0:od.c,q0:od.q,c1:x.cd,legs:[["Dahshour → Sidi Kerir",x.t,timeAtVol(ev,x.V+V2),""]]})});
   return out.reverse()}
 function drawFronts(){
-  const ev=tlEvents(),fr=doseFronts(ev),now=Date.now();
+  const ev=tlEvents(),fr=doseFronts(ev),now=Date.now();$("frP").textContent=chgPct();
   $("frW").style.display=fr.length?"":"none";if(!fr.length){$("frT").innerHTML=$("frC").innerHTML="";return}
   const dose=(c,q)=>c>0?`${(c*q/1000).toFixed(1)} L/h<small class="g">${(c*q/1000/GAL).toFixed(1)} gal/h · ${c.toFixed(1)} ppm</small>`:"0",
     dur=ms=>{const h=ms/3.6e6;return h.toFixed(1)+" h"+(h>=24?`<small class="g">${(h/24).toFixed(1)} days</small>`:"")},
