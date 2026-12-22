@@ -1,22 +1,19 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DRA inventory planner</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
+// Planner tab of the DRA Trial Log: DRA stock, operating plan and expected shipments.
+// mountDraPlanner(element, host) draws it inside the element (own styles, shadow root) and returns a function that removes it.
+// host.use('db') and host.use('downloads') give it storage and file saving.
+window.mountDraPlanner=(el,host)=>{
+const root=el.shadowRoot||el.attachShadow({mode:'open'});
+root.innerHTML=`<style>
 /* Planner tab of the DRA Trial Log; colours follow the log */
-:root{color-scheme:light dark;--bg:light-dark(#eef1f2,#0f1618);--sf:light-dark(#fff,#182124);--sf2:light-dark(#f4f6f7,#202b2f);--sf3:light-dark(#e6eaeb,#2b383d);--bd:light-dark(#dde2e4,#2d3a3f);
+:host{--bg:light-dark(#eef1f2,#0f1618);--sf:light-dark(#fff,#182124);--sf2:light-dark(#f4f6f7,#202b2f);--sf3:light-dark(#e6eaeb,#2b383d);--bd:light-dark(#dde2e4,#2d3a3f);
 --ink:light-dark(#12171a,#e9eff1);--ink2:light-dark(#454e54,#b9c5ca);--mut:light-dark(#667076,#93a1a7);--acc:light-dark(#0d5a73,#5fb6d3);--accbg:light-dark(#0d5a73,#12627d);
 --l1:light-dark(#0d5a73,#5fb6d3);--l2:light-dark(#a8571c,#e0935a);--good:light-dark(#0a7d0a,#5cc46a);--warn:light-dark(#8f6200,#e5b045);--crit:light-dark(#c93434,#ff7f7a);--gb:light-dark(#e3f4e3,#183420);--wb:light-dark(#fdf1d6,#3a2e12);--cb:light-dark(#fbe4e4,#431f1f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 'Hanken Grotesk','Segoe UI',system-ui,sans-serif;overflow-x:clip}
+:host{display:block;color:var(--ink);font:14px/1.5 'Hanken Grotesk','Segoe UI',system-ui,sans-serif}
 main{max-width:1640px;margin:0 auto;padding:18px 24px 48px;display:grid;gap:16px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;min-height:36px;color:var(--ink2)}
+.btn{position:relative;display:inline-flex;align-items:center;cursor:pointer;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:7px 12px;min-height:36px;color:var(--ink2);overflow:hidden}.btn:hover{background:var(--sf2);color:var(--ink)}.btn:focus-within{outline:2px solid var(--acc);outline-offset:1px}.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:0}
 button:hover{background:var(--sf2);color:var(--ink)}button:disabled{opacity:.4;cursor:default}
 button.pri{background:var(--accbg);border-color:var(--accbg);color:#fff;font-weight:500}
 input,select{width:100%;background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:5px 7px;min-height:34px;font-variant-numeric:tabular-nums}
@@ -31,15 +28,13 @@ th,td{padding:7px 9px;border-bottom:1px solid var(--bd);text-align:right;white-s
 tbody tr:last-child td{border-bottom:0}th{background:var(--sf2);color:var(--ink2);font-weight:600}
 .l{text-align:left}.tot td{font-weight:600;background:var(--sf2)}.neg{color:var(--crit)}.wn{color:var(--warn)}.mut{color:var(--mut)}
 @media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}main{padding:14px 14px 40px}}
-@media(max-width:600px){input,select{font-size:16px}button{min-height:44px}}
+@media(max-width:600px){input,select{font-size:16px}button,.btn{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* inside the log */
-:root{--bg:light-dark(#fff,#121417);--sf:light-dark(#fff,#1b1e22);--sf2:light-dark(#f3f3f0,#24282d);--sf3:light-dark(#e6e6e2,#30353b);--bd:light-dark(#d8d8d4,#30353b);--ink:light-dark(#15181c,#eceef0);--mut:light-dark(#5d6670,#9aa3ad);--acc:light-dark(#0a7ea8,#41b6e6);--accbg:light-dark(#0f3d56,#14506f);--l1:light-dark(#0a6f95,#41b6e6);--l2:light-dark(#b8581a,#f3a35f)}
-h1{font-size:22px!important;font-weight:800!important}h2,.kpis b{font-weight:700!important}button{font-weight:600}button.pri{background:#ffd400;border-color:#ffd400;color:#15181c;font-weight:700}
-.logo{display:none}body{overflow-x:hidden}header{border:0!important;background:none!important}header>div{max-width:none!important;padding:0 0 4px!important}main{max-width:none;padding:12px 0 8px}
-</style>
-</head>
-<body>
+:host{--bg:light-dark(#fff,#121417);--sf:light-dark(#fff,#1b1e22);--sf2:light-dark(#f3f3f0,#24282d);--sf3:light-dark(#e6e6e2,#30353b);--bd:light-dark(#d8d8d4,#30353b);--ink:light-dark(#15181c,#eceef0);--mut:light-dark(#5d6670,#9aa3ad);--acc:light-dark(#0a7ea8,#41b6e6);--accbg:light-dark(#0f3d56,#14506f);--l1:light-dark(#0a6f95,#41b6e6);--l2:light-dark(#b8581a,#f3a35f)}
+h1{font-size:22px!important;font-weight:800!important}h2,.kpis b{font-weight:700!important}button,.btn{font-weight:600}button.pri{background:#ffd400;border-color:#ffd400;color:#15181c;font-weight:700}
+.logo{display:none}header{border:0!important;background:none!important}header>div{max-width:none!important;padding:0 0 4px!important}main{max-width:none;padding:12px 0 8px}
+</style><div id="pl">
 <style>
 header{background:var(--sf);border-bottom:1px solid var(--bd)}
 header>div{max-width:1640px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
@@ -61,8 +56,7 @@ header .btns{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:ce
   <span class="logo">SUMED</span>
   <div><h1>DRA inventory planner</h1><span class="note">LP100 stock against the operating plan and expected shipments</span></div>
   <div class="btns"><span class="note" id="stat" role="status">Loading saved plan…</span>
-    <button id="undo" disabled>Undo</button><button id="imp">Import Excel</button><button id="exp" class="pri">Export Excel</button>
-    <input type="file" id="file" accept=".xlsx,.xlsm" hidden aria-label="Excel workbook"></div>
+    <button id="undo" disabled>Undo</button><label class="btn">Import Excel<input type="file" id="file" accept=".xlsx,.xlsm" aria-label="Import Excel workbook"></label><button id="exp" class="pri">Export Excel</button></div>
 </div></header>
 <main id="main">
 <div id="ex" hidden><button id="exClear"></button><button id="exKeep"></button></div>
@@ -104,11 +98,11 @@ input.ov{border-color:var(--l2);background:var(--wb);font-weight:600}
 <section class="card"><div class="hd"><h2>Stock ledger</h2><span class="note">events in date order, suggested POs included</span></div><div class="scroll" style="max-height:420px"><table id="tLed"></table></div></section>
 <style>summary{cursor:pointer;font-size:15px;font-weight:600}details .scroll{margin-top:12px;max-height:460px}#tDay thead th{position:sticky;top:0}</style>
 <details class="card"><summary>Daily use, stock and cost</summary><div class="scroll"><table id="tDay"></table></div></details>
-<section class="card"><div class="hd" style="margin-bottom:6px"><h2>Save or load this plan</h2><button id="jOut" class="sp">Export JSON</button><button id="jIn">Import JSON</button><input type="file" id="jFile" accept=".json,application/json" hidden aria-label="Plan file (JSON)"></div>
+<section class="card"><div class="hd" style="margin-bottom:6px"><h2>Save or load this plan</h2><button id="jOut" class="sp">Export JSON</button><label class="btn">Import JSON<input type="file" id="jFile" accept=".json,application/json" aria-label="Import plan file (JSON)"></label></div>
   <p class="hint" style="margin:0">The file holds the operating plan, shipments and inventory settings. Importing one replaces the plan on screen; Undo brings the previous plan back.</p><p id="jMsg" role="status" style="margin:8px 0 0;font-weight:500"></p></section>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script>
+</div>`;
+const rootEl=root.getElementById('pl');
 /* ---------- Excel export / import (no external library: .xlsx written as a stored zip, read with DecompressionStream) ---------- */
 const XL = (() => {
   const CRCT = (() => {
@@ -361,12 +355,9 @@ const XL = (() => {
   }
   return { write, read, parseText };
 })();
-{
-// inside another page's tab, saving and downloads go through that page
-let host=window.claude,inTab=parent!==window;
-try{if(inTab){host=parent.draPlanHost||parent.claude||host;const rt=parent.document.documentElement,th=()=>{const t=rt.dataset.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};th();new MutationObserver(th).observe(rt,{attributes:true,attributeFilter:['data-theme']})}}catch(e){}
-if(inTab)document.documentElement.classList.add('tab');
-const $=i=>document.getElementById(i),GAL=3.785411784,DAY=864e5,MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
+
+let dead=false;const none=document.createElement('input'),$=i=>root.getElementById(i)||(dead?none:null),GAL=3.785411784,DAY=864e5,MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const f=(x,d=0)=>x==null||!isFinite(x)?'–':Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const num=v=>v===''||v==null||!isFinite(+v)?null:+v, pos=v=>Math.max(0,num(v)??0);
@@ -440,10 +431,10 @@ let base=null,seen=[],had=false;
 try{const v=JSON.parse(localStorage.getItem('dra-planner')||'null');had=!!v;S=clean(v||example());base=localStorage.getItem('dra-planner-base')}catch(e){S=example()}
 const setBase=o=>{base=key(o);seen=[base,...seen].slice(0,8);try{localStorage.setItem('dra-planner-base',base)}catch(e){}};
 const stat=t=>{$('stat').textContent=t};
-let ref=null,answered=false,dirty=had&&(base!=null?key(S)!==base:!S.example),saving=false,again=false,blocked=false,tm,other=null;
+let stop=null,ref=null,answered=false,dirty=had&&(base!=null?key(S)!==base:!S.example),saving=false,again=false,blocked=false,tm,other=null;
 const local=()=>{try{localStorage.setItem('dra-planner',JSON.stringify(S))}catch(e){}};
 async function push(){
-  if(!ref||!answered||blocked||other)return;if(saving){again=true;return}
+  if(dead||!ref||!answered||blocked||other)return;if(saving){again=true;return}
   saving=true;stat('Saving…');const body=JSON.stringify(S);seen=[key(S),...seen].slice(0,8);
   try{await ref.set(JSON.parse(body));setBase(JSON.parse(body));if(JSON.stringify(S)===body)dirty=false;stat('Saved')}
   catch(e){if(e&&e.code==='invalid_argument'){blocked=true;stat('View only: your changes stay on this device')}else{stat('Not saved, retrying…');clearTimeout(tm);tm=setTimeout(push,4000)}}
@@ -461,14 +452,15 @@ async function connect(){
   let db=null;try{db=host&&host.use?await host.use('db'):null}catch(e){}
   if(!db){clearTimeout(t);$('main').inert=false;stat('Saved on this device only');return}
   ref=db.doc('planner/main');
-  ref.onSnapshot(s=>{
+  if(dead)return;stop=ref.onSnapshot(s=>{
+    if(dead)return;
     if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;
     const first=!answered;answered=true;clearTimeout(t);$('main').inert=false;
     if(!s.exists){if(first)dirty?push():stat('Changes save automatically');return}
     const d=clean(s.data()),k=key(d);if(k===key(S)){setBase(d);dirty=false;if(!saving)stat('Saved');return}
     if(saving)return;
     if(k===base||seen.includes(k)){if(dirty)push();return}
-    if(dirty||(!first&&document.activeElement&&document.activeElement.matches('main input,main select'))){other=d;$('conf').hidden=false;stat('Not saved yet');return}
+    if(dirty||(!first&&root.activeElement&&root.activeElement.matches('input,select'))){other=d;$('conf').hidden=false;stat('Not saved yet');return}
     adopt(d);stat('Saved');
   },()=>{clearTimeout(t);$('main').inert=false;ref=null;stat('Saved on this device only')});
 }
@@ -491,7 +483,7 @@ function renderShips(){
 }
 const FORM=[['date','Stock count date','date'],['stock','Stock on that date, US gal'],['cap','Storage capacity, US gal'],['safety','Safety stock, days of use'],['lead1','First PO lead time, days'],['lead','Later POs lead time, days'],['lot','Fixed PO quantity, US gal','number','fills storage'],['horizon','Projection length, days','number','to end of plan'],['after','Use after the plan ends','sel',[['zero','None'],['avg','Plan average'],['rate','Fixed rate']]],['rate','Fixed rate, US gal/day'],['usd','LP100 price, USD per US gal'],['cust','Customs, %']];
 function renderForm(){$('form').innerHTML=FORM.map(([k,l,t,o])=>`<label for="f-x-${k}">${l}</label>`+(t==='sel'?`<select id="f-x-${k}" data-t="f" data-r="x" data-k="${k}">${o.map(([v,n])=>`<option value="${v}" ${S.set[k]===v?'selected':''}>${n}</option>`).join('')}</select>`:inp('f','x',k,S.set[k],t||'number',o?`placeholder="${o}"`:''))).join('')}
-function render(){const a=document.activeElement&&document.activeElement.id;renderPlan();renderShips();renderForm();recalc();if(a&&$(a)&&document.activeElement!==$(a))$(a).focus()}
+function render(){const a=root.activeElement&&root.activeElement.id;renderPlan();renderShips();renderForm();recalc();if(a&&$(a)&&root.activeElement!==$(a))$(a).focus()}
 
 /* ---------- results ---------- */
 function recalc(){
@@ -554,8 +546,8 @@ function recalc(){
 
 /* ---------- charts ---------- */
 function draw(){
-  if(!window.Chart)return;
-  const tok=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+  if(dead||!window.Chart)return;
+  const tok=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;rootEl.append(e);const c=getComputedStyle(e).color;e.remove();return c};
   const ink=tok('--ink'),mut=tok('--mut'),bd=tok('--bd'),l1=tok('--l1'),l2=tok('--l2'),gd=tok('--good'),cr=tok('--crit'),sf=tok('--sf'),lb=R.days.slice(0,R.N).map(d=>lab(d.t));
   const pt=(m,key)=>{const a=lb.map(()=>null);m.forEach(([t,b])=>{if(t-R.D0<R.N)a[t-R.D0]=b});return a};
   const mk=(id,type,ds,stacked)=>{const o={animation:false,responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:sf,titleColor:ink,bodyColor:ink,borderColor:bd,borderWidth:1,filter:i=>i.raw!=null,callbacks:{label:c=>` ${c.dataset.label}: ${f(c.parsed.y)} gal`,footer:c=>{const p=c[0]&&R.days[c[0].dataIndex].p;return p?p.name:''}},footerColor:mut}},
@@ -574,12 +566,12 @@ new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:tr
 /* ---------- events ---------- */
 const obj=(t,r)=>t==='f'?S.set:(t==='p'?S.periods:S.ships).find(x=>x.id===r);
 const val=e=>e.type==='number'?(e.value===''?'':Math.max(0,+e.value)):e.value;
-document.addEventListener('input',e=>{const d=e.target.dataset;if(!d||!d.t)return;const o=obj(d.t,d.r);if(!o)return;change(e.target.id,()=>{o[d.k]=val(e.target)})});
-document.addEventListener('change',e=>{const id=e.target.dataset.case;if(id==null||e.target.value==='-1'){if(id!=null)recalc();return}const p=S.periods.find(x=>x.id===id),[,a,b]=CASES[+e.target.value];change('',()=>Object.assign(p,{q1:a,a1:dose(a),d1:dose(a),u1:'',q2:b,a2:dose(b),d2:dose(b),u2:''}),true)});
+root.addEventListener('input',e=>{const d=e.target.dataset;if(!d||!d.t)return;const o=obj(d.t,d.r);if(!o)return;change(e.target.id,()=>{o[d.k]=val(e.target)})});
+root.addEventListener('change',e=>{const id=e.target.dataset.case;if(id==null||e.target.value==='-1'){if(id!=null)recalc();return}const p=S.periods.find(x=>x.id===id),[,a,b]=CASES[+e.target.value];change('',()=>Object.assign(p,{q1:a,a1:dose(a),d1:dose(a),u1:'',q2:b,a2:dose(b),d2:dose(b),u2:''}),true)});
 const nextP=()=>{const e=Math.max(...S.periods.map(p=>dn(p.to)).filter(isFinite),-Infinity),a=isFinite(e)?e+1:isFinite(dn(S.set.date))?dn(S.set.date):today(),d=new Date(a*DAY);return[iso(a),iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)/DAY),MON[d.getUTCMonth()]+' '+d.getUTCFullYear()]};
 $('addP').onclick=()=>{const [a,b,n]=nextP(),p=period(n,a,b,3);change('',()=>S.periods.push(p),true);$(`p-${p.id}-name`).focus()};
 $('addS').onclick=()=>{const x={id:uid(),po:'',eta:'',qty:'',status:'Expected',ref:''};change('',()=>S.ships.push(x),true);$(`s-${x.id}-ref`).focus()};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.delp)change('',()=>{S.periods=S.periods.filter(x=>x.id!==d.delp)},true);
   if(d.dels)change('',()=>{S.ships=S.ships.filter(x=>x.id!==d.dels)},true);
   if(d.copy){const p=S.periods.find(x=>x.id===d.copy),sp=span(p),[a]=nextP();change('',()=>S.periods.push({...p,id:uid(),name:(p.name||'Period')+' copy',from:a,to:iso(dn(a)+(sp?sp[2]:30)-1)}),true)}
@@ -597,7 +589,7 @@ const toNum=v=>{if(typeof v==='number')return Math.max(0,v);const s=String(v??''
 const COL={p:['name','from','to','hrs','q1','a1','d1','u1','q2','a2','d2','u2'],s:['ref','po','eta','qty','status']},DATES=['from','to','po','eta','date'],TEXT=['name','ref'];
 const conv=(k,v)=>DATES.includes(k)?toDate(v):TEXT.includes(k)?String(v??'').trim():k==='status'?(/deliv/i.test(v)?'Delivered':'Expected'):toNum(v);
 const blank=t=>t==='p'?clean({periods:[{id:uid()}]}).periods[0]:clean({ships:[{id:uid()}]}).ships[0];
-document.addEventListener('paste',e=>{const d=e.target.dataset;if(!d||!COL[d.t])return;const txt=e.clipboardData.getData('text');if(!/[\t\n]/.test(txt.replace(/\s+$/,'')))return;e.preventDefault();
+root.addEventListener('paste',e=>{const d=e.target.dataset;if(!d||!COL[d.t])return;const txt=e.clipboardData.getData('text');if(!/[\t\n]/.test(txt.replace(/\s+$/,'')))return;e.preventDefault();
   const rows=txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').map(r=>r.split('\t')),list=d.t==='p'?S.periods:S.ships,c0=COL[d.t].indexOf(d.k),r0=list.findIndex(x=>x.id===d.r);
   change('',()=>rows.forEach((r,i)=>{let o=list[r0+i];if(!o)list.push(o=blank(d.t));r.forEach((v,j)=>{const k=COL[d.t][c0+j];if(k)o[k]=conv(k,v)})}),true)});
 const H={p:['Period','From','To','Hours_per_day','Line1_flow_m3h','Line1_Sukhna_ppm','Line1_Dahshour_ppm','Line1_use_override_gal_day','Line2_flow_m3h','Line2_Sukhna_ppm','Line2_Dahshour_ppm','Line2_use_override_gal_day'],s:['PO','PO_date','Arrival','Qty_USgal','Status']};
@@ -610,8 +602,7 @@ $('exp').onclick=async()=>{const usd=pos(S.set.usd)*(1+pos(S.set.cust)/100),cell
     {name:'Monthly balance',head:['Month','Line1_m3','Line2_m3','Opening_gal','Line1_use_gal','Line2_use_gal','After_plan_use_gal','Received_gal','Closing_gal','Shortage_gal','Use_cost_USD'],rows:R.M.map(m=>[m.key,...[m.v[0],m.v[1],m.open,...m.u,m.rec,m.close,m.miss,(m.u[0]+m.u[1]+m.u[2])*usd].map(r1)])},
     {name:'Daily',head:['Date','Period','Line1_gal','Line2_gal','Total_gal','Received_gal','Closing_listed_gal','Closing_with_POs_gal'],rows:R.A.out.map((o,k)=>{const d=R.days[k];return[xt(d.t),d.p?d.p.name:'',r1(d.u[0]),r1(d.u[1]),r1(d.use),r1(o.rec),r1(o.b),r1(R.B.out[k].b)]})}]);
   const name=`DRA inventory plan ${iso(today())}.xlsx`;
-  try{const dl=host&&host.use?await host.use('downloads'):null;if(!dl){stat('Export is not available in this view');return}await dl.save({filename:name,data:blob})}catch(e){stat('Export was not saved')}};
-$('imp').onclick=()=>$('file').click();
+  try{const dl=host&&host.use?await host.use('downloads'):null;if(!dl){stat('Export is not available in this view');return}await dl.save({filename:name,data:await blob.arrayBuffer()})}catch(e){stat('Export was not saved')}};
 $('file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
   try{const W=await XL.read(await file.arrayBuffer()),get=n=>W.find(s=>s.name.toLowerCase()===n),N=clean(S);let got=0;
     for(const [t,n,key]of[['p','operating plan','periods'],['s','shipments','ships']]){const s=get(n);if(!s||!s.rows.length)continue;const hd=s.rows[0].map(String),ix=H[t].map(h=>hd.indexOf(h));if(ix.every(i=>i<0))continue;
@@ -627,8 +618,7 @@ $('jOut').onclick=async()=>{
   const d=new Date(),p2=n=>String(n).padStart(2,'0'),name=`DRA inventory plan ${iso(today())} ${p2(d.getHours())}${p2(d.getMinutes())}.json`;
   const data=JSON.stringify({app:'dra-inventory-planner',version:1,saved:d.toISOString(),plan:S},null,2);
   try{const dl=host&&host.use?await host.use('downloads'):null;if(!dl){jmsg('Export is not available in this view.',true);return}
-    await dl.save({filename:name,data:new Blob([data],{type:'application/json'})});jmsg('Exported '+name)}catch(e){jmsg('The file was not saved.',true)}};
-$('jIn').onclick=()=>$('jFile').click();
+    await dl.save({filename:name,data});jmsg('Exported '+name)}catch(e){jmsg(e&&e.code==='declined'?'Export cancelled.':'The file was not saved'+(e&&e.code?' ('+e.code+')':'')+'. Try again.',true)}};
 $('jFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
   try{let o;try{o=JSON.parse((await file.text()).replace(/^\uFEFF/,''))}catch(x){throw new Error('it is not a valid JSON file')}
     const q=o&&o.app==='dra-inventory-planner'?o.plan:null;if(!q||!Array.isArray(q.periods)||!Array.isArray(q.ships)||!q.set||typeof q.set!=='object')throw new Error('it is not a plan exported from this page');
@@ -639,7 +629,7 @@ $('jFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(
   catch(x){jmsg(`Could not load ${file.name}: ${x.message}. Your plan is unchanged.`,true)}};
 
 render();connect();
-}
-</script>
-</body>
-</html>
+
+if(!window.Chart){const c=document.createElement('script');c.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';c.onload=()=>draw();document.head.append(c)}
+return()=>{dead=true;clearTimeout(tm);if(typeof stop==='function')stop();Object.values(charts).forEach(c=>c.destroy());root.replaceChildren()};
+};

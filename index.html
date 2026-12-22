@@ -119,7 +119,7 @@ header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);c
 body.viewer .vo,body.entry .vo{display:inline-flex;align-items:center}
 body:not(.owner) #memSec{display:none}
 body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.planacc) #tabs button[data-t=planner],body:not(.planacc) .pane[data-tab=planner]{display:none!important}
-.pane[data-tab=planner]{padding-top:18px}.pane[data-tab=planner] .wrap{max-width:1560px}#planFrame{display:block;width:100%;height:1200px;border:0}
+.pane[data-tab=planner]{padding-top:18px}.pane[data-tab=planner] .wrap{max-width:1560px}#planBox{min-height:60vh}
 #noacc{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
 #noacc .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
 body.noaccess #noacc{display:block}
@@ -406,7 +406,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <style>
 #setSec{background:var(--plane);border-top:1px solid var(--line)}
 </style>
-<section class="pane" data-tab="planner"><div class="wrap"><iframe id="planFrame" title="DRA inventory planner"></iframe></div></section>
+<section class="pane" data-tab="planner"><div class="wrap"><div id="planBox"></div></div></section>
 
 <section id="setSec" class="pane" data-tab="setup"><div class="wrap">
   <h2>Trial set-up</h2>
@@ -924,11 +924,15 @@ $("xBtn").onclick=()=>closeForm();
 $("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm()});
 addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("formSec").style.display==="block")closeForm()});
 $("fab").onclick=()=>$("newBtn").onclick();
-// ---------- DRA planner tab (owner only): dra-planner.html in a frame, loaded on first use
-const plan=$("planFrame");
-function loadPlan(){if(!canPlan()||plan.getAttribute("src"))return;plan.src="dra-planner.html"}
-function dropPlan(forget){if(plan.getAttribute("src"))plan.removeAttribute("src");if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
-setInterval(()=>{if(!plan.getAttribute("src")||!plan.offsetParent)return;try{const b=plan.contentDocument.body,h=b?b.offsetHeight:0;if(h>100)plan.style.height=h+4+"px"}catch(e){}},400);
+// ---------- DRA planner tab (owner only): dra-planner.js, loaded and drawn on first use
+let planOff=null,planBusy=false;
+async function loadPlan(){
+  if(!canPlan()||planOff||planBusy)return;planBusy=true;
+  try{if(!window.mountDraPlanner)await new Promise((ok,no)=>{const c=document.createElement("script");c.src="dra-planner.js";c.onload=ok;c.onerror=no;document.head.append(c)});
+    if(canPlan())planOff=mountDraPlanner($("planBox"),window.draPlanHost||window.claude)}
+  catch(e){flash("The planner could not load. Check the connection and open the tab again.")}finally{planBusy=false}
+}
+function dropPlan(forget){if(planOff){planOff();planOff=null}if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
 // tabs
 function showTab(t){if((!canEdit()&&(t==="results"||t==="setup"))||(!canPlan()&&t==="planner"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw);if(t==="planner")loadPlan()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
@@ -1064,7 +1068,7 @@ function makeClient(){
 let rt=null;
 // planner data: one row in dra_plan, readable and writable only by the owner (supabase-planner.sql)
 let planPull=null;
-window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveFile(o.filename,o.data))throw{code:"declined"}}}:n==="db"&&sb&&user&&canPlan()?{doc:()=>({
+window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveFile(o.filename,new Blob([o.data],{type:/json$/.test(o.filename)?"application/json":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})))throw{code:"declined"}}}:n==="db"&&sb&&user&&canPlan()?{doc:()=>({
   onSnapshot(next,err){const go=async()=>{if(!sb||!user||!canPlan()||!navigator.onLine)return;let r;try{r=await sb.from("dra_plan").select("data").eq("id","main").maybeSingle()}catch(e){return}
       if(r.error){if(/42P01|PGRST205|42501/.test(r.error.code||"")){planPull=null;err({code:"unavailable"})}return}
       next({exists:!!r.data,data:()=>r.data.data,metadata:{fromCache:false,hasPendingWrites:false}})};planPull=go;go();return()=>{planPull=null}},
