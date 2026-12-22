@@ -401,7 +401,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <h2 style="margin-top:30px">Actual use against planned</h2>
   <p class="note" id="actE">Load the dosing skid readings to compare the real DRA use with the planned run above.</p>
   <div id="actBody" style="display:none">
-  <div class="kpis" id="actK"></div>
+  <div class="kpis" id="actK" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"></div>
   <p class="ct" style="margin-top:14px">DRA used since the first skid reading (litres left, gallons right)</p>
   <svg id="actS" class="chart" style="height:240px" role="img" aria-label="Actual and planned DRA use over time"></svg>
   <div class="leg"><span><i style="background:var(--dra)"></i>Ain Sukhna, actual</span><span><i class="d" style="border-color:var(--dra)"></i>Ain Sukhna, planned</span><span><i style="background:var(--dra2)"></i>Dahshour, actual</span><span><i class="d" style="border-color:var(--dra2)"></i>Dahshour, planned</span></div>
@@ -840,7 +840,7 @@ const SKST=[["AS","Ain Sukhna","var(--dra)","0","A"],["DH","Dahshour","var(--dra
 function skidClean(o){
   if(!o||o.app!=="dra-skid-readings"||!Array.isArray(o.AS)||!Array.isArray(o.DH))throw new Error("it is not a skid readings file");
   const T=/^\d{4}-\d\d-\d\dT\d\d:\d\d$/,rd=a=>a.filter(r=>r&&T.test(r.t)&&num(r.tank)!=null).map(r=>({t:r.t,set:num(r.set),tot:num(r.tot),tank:num(r.tank)})).sort((a,b)=>a.t<b.t?-1:1);
-  const s={app:o.app,version:1,saved:String(o.saved||""),AS:rd(o.AS),DH:rd(o.DH),
+  const s={app:o.app,version:1,saved:String(o.saved||""),allowGal:num(o.allowGal),AS:rd(o.AS),DH:rd(o.DH),
     refills:(o.refills||[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&T.test(r.from)&&T.test(r.to)&&num(r.L)>0).map(r=>({st:r.st,from:r.from,to:r.to,L:num(r.L)})),
     outcomes:(o.outcomes||[]).map(r=>({name:String(r.name||""),from:String(r.from||""),to:String(r.to||""),q:num(r.q),gain:num(r.gain),dr1:num(r.dr1),dr2:num(r.dr2),dr:num(r.dr),note:String(r.note||"")}))};
   if(s.AS.length<2||s.DH.length<2)throw new Error("each station needs at least two readings");
@@ -858,15 +858,17 @@ function drawAct(){
   const L=v=>v==null||!isFinite(v)?"–":`${Math.round(v).toLocaleString("en-US")} L<small class="g">${Math.round(v/GAL).toLocaleString("en-US")} gal</small>`,rt=v=>v==null||!isFinite(v)?"–":`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`,pp=v=>v==null||!isFinite(v)?"–":v.toFixed(2),pc=v=>v==null||!isFinite(v)?"–":(v>=0?"+":"−")+Math.abs(v*100).toFixed(1)+"%";
   const df=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`},sum=[],rows=[],ser=[];
   const gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),stock={AS:gS(cfg.stockASg,cfg.stockAS),DH:gS(cfg.stockDHg,cfg.stockDH)};
-  let kp="";const tile=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b><span>${s}</span></div>`;
+  let kp="",used=0;const tile=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b><span>${s}</span></div>`;
   for(const [st,nm,col,,k] of SKST){
     const S=skidSeries(st),a=S[0],b=S[S.length-1],mk=(x,y,lab,cls)=>{const p0=planAt(k,x.t),p1=planAt(k,y.t),h=(y.t-x.t)/3.6e6,V=p1.V-p0.V,pl=p1.L-p0.L,ac=y.used-x.used,to=y.tot!=null&&x.tot!=null?y.tot-x.tot:null;return{st:nm,lab,cls,f:x.t,t:y.t,h,pl,ac,to,pr:pl/h,ar:h<1?null:ac/h,pc:V>0?pl/V*1000:null,acc:V>0&&h>=1?ac/V*1000:null,d:pl>0&&h>=1?ac/pl-1:null}};// under an hour the tank step is too coarse for a rate
     for(const s of skidSteps(S))rows.push(mk(s.a,s.b,s.chg?"Changeover":`Setpoint ${s.set} L/h`,""));
     const T=mk(a,b,"Whole period","tot");rows.push(T);sum.push(T);
     const now=Date.now(),pre=planAt(k,a.t).L,post=Math.max(0,planAt(k,Math.max(now,b.t)).L-planAt(k,b.t).L);
+    used+=pre+T.ac+post;
     kp+=tile(`Actual use, ${nm}`,L(T.ac),`planned ${Math.round(T.pl).toLocaleString("en-US")} L, ${pc(T.d)}`)+tile(`Remaining by actual use, ${nm}`,stock[st]==null?"Set stock":L(stock[st]-pre-T.ac-post),`skid tank ${Math.round(b.tank).toLocaleString("en-US")} L at ${df(b.t)}`);
     const p0=planAt(k,a.t).L,pt=[a.t,...INVR.map(r=>r.x.t).filter(t=>t>a.t&&t<b.t),b.t].map(t=>[t,planAt(k,t).L-p0]);
     ser.push({nm,col,pl:pt,ac:S.map(r=>[r.t,r.used]),S,k,p0})}
+  if(SKID.allowGal>0){const al=SKID.allowGal*GAL;kp+=tile("Trial allowance used, both stations",L(used),`${(used/al*100).toFixed(0)}% of ${SKID.allowGal.toLocaleString("en-US")} gal, since injection started`)+tile(al>=used?"Trial allowance left":"Over the trial allowance",L(Math.abs(al-used)),"both stations")}
   $("actK").innerHTML=kp;
   const c=["Station","Step","From","To","Hours","Planned rate","Actual rate","Planned use","Actual use","Actual vs planned","By totalizer","Planned ppm","Actual ppm"];
   $("actT").innerHTML=`<thead><tr>${c.map((h,i)=>`<th${i===1?' style="text-align:left"':""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr${r.cls?' style="background:var(--plane);font-weight:700"':""}><td>${r.st}</td><td style="text-align:left">${r.lab}</td><td>${df(r.f)}</td><td>${df(r.t)}</td><td>${r.h.toFixed(1)}</td><td>${rt(r.pr)}</td><td>${rt(r.ar)}</td><td>${L(r.pl)}</td><td>${L(r.ac)}</td><td>${pc(r.d)}</td><td>${L(r.to)}</td><td>${pp(r.pc)}</td><td>${pp(r.acc)}</td></tr>`).join("")}</tbody>`;
@@ -876,7 +878,7 @@ function drawAct(){
   const oh=["Dose","Readings used","Flow m³/h","Flow vs baseline","DR AS→DH","DR DH→SK","DR whole line"],wn=r=>r.from&&r.to?df(skT(r.from))+" – "+df(skT(r.to)):"–",gn=r=>r.gain==null?"–":(r.gain>=0?"+":"−")+pq(Math.abs(r.gain));
   $("actO").innerHTML=`<thead><tr>${oh.map(h=>`<th>${h}</th>`).join("")}<th style="text-align:left">Note</th></tr></thead><tbody>${O.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${wn(r)}</td><td>${r.q==null?"–":Math.round(r.q).toLocaleString("en-US")}</td><td>${gn(r)}</td><td>${pq(r.dr1)}</td><td>${pq(r.dr2)}</td><td><b>${pq(r.dr)}</b></td><td class="w">${esc(r.note)}</td></tr>`).join("")}</tbody>`;
   $("actOC").innerHTML=O.map(r=>`<div class="card"><div class="t"><span>${esc(r.name)}</span><small>${wn(r)}</small></div><div class="kv">${kv("Flow m³/h",r.q==null?"–":Math.round(r.q).toLocaleString("en-US"))}${kv("Flow vs baseline",gn(r))}${kv("DR whole line",pq(r.dr))}${kv("DR AS→DH",pq(r.dr1))}${kv("DR DH→SK",pq(r.dr2))}</div>${r.note?`<div class="m" style="margin:8px 0 0">${esc(r.note)}</div>`:""}</div>`).join("");
-  $("actN").textContent="Actual use is the fall in the skid tank level with refills added back"+(SKID.refills.length?` (${SKID.refills.map(r=>`${r.st==="AS"?"Ain Sukhna":"Dahshour"} ${Math.round(r.L).toLocaleString("en-US")} L on ${df(skT(r.to))}`).join("; ")})`:"")+". Planned use is the logged injection rate over the same hours, as in the table above. Both ppm figures use the logged line flow. Remaining by actual use takes the planned rate for the hours before the first and after the last skid reading.";
+  $("actN").textContent="Actual use is the fall in the skid tank level with refills added back"+(SKID.refills.length?` (${SKID.refills.map(r=>`${r.st==="AS"?"Ain Sukhna":"Dahshour"} ${Math.round(r.L).toLocaleString("en-US")} L on ${df(skT(r.to))}`).join("; ")})`:"")+". Planned use is the logged injection rate over the same hours, as in the table above. Both ppm figures use the logged line flow. Remaining by actual use and the trial allowance take the planned rate for the hours before the first and after the last skid reading.";
   // cumulative use, planned (dashed) and actual (solid)
   const svg=$("actS"),W=svg.clientWidth||800,H=240,l=64,Rm=64,T=12,B=28,t0=Math.min(...ser.map(s=>s.pl[0][0])),t1=Math.max(...ser.map(s=>s.pl[s.pl.length-1][0])),mx=Math.max(1,...ser.flatMap(s=>[...s.pl,...s.ac].map(p=>p[1]))),m=Math.pow(10,Math.floor(Math.log10(mx))),sp=mx/m>5?2*m:mx/m>2?m:m/2,ym=Math.ceil(mx/sp)*sp,X=t=>l+(W-l-Rm)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-v/ym);
   let g="";for(let v=0;v<=ym+1e-9;v+=sp)g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v).toLocaleString("en-US")}</text><text x="${W-Rm+6}" y="${Y(v)+4}">${Math.round(v/GAL).toLocaleString("en-US")}</text>`;
