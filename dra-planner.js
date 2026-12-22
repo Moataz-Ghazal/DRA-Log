@@ -66,7 +66,7 @@ header .btns{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:ce
 
 <style>
 #tPlan th,#tPlan td{padding:5px 3px}#tPlan td:first-child,#tPlan th:first-child{padding-left:8px}#tPlan input,#tPlan select{padding-inline:5px}#tPlan .grp{text-align:center;border-left:1px solid var(--bd)}#tPlan .b{border-left:1px solid var(--bd)}
-#tPlan input,#tPlan select{min-width:52px}#tPlan .b input{min-width:66px}#tPlan .d input{min-width:118px}#tPlan .n input{min-width:92px}#tPlan .c select{min-width:118px}#tPlan .u input{min-width:62px}#tPlan .x{padding:2px 7px}
+#tPlan input,#tPlan select{min-width:52px}#tPlan .b input{min-width:66px}#tPlan .d input{min-width:118px}#tPlan .n input{min-width:92px}#tPlan .c{padding-right:9px;font-weight:600}#tPlan .c small{display:block;font-size:11px;font-weight:400;line-height:1.2;color:var(--mut)}#tPlan .u input{min-width:62px}#tPlan .x{padding:2px 7px}
 .mv{display:flex;gap:4px;align-items:center}.mv span{display:grid;flex:none}.mv button{padding:0;width:24px;min-height:17px;height:17px;font-size:9px;line-height:1;border-radius:5px 5px 0 0}.mv button+button{border-radius:0 0 5px 5px;border-top:0}@media(pointer:coarse){.mv span{display:flex;gap:4px}.mv button,.mv button+button{width:38px;height:40px;font-size:13px;border-radius:6px;border:1px solid var(--bd)}}
 input.ov{border-color:var(--l2);background:var(--wb);font-weight:600}
 .x{padding:2px 9px;min-height:34px}.hint{margin:10px 0 0;color:var(--mut);font-size:13px;max-width:115ch}
@@ -74,7 +74,7 @@ input.ov{border-color:var(--l2);background:var(--wb);font-weight:600}
 <section class="card">
   <div class="hd"><h2>Operating plan and DRA consumption</h2><span class="note">flow in m³/h, dose in ppm by volume, use in US gal/day</span><button id="addP" class="sp">+ Add period</button></div>
   <div class="scroll"><table id="tPlan"></table></div>
-  <p class="hint">DRA use = flow × (Ain Sukhna ppm + Dahshour ppm) × running hours; AS is Ain Sukhna, DH is Dahshour. Type in a “Use” cell to enter the consumption yourself; it turns amber and replaces the calculated figure. Clear it to go back. A running case fills both lines with its flows and the doses the simulator selects for Arabian Light. The ▲ ▼ buttons change the order of the rows; each row keeps its own dates. You can paste rows from Excel into any cell.</p>
+  <p class="hint">DRA use = flow × (Ain Sukhna ppm + Dahshour ppm) × running hours; AS is Ain Sukhna, DH is Dahshour. Type in a “Use” cell to enter the consumption yourself; it turns amber and replaces the calculated figure. Clear it to go back. The running case is the Line 1 and Line 2 flows added together, with the same rate in thousand barrels per day (KBBLD) under it. A new period starts with the flows and doses of the last one. The ▲ ▼ buttons change the order of the rows; each row keeps its own dates. You can paste rows from Excel into any cell.</p>
 </section>
 
 <section class="g2">
@@ -368,14 +368,15 @@ const lab=n=>{const d=new Date(n*DAY);return String(d.getUTCDate()).padStart(2,'
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY)};
 const uid=()=>Math.random().toString(36).slice(2,9);
 
-// running cases and the LP100 dose the simulator (STPS) picks for each line flow, Arabian Light: 5,000 and 7,500 m³/h need none, 9,000 takes 5 + 5 ppm
-const CASES=[['Shutdown',0,0],['10,000',5000,5000],['12,500',5000,7500],['15,000',7500,7500],['16,500 (DRA)',7500,9000],['18,000 (DRA)',9000,9000]];
-const dose=q=>q===9000?5:0;
-const period=(name,from,to,c)=>{const [,a,b]=CASES[c];return{id:uid(),name,from,to,hrs:24,q1:a,a1:dose(a),d1:dose(a),u1:'',q2:b,a2:dose(b),d2:dose(b),u2:''}};
+// the running case is the two line flows added together; KBBLD = thousand barrels per day at that flow
+const caseOf=p=>num(p.q1)==null&&num(p.q2)==null?null:pos(p.q1)+pos(p.q2),KBD=24/158.987294928;
+const caseHtml=q=>q==null?'–':`${q?f(q):'Shutdown'}<small>${f(q*KBD)} KBBLD</small>`;
+// a new period starts with the flows and doses of the one before it
+const period=(name,from,to,c)=>({hrs:24,q1:'',a1:'',d1:'',q2:'',a2:'',d2:'',...(c?Object.fromEntries(['hrs','q1','a1','d1','q2','a2','d2'].map(k=>[k,c[k]])):{}),u1:'',u2:'',id:uid(),name,from,to});
 const SET={date:'',stock:'',cap:'',safety:10,lead1:'',lead:'',lot:'',horizon:'',after:'zero',rate:'',usd:'',cust:''};
 const example=()=>clean({example:true,set:{date:iso(today())}});
 const clean=o=>{const s=o&&typeof o==='object'?o:{};return{v:1,example:!!s.example,set:{...SET,...(s.set||{})},
-  periods:(Array.isArray(s.periods)?s.periods:[]).map(p=>({...period('','','',0),q1:'',q2:'',a1:'',d1:'',a2:'',d2:'',...p})),
+  periods:(Array.isArray(s.periods)?s.periods:[]).map(p=>({...period('','',''),...p})),
   ships:(Array.isArray(s.ships)?s.ships:[]).map(x=>({id:uid(),po:'',eta:'',qty:'',status:'Expected',ref:'',...x}))}};
 
 /* ---------- calculation ---------- */
@@ -469,11 +470,10 @@ $('cfLoad').onclick=()=>{adopt(other);stat('Saved')};$('cfMine').onclick=()=>{ot
 
 /* ---------- editable tables ---------- */
 const inp=(id,r,k,v,type,o='')=>`<input id="${id}-${esc(r)}-${k}" data-t="${id}" data-r="${esc(r)}" data-k="${k}" type="${type}" ${type==='number'?'min="0" step="any" inputmode="decimal"':''} value="${esc(v)}" ${o}>`;
-const caseOf=p=>{const i=CASES.findIndex(c=>c[1]===num(p.q1)&&c[2]===num(p.q2));return i};
 function renderPlan(){
-  $('tPlan').innerHTML=`<thead><tr><th class="l" rowspan="2">Period</th><th class="l" rowspan="2">From</th><th class="l" rowspan="2">To</th><th rowspan="2">Days</th><th class="l" rowspan="2">Running case</th><th rowspan="2">Hours<br>per day</th><th class="grp" colspan="4" style="color:var(--l1)">Line 1</th><th class="grp" colspan="4" style="color:var(--l2)">Line 2</th><th class="b" rowspan="2">Total use<br>gal/day</th><th rowspan="2">Period use<br>US gal</th><th rowspan="2"></th></tr><tr>${'<th class="b">Flow</th><th>AS<br>ppm</th><th>DH<br>ppm</th><th>Use<br>gal/day</th>'.repeat(2)}</tr></thead><tbody>`+
+  $('tPlan').innerHTML=`<thead><tr><th class="l" rowspan="2">Period</th><th class="l" rowspan="2">From</th><th class="l" rowspan="2">To</th><th rowspan="2">Days</th><th rowspan="2">Running case<br>m³/h</th><th rowspan="2">Hours<br>per day</th><th class="grp" colspan="4" style="color:var(--l1)">Line 1</th><th class="grp" colspan="4" style="color:var(--l2)">Line 2</th><th class="b" rowspan="2">Total use<br>gal/day</th><th rowspan="2">Period use<br>US gal</th><th rowspan="2"></th></tr><tr>${'<th class="b">Flow</th><th>AS<br>ppm</th><th>DH<br>ppm</th><th>Use<br>gal/day</th>'.repeat(2)}</tr></thead><tbody>`+
   (S.periods.length?S.periods.map((p,n)=>{const a=`aria-label="Period ${n+1} `,L=i=>`<td class="b">${inp('p',p.id,'q'+i,p['q'+i],'number',a+`line ${i} flow"`)}</td><td>${inp('p',p.id,'a'+i,p['a'+i],'number',a+`line ${i} Ain Sukhna ppm"`)}</td><td>${inp('p',p.id,'d'+i,p['d'+i],'number',a+`line ${i} Dahshour ppm"`)}</td><td class="u">${inp('p',p.id,'u'+i,p['u'+i],'number',a+`line ${i} use"`)}</td>`;
-    return `<tr><td class="n"><div class="mv"><span><button data-up="${esc(p.id)}" id="up-${esc(p.id)}" title="Move up" aria-label="Move period ${n+1} up" ${n?'':'disabled'}>▲</button><button data-down="${esc(p.id)}" id="down-${esc(p.id)}" title="Move down" aria-label="Move period ${n+1} down" ${n<S.periods.length-1?'':'disabled'}>▼</button></span>${inp('p',p.id,'name',p.name,'text',a+'name"')}</div></td><td class="d">${inp('p',p.id,'from',p.from,'date',a+'from"')}</td><td class="d">${inp('p',p.id,'to',p.to,'date',a+'to"')}</td><td id="o-${esc(p.id)}-days"></td><td class="c"><select data-case="${esc(p.id)}" id="case-${esc(p.id)}" ${a}running case"><option value="-1">Custom</option>${CASES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')}</select></td><td>${inp('p',p.id,'hrs',p.hrs,'number',a+'hours per day" max="24"')}</td>${L(1)}${L(2)}<td class="b" id="o-${esc(p.id)}-tot"></td><td id="o-${esc(p.id)}-sum"></td><td><button class="x" data-copy="${esc(p.id)}" title="Duplicate" aria-label="Duplicate period ${n+1}">⧉</button> <button class="x" data-delp="${esc(p.id)}" title="Delete" aria-label="Delete period ${n+1}">✕</button></td></tr>`}).join('')
+    return `<tr><td class="n"><div class="mv"><span><button data-up="${esc(p.id)}" id="up-${esc(p.id)}" title="Move up" aria-label="Move period ${n+1} up" ${n?'':'disabled'}>▲</button><button data-down="${esc(p.id)}" id="down-${esc(p.id)}" title="Move down" aria-label="Move period ${n+1} down" ${n<S.periods.length-1?'':'disabled'}>▼</button></span>${inp('p',p.id,'name',p.name,'text',a+'name"')}</div></td><td class="d">${inp('p',p.id,'from',p.from,'date',a+'from"')}</td><td class="d">${inp('p',p.id,'to',p.to,'date',a+'to"')}</td><td id="o-${esc(p.id)}-days"></td><td class="c" id="o-${esc(p.id)}-case"></td><td>${inp('p',p.id,'hrs',p.hrs,'number',a+'hours per day" max="24"')}</td>${L(1)}${L(2)}<td class="b" id="o-${esc(p.id)}-tot"></td><td id="o-${esc(p.id)}-sum"></td><td><button class="x" data-copy="${esc(p.id)}" title="Duplicate" aria-label="Duplicate period ${n+1}">⧉</button> <button class="x" data-delp="${esc(p.id)}" title="Delete" aria-label="Delete period ${n+1}">✕</button></td></tr>`}).join('')
    +'<tr class="tot"><td class="l" colspan="3">Whole plan</td><td id="oDays"></td><td colspan="2"></td><td colspan="4" class="b" id="oL1"></td><td colspan="4" class="b" id="oL2"></td><td class="b" id="oAvg"></td><td id="oSum"></td><td></td></tr>'
    :'<tr><td class="l mut" colspan="17">No periods yet. Add the first period of your operating plan.</td></tr>')+'</tbody>';
 }
@@ -492,7 +492,7 @@ function recalc(){
   $('ex').hidden=true;
   let td=0,t1=0,t2=0;
   for(const p of S.periods){const sp=span(p),u1=useOf(p,1),u2=useOf(p,2),d=sp?sp[2]:0;td+=d;t1+=u1*d;t2+=u2*d;
-    $(`o-${p.id}-days`).innerHTML=sp?d:'<span class="neg">dates?</span>';$(`o-${p.id}-tot`).textContent=f(u1+u2);$(`o-${p.id}-sum`).textContent=f((u1+u2)*d);$(`case-${p.id}`).value=caseOf(p);
+    $(`o-${p.id}-days`).innerHTML=sp?d:'<span class="neg">dates?</span>';$(`o-${p.id}-tot`).textContent=f(u1+u2);$(`o-${p.id}-sum`).textContent=f((u1+u2)*d);$(`o-${p.id}-case`).innerHTML=caseHtml(caseOf(p));
     for(const i of[1,2]){const e=$(`p-${p.id}-u${i}`);e.placeholder=f(calcUse(p,i));e.classList.toggle('ov',num(p['u'+i])!=null)}}
   if(S.periods.length){$('oDays').textContent=f(td);$('oL1').textContent=q(t1);$('oL2').textContent=q(t2);$('oAvg').textContent=f(td?(t1+t2)/td:0);$('oSum').textContent=f(t1+t2)}
   for(const r of R.ships){const e=$('r-'+r.x.id);if(!e)continue;const y=$('by-'+r.x.id);y.textContent=r.by==null||r.set?'':'raise by '+lab(r.by);y.className=r.by<today()?'neg':'mut';$(`s-${r.x.id}-eta`).title=isFinite(r.plan)?lab(r.plan):'';
@@ -568,9 +568,8 @@ new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:tr
 const obj=(t,r)=>t==='f'?S.set:(t==='p'?S.periods:S.ships).find(x=>x.id===r);
 const val=e=>e.type==='number'?(e.value===''?'':Math.max(0,+e.value)):e.value;
 root.addEventListener('input',e=>{const d=e.target.dataset;if(!d||!d.t)return;const o=obj(d.t,d.r);if(!o)return;change(e.target.id,()=>{o[d.k]=val(e.target)})});
-root.addEventListener('change',e=>{const id=e.target.dataset.case;if(id==null||e.target.value==='-1'){if(id!=null)recalc();return}const p=S.periods.find(x=>x.id===id),[,a,b]=CASES[+e.target.value];change('',()=>Object.assign(p,{q1:a,a1:dose(a),d1:dose(a),u1:'',q2:b,a2:dose(b),d2:dose(b),u2:''}),true)});
 const nextP=()=>{const e=Math.max(...S.periods.map(p=>dn(p.to)).filter(isFinite),-Infinity),a=isFinite(e)?e+1:isFinite(dn(S.set.date))?dn(S.set.date):today(),d=new Date(a*DAY);return[iso(a),iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)/DAY),MON[d.getUTCMonth()]+' '+d.getUTCFullYear()]};
-$('addP').onclick=()=>{const [a,b,n]=nextP(),p=period(n,a,b,3);change('',()=>S.periods.push(p),true);$(`p-${p.id}-name`).focus()};
+$('addP').onclick=()=>{const [a,b,n]=nextP(),p=period(n,a,b,S.periods[S.periods.length-1]);change('',()=>S.periods.push(p),true);$(`p-${p.id}-name`).focus()};
 $('addS').onclick=()=>{const x={id:uid(),po:'',eta:'',qty:'',status:'Expected',ref:''};change('',()=>S.ships.push(x),true);$(`s-${x.id}-ref`).focus()};
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.delp)change('',()=>{S.periods=S.periods.filter(x=>x.id!==d.delp)},true);
@@ -598,7 +597,7 @@ root.addEventListener('paste',e=>{const d=e.target.dataset;if(!d||!COL[d.t])retu
 const H={p:['Period','From','To','Hours_per_day','Line1_flow_m3h','Line1_Sukhna_ppm','Line1_Dahshour_ppm','Line1_use_override_gal_day','Line2_flow_m3h','Line2_Sukhna_ppm','Line2_Dahshour_ppm','Line2_use_override_gal_day'],s:['PO','PO_date','Arrival','Qty_USgal','Status']};
 const xd=v=>isFinite(dn(v))?{date:dn(v)*DAY}:null,xt=n=>({date:n*DAY}),r1=x=>Math.round(x*10)/10;
 $('exp').onclick=async()=>{const usd=pos(S.set.usd)*(1+pos(S.set.cust)/100),cell=(k,v)=>DATES.includes(k)?xd(v):v===''?null:v;
-  const blob=XL.write([{name:'Operating plan',inputCols:12,head:[...H.p,'Days','Use_gal_day','Period_use_gal'],rows:S.periods.map(p=>{const s=span(p),u=useOf(p,1)+useOf(p,2);return[...COL.p.map(k=>cell(k,p[k])),s?s[2]:null,r1(u),s?r1(u*s[2]):null]})},
+  const blob=XL.write([{name:'Operating plan',inputCols:12,head:[...H.p,'Running_case_m3h','Running_case_KBBLD','Days','Use_gal_day','Period_use_gal'],rows:S.periods.map(p=>{const s=span(p),u=useOf(p,1)+useOf(p,2);return[...COL.p.map(k=>cell(k,p[k])),caseOf(p),caseOf(p)==null?null:r1(caseOf(p)*KBD),s?s[2]:null,r1(u),s?r1(u*s[2]):null]})},
     {name:'Shipments',inputCols:5,head:H.s,rows:S.ships.map((x,i)=>COL.s.map(k=>k==='eta'?(isFinite(R.ships[i].plan)?xt(R.ships[i].plan):null):cell(k,x[k])))},
     {name:'Settings',inputCols:2,head:['Setting','Value','Description'],rows:FORM.map(([k,l])=>[k,cell(k,S.set[k]),l])},
     {name:'Suggested POs',head:['PO','Arrival','Qty_USgal','Status','Raise_by','Qty_m3','Value_USD','Late'],rows:R.pos.map((p,i)=>['Suggested PO '+(i+1),xt(p.ta),p.q,'Expected',xt(p.po),p.q?r1(p.q*GAL/1000):null,p.q?Math.round(p.q*usd):null,p.late?'yes':''])},
