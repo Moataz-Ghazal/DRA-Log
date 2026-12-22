@@ -394,7 +394,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .nt b.s{font-size:13px;border-radius:999px;padding:2px 10px;white-space:nowrap;background:light-dark(#dcefe0,#1b3a24);color:light-dark(#14532d,#a5e3b4)}
 .nt .warn{background:light-dark(#fff6cf,#33300f);border-color:light-dark(#e2c93a,#6b6120)}.nt .warn b.s{background:var(--acc);color:#15181c}
 .nt .crit{background:light-dark(#fdeceb,#3a1715);border-color:var(--bad)}.nt .crit b.s{background:light-dark(#b42318,#ff7a6e);color:light-dark(#fff,#15181c)}
-.stn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stc{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 18px;align-items:start}
+.stn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stc{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 18px;align-items:start;align-content:start}
 .stc h3{grid-column:1/-1;margin:0 0 6px;font-size:18px;line-height:1.2}.stc svg{width:104px;height:172px;display:block}.stc svg text{font:600 12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--mute)}
 .stc .q{font-size:32px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.stc .q small{font-size:14px;font-weight:500;color:var(--mute)}
 .stc dl{margin:10px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px}.stc dt,.stc dd{margin:0;padding:5px 0;border-top:1px solid var(--line)}.stc dt{color:var(--mute)}.stc dd{padding-left:10px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
@@ -431,7 +431,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <div class="grid"><label>Tank<select id="tkS"><option value="AS">Ain Sukhna</option><option value="DH">Dahshour</option></select></label><label>Date and time<input type="datetime-local" id="tkT"></label><label>Level read (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkL"></label><label>Level after refill (L), only if refilled<input type="number" step="any" min="0" inputmode="decimal" id="tkA"></label></div>
     <div class="row"><button class="pri" type="submit">Save level</button><span class="note" id="tkM" role="status"></span></div><div id="tkList"></div></form>
   <form class="ivf" id="tkCF" novalidate>
-    <div class="grid"><label>Full level, Ain Sukhna (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCA"></label><label>Full level, Dahshour (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCD"></label><label>Refill when the tank is at (% of full)<input type="number" step="any" min="0" max="90" inputmode="decimal" id="tkP" placeholder="20"></label></div>
+    <div class="grid"><label>Full level, Ain Sukhna (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCA"></label><label>Full level, Dahshour (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCD"></label><label>Refill when the tank is at (% of full)<input type="number" step="any" min="35" max="90" inputmode="decimal" id="tkP" placeholder="35"></label></div>
     <div class="row"><button class="sec" type="submit">Save settings</button><span class="note" id="tkCM" role="status">The refill alarm starts 24 hours before the tank reaches this level. Left blank, full is the highest level read so far.</span></div></form></details>
 
   <details id="runD"><summary>Usage by run</summary>
@@ -484,6 +484,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="row"><input id="mEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com" style="max-width:320px;flex:1 1 200px"><select id="mAcc" style="width:auto;flex:0 0 auto"><option value="view">View only</option><option value="entry">Entry</option><option value="full">Full</option></select><button class="sec" id="mAdd" type="button">Add</button></div>
   <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
   </div>
+  <h2 style="margin-top:24px">Export a tab as an image</h2>
+  <p class="note">Saves the whole tab, from top to bottom, as a .png in the theme and window width you have now. The app shows the tab for a few seconds while it takes the picture, then comes back here.</p>
+  <div class="row"><label class="tll">Tab<select id="shT" aria-label="Tab to export"></select></label><button class="sec" type="button" id="shB">Export image (.png)</button><span class="note" id="shM" role="status"></span></div>
   <h2 style="margin-top:24px">Backup</h2>
   <p class="note">Export saves the set-up and every entry as one .json file. Import loads such a file (for example a backup from the web version of this log). Entries with the same ID are overwritten; others are kept.</p>
   <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg"></span></div>
@@ -881,6 +884,7 @@ function useCurve(st,k,now){
   if(!INVR)return[];const own=canPlan();if(own&&ACT&&ACT[st])return ACT[st];
   const f=own?TNK.levels.filter(r=>r.st===st&&skT(r.t)>=INVR[0].x.t&&skT(r.t)<=now).sort((a,b)=>a.t<b.t?-1:1)[0]:null,e=f?skT(f.t):now,P=[...INVR.map(r=>r.x.t).filter(t=>t<e),e].map(t=>[t,planAt(k,t).L]);
   if(!f)return P;const c=planAt(k,e).L;return[...P,...useSince(st,k,e,f.to??f.L,now).P.map(p=>[p[0],c+p[1]])]}
+const MINP=35;// lowest tank level allowed in operation, % of full
 const DAYMS=864e5,dKey=t=>{const d=new Date(t);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`},nextDay=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()};
 const perOf=k=>{let r=null;if(PLN)for(const p of PLN.periods)if(k>=p.from&&k<=p.to)r=p;return r};// where periods overlap the lower row counts, as in the planner
 function perUse(p){const o={A:0,D:0},h=Math.min(24,num(p.hrs)??24);for(const i of [1,2]){const q=Math.max(0,num(p["q"+i])||0),a=Math.max(0,num(p["a"+i])||0),d=Math.max(0,num(p["d"+i])||0),u=num(p["u"+i]);
@@ -895,14 +899,14 @@ const cumAt=(P,t)=>{if(!P.length||t<=P[0][0])return 0;for(let i=1;i<P.length;i++
 // arr = shipments reaching this station [{t,q}], q in litres
 function runOn(k,steps0,lv,stock,full,min,arr=[]){
   const steps=[];for(const s of steps0){let t=s.t,add=0;for(const a of arr)if(a.t>=s.t&&a.t<s.n){if(a.t>t){steps.push({...s,t,n:a.t,add});add=0;t=a.t}add+=a.q}steps.push({...s,t,add})}
-  const T=lv==null?[]:[[steps[0].t,lv]],S=stock==null?[]:[[steps[0].t,stock]],R=[];let out=null,dry=null,use=0,stuck=false;
+  const T=lv==null?[]:[[steps[0].t,lv]],S=stock==null?[]:[[steps[0].t,stock]],R=[];let out=null,dry=null,use=0,stuck=false;const fl=lv==null?0:min;// the last of the stock, up to the tank minimum, cannot be injected
   for(const s of steps){let t=s.t;const r=s[k];if(s.add&&stock!=null){S.push([t,stock]);stock+=s.add;S.push([t,stock]);stuck=false}if(!(r>0)){if(lv!=null)T.push([s.n,lv]);if(stock!=null)S.push([s.n,stock]);continue}
     if(lv!=null)for(let g=0;g<50&&!stuck;g++){const hit=t+Math.max(0,(lv-min)/r)*3.6e6;if(hit>=s.n)break;
       const u=r*(hit-t)/3.6e6,at=stock==null?null:stock-r*(hit-s.t)/3.6e6;lv-=u;t=hit;T.push([t,lv]);
       const rest=at==null?Infinity:Math.max(0,at-lv),add=Math.min(full-lv,rest);if(add<1){stuck=true;break}
       R.push({t,lv,add,r,short:rest<full-lv-1,left:at==null?null:rest-add});lv+=add;T.push([t,lv])}
-    if(lv!=null){const need=r*(s.n-t)/3.6e6;if(need>lv+1e-6){if(dry==null)dry=t+lv/r*3.6e6;T.push([t+lv/r*3.6e6,0]);lv=0}else lv-=need;T.push([s.n,lv])}
-    const d=r*(s.n-s.t)/3.6e6;use+=d;if(stock!=null){if(out==null&&stock<=d){out=s.t+Math.max(0,stock)/r*3.6e6;S.push([out,0])}stock=Math.max(0,stock-d);S.push([s.n,stock])}}
+    if(lv!=null){const need=r*(s.n-t)/3.6e6;const lo=Math.min(lv,fl);if(need>lv-lo+1e-6){const e=t+(lv-lo)/r*3.6e6;if(dry==null)dry=e;T.push([e,lo]);lv=lo}else lv-=need;T.push([s.n,lv])}
+    const d=r*(s.n-s.t)/3.6e6;use+=d;if(stock!=null){const lo=Math.min(stock,fl);if(stock-lo<=d){const e=s.t+Math.max(0,stock-lo)/r*3.6e6;if(out==null)out=e;S.push([e,lo])}stock=Math.max(lo,stock-d);S.push([s.n,stock])}}
   return{T,S,R,out,dry,use}}
 // planner shipments in time order, with the litres each station gets: the station chosen in the planner, or shared in the ratio of planned use
 function shipList(now,F){
@@ -916,7 +920,7 @@ const nL=v=>Math.round(v).toLocaleString("en-US"),dY=t=>{const d=new Date(t);ret
 function drawStatus(){
   if(!$("invSt"))return;
   const now=Date.now(),last=INVR&&INVR[INVR.length-1],own=canPlan(),gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),stk={AS:gS(cfg.stockASg,cfg.stockAS),DH:gS(cfg.stockDHg,cfg.stockDH)};
-  const F=ahead(now,last?last.rA:0,last?last.rD:0),pct0=TNK.pct??20,SH=own?shipList(now):[],EX=SH.filter(x=>!x.done&&x.t<F.end),L=(v,s="")=>v==null||!isFinite(v)?"–":`${nL(v)} L<small class="g">${nL(v/GAL)} gal${s}</small>`;
+  const F=ahead(now,last?last.rA:0,last?last.rD:0),pct0=Math.max(MINP,TNK.pct??MINP),SH=own?shipList(now):[],EX=SH.filter(x=>!x.done&&x.t<F.end),L=(v,s="")=>v==null||!isFinite(v)?"–":`${nL(v)} L<small class="g">${nL(v/GAL)} gal${s}</small>`;
   const D=SKST.map(([st,nm,col,,k])=>{
     const P=useCurve(st,k,now),used=cumAt(P,now);
     const rd=[...(own&&SKID?SKID[st].map(r=>[skT(r.t),r.tank]):[]),...(own?TNK.levels.filter(r=>r.st===st).flatMap(r=>[[skT(r.t),r.L],...(r.to!=null?[[skT(r.t),r.to]]:[])]):[])].sort((a,b)=>a[0]-b[0]),an=rd[rd.length-1]||null;
@@ -929,14 +933,14 @@ function drawStatus(){
   const N=[],add=(k,l,t)=>N.push([k,l,t]);const nx=SH.find(x=>!x.done);
   for(const d of D){
     if(own&&d.lv!=null&&d.full>0){const R=d.run.R[0],q=v=>`${nL(v)} L (${nL(v/GAL)} gal)`;
-      if(d.lv<=d.min)add("crit","Refill now",`<b>${d.nm} tank</b> is at about ${q(d.lv)}, at or below its refill level of ${nL(d.min)} L.${d.left!=null&&d.left-d.lv<1?" No stock is left at the station to fill it.":` Add about ${q(Math.min(d.full-d.lv,d.left==null?Infinity:d.left-d.lv))} to fill it.`}`);
+      if(d.lv<=d.min)add("crit","Refill now",`<b>${d.nm} tank</b> is at about ${q(d.lv)}, at or below its ${pct0}% minimum of ${nL(d.min)} L.${d.left!=null&&d.left-d.lv<1?" No stock is left at the station to fill it.":` Add about ${q(Math.min(d.full-d.lv,d.left==null?Infinity:d.left-d.lv))} to fill it.`}`);
       else if(R)add(R.t-now<=DAYMS?"warn":"ok",R.t-now<=DAYMS?"Refill soon":"OK",`<b>${d.nm} tank</b>: refill by ${dT(R.t)}, ${inT(R.t-now)}. Add about ${q(R.add)}.${d.run.R[1]?` The next refill is then due ${dY(d.run.R[1].t)}.`:""}`);
-      else if(d.run.dry!=null)add("crit","Runs dry",`<b>${d.nm} tank</b> runs dry on ${dT(d.run.dry)}, with no stock left at the station to refill it.`);
+      else if(d.run.dry!=null)add("crit","Stops",`<b>${d.nm} tank</b> reaches its ${pct0}% minimum on ${dT(d.run.dry)}, with no stock left at the station to refill it.`);
       else add("ok","OK",`<b>${d.nm} tank</b>: no refill needed before ${dY(F.end)}.`)}
     const o=d.run.out,sq=a=>`${nL(a.q/GAL)} gal on ${dY(a.t)}`;
     if(own&&F.live&&d.left!=null){const got=d.arr.filter(a=>o==null||a.t<=o),nt=o==null?null:d.arr.find(a=>a.t>o);
       if(o==null)add("ok","Stock",`<b>${d.nm} station stock</b> lasts to the end of the plan, ${dY(F.end-1)}${got.length?`, with ${got.length===1?"the expected shipment":`the ${got.length} expected shipments`}`:""}.`);
-      else add(o-now<14*DAYMS?"crit":"warn","Stock short",`<b>${d.nm} station stock</b> runs out on ${dY(o)}${got.length?`, even with ${got.length===1?"the shipment":`the ${got.length} shipments`} expected before then`:""}. ${nt?`The next shipment brings it ${sq(nt)}, ${Math.max(1,Math.round((nt.t-o)/DAYMS))} ${Math.round((nt.t-o)/DAYMS)>1?"days":"day"} later.`:"No later shipment is expected in the DRA Planner."}`)}
+      else add(o-now<14*DAYMS?"crit":"warn","Stock short",`<b>${d.nm} station stock</b> runs out on ${dY(o)}${d.lv!=null?`, with the tank at its ${pct0}% minimum`:""}${got.length?`, even with ${got.length===1?"the shipment":`the ${got.length} shipments`} expected before then`:""}. ${nt?`The next shipment brings it ${sq(nt)}, ${Math.max(1,Math.round((nt.t-o)/DAYMS))} ${Math.round((nt.t-o)/DAYMS)>1?"days":"day"} later.`:"No later shipment is expected in the DRA Planner."}`)}
     else if(o!=null&&(own||o-now<30*DAYMS))add(o-now<14*DAYMS?"crit":"ok",o-now<14*DAYMS?"Stock short":"Stock",`<b>${d.nm} station stock</b> lasts to ${dY(o)} at the logged rate.`)}
   if(own&&D.every(d=>d.lv==null))add("ok","No level","Record a tank level to start the refill notices.");
   const ord={crit:0,warn:1,ok:2};N.sort((a,b)=>ord[a[0]]-ord[b[0]]);
@@ -944,9 +948,9 @@ function drawStatus(){
   const due=N.some(n=>n[0]==="crit"||n[1]==="Refill soon"),tb=document.querySelector("#tabs button[data-t=inventory]");tb.classList.toggle("due",due);tb.title=due?"A refill or stock notice needs attention":"";
   // station cards
   $("invSt").innerHTML=D.map(d=>{const tk=own&&d.lv!=null&&d.full>0,v=tk?d.lv:d.left,mx=tk?d.full:d.open,p=v!=null&&mx>0?Math.min(1,v/mx):0,y=x=>12+148*(1-x),row=(l,x)=>`<dt>${l}</dt><dd>${x}</dd>`,R=d.run.R[0];
-    return`<div class="stc"><h3>${d.nm}</h3><svg viewBox="0 0 104 172" role="img" aria-label="${d.nm}: ${Math.round(p*100)}% full"><defs><clipPath id="tk${d.st}"><rect x="3" y="12" width="66" height="148" rx="12"/></clipPath></defs><rect x="3" y="12" width="66" height="148" rx="12" fill="var(--plane)"/><rect x="0" y="${y(p).toFixed(1)}" width="72" height="${(148*p+2).toFixed(1)}" fill="${d.col}" clip-path="url(#tk${d.st})"/><rect x="3" y="12" width="66" height="148" rx="12" fill="none" stroke="var(--mute)" stroke-width="1.5"/>${tk?`<line x1="3" x2="74" y1="${y(d.min/d.full)}" y2="${y(d.min/d.full)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/><text x="77" y="${y(d.min/d.full)+4}">refill</text>`:""}<text x="77" y="${Math.min(Math.max(y(p)+4,22),tk?y(d.min/d.full)-12:160)}" style="fill:var(--ink)">${mx>0&&v!=null?Math.round(p*100)+"%":""}</text></svg>
+    return`<div class="stc"><h3>${d.nm}</h3><svg viewBox="0 0 104 172" role="img" aria-label="${d.nm}: ${Math.round(p*100)}% full"><defs><clipPath id="tk${d.st}"><rect x="3" y="12" width="66" height="148" rx="12"/></clipPath></defs><rect x="3" y="12" width="66" height="148" rx="12" fill="var(--plane)"/><rect x="0" y="${y(p).toFixed(1)}" width="72" height="${(148*p+2).toFixed(1)}" fill="${d.col}" clip-path="url(#tk${d.st})"/><rect x="3" y="12" width="66" height="148" rx="12" fill="none" stroke="var(--mute)" stroke-width="1.5"/>${tk?`<line x1="3" x2="74" y1="${y(d.min/d.full)}" y2="${y(d.min/d.full)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/><text x="77" y="${y(d.min/d.full)+4}">${pct0}%</text>`:""}<text x="77" y="${Math.min(Math.max(y(p)+4,22),tk?y(d.min/d.full)-12:160)}" style="fill:var(--ink)">${mx>0&&v!=null?Math.round(p*100)+"%":""}</text></svg>
     <div><span class="note">${tk?"In the tank now, estimated":"Station stock left"}</span><div class="q">${v==null?"Set stock":`${nL(v)} L <small>${nL(v/GAL)} gal</small>`}</div>${tk?`<span class="note">last read ${nL(d.an[1])} L, ${dT(d.an[0])}; ${d.cap?"full":"highest read"} ${nL(d.full)} L</span>`:""}
-    <dl>${tk?row("Refill by",d.lv<=d.min?"now":R?dT(R.t):"not needed"):""}${row("Injecting now",d.r>0?`${d.r.toFixed(1)} L/h<small class="g">${(d.r/GAL).toFixed(1)} gal/h · ${d.ppm.toFixed(1)} ppm</small>`:"0")}${row("Used in the last 24 h",L(d.d24))}${row("Used to date",L(d.used))}</dl></div>
+    <dl>${tk?row(`Refill by (${pct0}% level)`,d.lv<=d.min?"now":R?dT(R.t):"not needed"):""}${row("Injecting now",d.r>0?`${d.r.toFixed(1)} L/h<small class="g">${(d.r/GAL).toFixed(1)} gal/h · ${d.ppm.toFixed(1)} ppm</small>`:"0")}${row("Used in the last 24 h",L(d.d24))}${row("Used to date",L(d.used))}</dl></div>
     ${tk&&d.open>0?`<div class="stb"><b>Station stock ${nL(d.left)} L</b> <span>of ${nL(d.open)} L at the start${d.dl.length?" and delivered since":""}, tank included; ${d.run.out!=null?`lasts to ${dY(d.run.out)}`:"lasts beyond "+dY(F.end-1)}</span><div><i style="width:${(Math.min(1,d.left/d.open)*100).toFixed(1)}%;background:${d.col}"></i></div></div>`:""}</div>`}).join("");
   const kp=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b><span>${s||""}</span></div>`,tl=D.every(d=>d.left!=null)?D[0].left+D[1].left:null,tu=D[0].used+D[1].used,pu=D[0].run.use+D[1].run.use,al=own&&SKID&&SKID.allowGal>0?SKID.allowGal*GAL:null;
   $("invK").innerHTML=kp("Stock left, both stations",tl==null?"Set stock":L(tl),tl==null?"in Set-up":"tanks included")+kp("Used to date, both stations",L(tu),al?`${(tu/al*100).toFixed(0)}% of the ${nL(SKID.allowGal)} gal trial allowance`:"")+kp(F.live?"Planned use to "+dY(F.end-1):"Use over the next 60 days",L(pu),F.live?(tl==null?"from the DRA Planner":(x=>pu>x?`${nL((pu-x)/GAL)} gal more than stock and shipments`:"covered by stock and shipments in total")(tl+EX.reduce((s,x)=>s+x.AS+x.DH,0))):"at the logged rate")+(own?kp("Next shipment",nx?dY(nx.plan):"None",nx?`${nL(nx.gal)} gal${nx.late?", overdue, taken as arriving now":""}`:"none expected in the DRA Planner"):"");
@@ -954,7 +958,7 @@ function drawStatus(){
   const A=D.flatMap(d=>d.run.R.map(r=>({...r,d}))).sort((a,b)=>a.t-b.t),sh=rfOpen?A:A.slice(0,8);$("rfW").style.display=A.length?"":"none";
   $("rfT").innerHTML=`<thead><tr><th>Refill by</th><th>Tank</th><th>Level then</th><th>Add</th><th>Injection rate</th><th>Station stock left outside the tank</th></tr></thead><tbody>${sh.map(r=>`<tr><td><b>${dT(r.t)}</b></td><td>${r.d.nm}</td><td>${nL(r.lv)} L</td><td>${L(r.add,r.short?", not a full tank":"")}</td><td>${r.r.toFixed(1)} L/h</td><td>${r.left==null?"–":L(r.left)}</td></tr>`).join("")}</tbody>`;
   $("rfAll").style.display=A.length>8?"":"none";$("rfAll").textContent=rfOpen?"Show the next 8":`Show all ${A.length}`;
-  $("rfN").textContent=(F.live?`${F.first>dKey(now)?`Logged rate until the plan starts on ${dY(new Date(F.first+"T12:00").getTime())}, then the`:"From the"} flow and ppm in the DRA Planner.`:"No DRA Planner plan covers today or later, so the logged rate is held for 60 days.")+` Each tank is filled up when it reaches ${pct0}% of full. ${own&&PLN?"Expected shipments are added on their arrival date, to the station chosen in the DRA Planner or shared by planned use.":""}`;
+  $("rfN").textContent=(F.live?`${F.first>dKey(now)?`Logged rate until the plan starts on ${dY(new Date(F.first+"T12:00").getTime())}, then the`:"From the"} flow and ppm in the DRA Planner.`:"No DRA Planner plan covers today or later, so the logged rate is held for 60 days.")+` Each tank is filled up when it reaches ${pct0}% of full, and stock below that level is not counted as usable. ${own&&PLN?"Expected shipments are added on their arrival date, to the station chosen in the DRA Planner or shared by planned use.":""}`;
   drawTr();tellPlan();
 }
 function tellPlan(){try{const h=window.draTestPlanHost;h&&h.onRuns&&h.onRuns()}catch(e){}}
@@ -981,7 +985,7 @@ function drawTr(){
   else{const pl=(p,c,d)=>p.length<2?"":`<polyline fill="none" stroke="${c}" stroke-width="${d?1.8:2.6}" stroke-linejoin="round"${d?' stroke-dasharray="6 4"':""} points="${p.map(a=>X(a[0]).toFixed(1)+","+Y(a[1]).toFixed(1)).join(" ")}"/>`;
     for(const s of ser)g+=pl(s.h,s.d.col)+(t1>now?pl(s.f,s.d.col,1):"");
     if(v==="tank"&&t1>now)for(const s of ser)for(const r of s.d.run.R)if(r.t<=t1)g+=`<circle cx="${X(r.t).toFixed(1)}" cy="${Y(r.lv).toFixed(1)}" r="4" fill="${s.d.col}" stroke="var(--bg)" stroke-width="2"/>`;
-    if(v==="tank"){const ms=[...new Set(D.filter(d=>d.full>0).map(d=>d.min))];for(const q of ms.slice(0,Math.abs((ms[0]||0)-(ms[1]||0))<ym*.03?1:2))g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="2 4"/><text x="${l+4}" y="${Y(q)+15}">refill level</text>`}}
+    if(v==="tank"){const ms=[...new Set(D.filter(d=>d.full>0).map(d=>d.min))];for(const q of ms.slice(0,Math.abs((ms[0]||0)-(ms[1]||0))<ym*.03?1:2))g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="2 4"/><text x="${l+4}" y="${Y(q)+15}">refill level, ${Math.max(MINP,TNK.pct??MINP)}%</text>`}}
   const sv=v==="stock"?[...new Set([...D.flatMap(d=>d.dl),...STS.EX])].filter(x=>x.t>=a0&&x.t<=t1):[];let lx=t1>now?X(now)+20:-99;
   for(const x of sv){const px=X(x.t),tx=`${nL(x.gal)} gal`,w=tx.length*3.4;g+=`<line x1="${px}" x2="${px}" y1="${T-2}" y2="${H-B}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="2 3"/><path d="M${px-5},${T-7}h10l-5,7z" fill="var(--ink)"/>`;if(px-w>lx+6&&px+w<W){g+=`<text x="${px}" y="${T-11}" text-anchor="middle" style="fill:var(--ink)">${tx}</text>`;lx=px+w}}
   if(t1>now)g+=`<line x1="${X(now)}" x2="${X(now)}" y1="${T-4}" y2="${H-B}" stroke="var(--ink)" stroke-width="1.2"/><text x="${X(now)}" y="${T-9}" text-anchor="middle" style="fill:var(--ink)">now</text>`;
@@ -1016,7 +1020,7 @@ $("tkLF").addEventListener("submit",async e=>{e.preventDefault();const m=$("tkM"
   if(!t||L==null||L<0){m.textContent="Enter the date, time and level in litres.";return}if(skT(t)>Date.now()+3e5){m.textContent="The time is in the future.";return}if(to!=null&&to<=L){m.textContent="The level after a refill must be above the level read before it.";return}if(cap>0&&Math.max(L,to||0)>cap*1.05){m.textContent=`That is above the full level of ${nL(cap)} L.`;return}
   m.textContent="Saving…";try{await tankSave(n=>{n.levels=n.levels.filter(r=>!(r.st===st&&r.t===t));n.levels.push({st,t,L,...(to!=null?{to}:{})})});$("tkL").value=$("tkA").value="";m.textContent=`Saved: ${st==="AS"?"Ain Sukhna":"Dahshour"} at ${nL(L)} L${to!=null?`, refilled to ${nL(to)} L`:""}. ${useNote(st,t)}`}catch(x){m.textContent="Not saved: "+x.message}});
 $("tkList").addEventListener("click",async e=>{const b=e.target.closest("button[data-tk]");if(!b)return;const [st,t]=b.dataset.tk.split("|");try{await tankSave(n=>{n.levels=n.levels.filter(r=>!(r.st===st&&r.t===t))});$("tkM").textContent="Level removed."}catch(x){$("tkM").textContent="Not removed: "+x.message}});
-$("tkCF").addEventListener("submit",async e=>{e.preventDefault();const m=$("tkCM"),p=num($("tkP").value);if(p!=null&&(p<0||p>90)){m.textContent="The refill level must be between 0 and 90%.";return}
+$("tkCF").addEventListener("submit",async e=>{e.preventDefault();const m=$("tkCM"),p=num($("tkP").value);if(p!=null&&(p<MINP||p>90)){m.textContent="The refill level must be between 35%, the operating minimum, and 90%.";return}
   m.textContent="Saving…";try{await tankSave(n=>{n.capAS=num($("tkCA").value);n.capDH=num($("tkCD").value);n.pct=p});m.textContent="Settings saved."}catch(x){m.textContent="Not saved: "+x.message}});
 // ---------- actual use (dosing skid readings) against the planned run (logged injection rates). Owner only.
 // start (optional, per station) = {t,tank,added}: level when injection began and litres added before the first reading
@@ -1294,6 +1298,46 @@ $("xlBtn").onclick=async()=>{
   try{await saveFile(`DRA trial log ${nowLocal()[0]}.xlsx`,new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}))}catch(e){flash("Download was not completed.")}
 };
 
+// ---------- a tab saved as a picture (modern-screenshot.js, loaded on first use)
+const shTabs=()=>[...document.querySelectorAll("#tabs button")].filter(b=>b.dataset.t!=="setup"&&(canPlan()||!/^(planner|testplan)$/.test(b.dataset.t))).map(b=>[b.dataset.t,b.textContent.trim()]);
+function shFill(){const e=$("shT"),v=e.value,h=shTabs().map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("");if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;if(v)e.value=v}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+$("shB").onclick=async()=>{
+  const t=$("shT").value,nm=(shTabs().find(x=>x[0]===t)||[])[1],m=$("shM"),btn=$("shB"),y=scrollY;if(!nm)return;btn.disabled=true;m.textContent="Preparing the image…";let blob=null,err=null,undo=null;
+  try{
+    if(!window.modernScreenshot)await new Promise((ok,no)=>{const c=document.createElement("script");c.src="modern-screenshot.js";c.onload=ok;c.onerror=()=>no(new Error("the export tool did not load; check the connection"));document.head.append(c)});
+    showTab(t);scrollTo(0,0);
+    if(t==="planner"){for(let i=0;i<40&&!(planOff&&$("planBox").shadowRoot&&window.Chart&&!/Loading/.test($("planBox").shadowRoot.getElementById("stat").textContent));i++)await wait(200)}
+    if(t==="testplan"){for(let i=0;i<40&&!(tpF&&tpF.contentDocument&&tpF.contentDocument.getElementById("modeT")&&tpF.contentDocument.getElementById("modeT").rows.length);i++)await wait(200)}
+    if(document.fonts)await document.fonts.ready;await wait(700);
+    undo=shPrep(t);await wait(500);blob=await shotTab(t)}
+  catch(e){err=e}
+  try{undo&&undo()}catch(e){}
+  showTab("setup");scrollTo(0,y);btn.disabled=false;
+  if(err||!blob){m.textContent="The image was not made"+(err&&err.message?": "+err.message:"")+".";return}
+  try{const f=`${nm} ${nowLocal()[0]} ${nowLocal()[1].replace(":","")}.png`,ok=await saveFile(f,blob);m.textContent=ok?`Saved ${f}`:"Export cancelled."}catch(e){m.textContent="The image was not saved."}
+};
+// for the picture only: scrolling tables are opened out in full, the page is widened to hold them, and drop-downs keep their choice
+function shPrep(t){
+  const docs=[document,t==="planner"&&$("planBox").shadowRoot,t==="testplan"&&tpF&&tpF.contentDocument].filter(Boolean),U=[];let ov=0;
+  for(const d of docs)for(const e of d.querySelectorAll(".scroll"))if(e.offsetParent)ov=Math.max(ov,e.scrollWidth-e.clientWidth);
+  const w=document.documentElement.clientWidth+(ov>1?ov+24:0);
+  for(const d of docs){const st=document.createElement("style");st.textContent=".scroll{overflow:visible!important;max-height:none!important}header .acts{flex-wrap:nowrap!important}#sync{white-space:nowrap!important}"+(ov>1?".wrap,.pane .wrap{max-width:none!important}":"");(d.head||d).append(st);U.push(()=>st.remove());
+    for(const o of d.querySelectorAll("select option")){const had=o.hasAttribute("selected"),want=o.index===o.closest("select").selectedIndex;if(had!==want){o.toggleAttribute("selected",want);U.push(()=>o.toggleAttribute("selected",had))}}}
+  const vals=docs.flatMap(d=>[...d.querySelectorAll("select")].map(e=>[e,e.selectedIndex]));vals.forEach(([e,i])=>e.selectedIndex=i);
+  if(ov>1){document.body.style.width=w+"px";U.push(()=>document.body.style.width="")}
+  shW=w;return()=>{U.forEach(f=>f());vals.forEach(([e,i])=>e.selectedIndex=i)}}
+let shW=0;
+async function shotTab(t){
+  const M=window.modernScreenshot,bg=getComputedStyle(document.body).backgroundColor,skip=n=>!(n.nodeType===1&&(["fab","msg","ctip","formSec","auth","reset","noacc"].includes(n.id)||n.tagName==="SCRIPT"));
+  const w=shW,big=h=>Math.min(2,16000/h,Math.sqrt(120e6/(w*h))),shot=(el,h,o)=>M.domToCanvas(el,{scale:big(h),backgroundColor:bg,filter:skip,timeout:20000,style:{margin:"0"},...o});
+  const H=Math.ceil(document.body.getBoundingClientRect().height);
+  if(t!=="testplan")return toPng(await shot(document.body,H,{width:w,height:H}));
+  // the Test Plan is a page of its own: take both and put one on the other
+  const d=tpF.contentDocument,r=tpF.getBoundingClientRect(),a=await shot(document.body,H,{width:w,height:H,filter:n=>skip(n)&&n!==tpF}),b=await M.domToCanvas(d.body,{scale:a.width/w,backgroundColor:tpF.contentWindow.getComputedStyle(d.body).backgroundColor,width:Math.round(r.width),height:Math.round(r.height),timeout:20000,style:{margin:"0"},filter:n=>n.nodeName!=="SCRIPT"});
+  const k=a.width/w;a.getContext("2d").drawImage(b,r.left*k,(r.top+scrollY)*k,r.width*k,r.height*k);return toPng(a)}
+const toPng=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("the picture is too large for this browser")),"image/png"));
+
 // ---------- backup
 $("expBtn").onclick=async()=>{const data=JSON.stringify({app:"DRA Trial Log",version:1,exported:new Date().toISOString(),config:cfg,entries:entries.map(e=>{const o={...e};return o})},null,1);
   try{const ok=await saveFile(`DRA Trial Log backup ${nowLocal()[0]}.json`,new Blob([data],{type:"application/json"}));$("bMsg").textContent=ok?"Backup saved.":""}catch(e){$("bMsg").textContent="Download was not completed."}};
@@ -1423,7 +1467,7 @@ function applyRole(){
   if(!canPlan()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="planner"||on.dataset.t==="testplan"))showTab("log");dropPlan();dropTP()}
   if(!canEnter()&&$("formSec").style.display==="block")closeForm();
   if(role==="owner"){loadMembers();skidLoad()}else if(SKID||PLN||TNK.levels.length){SKID=PLN=null;TNK=tankClean();drawInv()}
-  syncLabel();
+  shFill();syncLabel();
 }
 async function loadMembers(){
   if(!sb||!user||role!=="owner")return;
