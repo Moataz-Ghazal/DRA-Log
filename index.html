@@ -405,6 +405,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <p class="ct" style="margin-top:14px">DRA used since the first skid reading (litres left, gallons right)</p>
   <svg id="actS" class="chart" style="height:240px" role="img" aria-label="Actual and planned DRA use over time"></svg>
   <div class="leg"><span><i style="background:var(--dra)"></i>Ain Sukhna, actual</span><span><i class="d" style="border-color:var(--dra)"></i>Ain Sukhna, planned</span><span><i style="background:var(--dra2)"></i>Dahshour, actual</span><span><i class="d" style="border-color:var(--dra2)"></i>Dahshour, planned</span></div>
+  <p class="ct" style="margin-top:20px;font-size:17px">Injection rate and concentration trends</p>
+  <div class="cvg" style="margin-top:8px"><div><p class="ct">Ain Sukhna, injection rate (L/h left, gal/h right)</p><svg id="actr0" class="chart" style="height:230px" role="img" aria-label="Injection rate at Ain Sukhna over time"></svg></div><div><p class="ct">Dahshour, injection rate (L/h left, gal/h right)</p><svg id="actr1" class="chart" style="height:230px" role="img" aria-label="Injection rate at Dahshour over time"></svg></div><div><p class="ct">Ain Sukhna, concentration (ppm)</p><svg id="actc0" class="chart" style="height:230px" role="img" aria-label="DRA concentration at Ain Sukhna over time"></svg></div><div><p class="ct">Dahshour, concentration (ppm)</p><svg id="actc1" class="chart" style="height:230px" role="img" aria-label="DRA concentration at Dahshour over time"></svg></div></div>
+  <div class="leg"><span><i style="background:var(--dra)"></i><i style="background:var(--dra2)"></i>Actual, tank level over 4 h</span><span><i style="background:var(--dra);height:1px"></i><i style="background:var(--dra2);height:1px"></i>Totalizer, hour by hour</span><span><i class="d" style="border-color:var(--ink)"></i>Planned, from the log</span></div>
   <div class="scroll tbl"><table id="actT"></table></div><div class="cards" id="actC"></div>
   <div id="actOW"><p class="ct" style="margin-top:18px">Outcome at each dose</p><div class="scroll tbl"><table id="actO"></table></div><div class="cards" id="actOC"></div></div>
   <p class="note" id="actN"></p>
@@ -879,6 +882,7 @@ function drawAct(){
   $("actO").innerHTML=`<thead><tr>${oh.map(h=>`<th>${h}</th>`).join("")}<th style="text-align:left">Note</th></tr></thead><tbody>${O.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${wn(r)}</td><td>${r.q==null?"–":Math.round(r.q).toLocaleString("en-US")}</td><td>${gn(r)}</td><td>${pq(r.dr1)}</td><td>${pq(r.dr2)}</td><td><b>${pq(r.dr)}</b></td><td class="w">${esc(r.note)}</td></tr>`).join("")}</tbody>`;
   $("actOC").innerHTML=O.map(r=>`<div class="card"><div class="t"><span>${esc(r.name)}</span><small>${wn(r)}</small></div><div class="kv">${kv("Flow m³/h",r.q==null?"–":Math.round(r.q).toLocaleString("en-US"))}${kv("Flow vs baseline",gn(r))}${kv("DR whole line",pq(r.dr))}${kv("DR AS→DH",pq(r.dr1))}${kv("DR DH→SK",pq(r.dr2))}</div>${r.note?`<div class="m" style="margin:8px 0 0">${esc(r.note)}</div>`:""}</div>`).join("");
   $("actN").textContent="Actual use is the fall in the skid tank level with refills added back"+(SKID.refills.length?` (${SKID.refills.map(r=>`${r.st==="AS"?"Ain Sukhna":"Dahshour"} ${Math.round(r.L).toLocaleString("en-US")} L on ${df(skT(r.to))}`).join("; ")})`:"")+". Planned use is the logged injection rate over the same hours, as in the table above. Both ppm figures use the logged line flow. Remaining by actual use and the trial allowance take the planned rate for the hours before the first and after the last skid reading.";
+  drawTrend(ser);
   // cumulative use, planned (dashed) and actual (solid)
   const svg=$("actS"),W=svg.clientWidth||800,H=240,l=64,Rm=64,T=12,B=28,t0=Math.min(...ser.map(s=>s.pl[0][0])),t1=Math.max(...ser.map(s=>s.pl[s.pl.length-1][0])),mx=Math.max(1,...ser.flatMap(s=>[...s.pl,...s.ac].map(p=>p[1]))),m=Math.pow(10,Math.floor(Math.log10(mx))),sp=mx/m>5?2*m:mx/m>2?m:m/2,ym=Math.ceil(mx/sp)*sp,X=t=>l+(W-l-Rm)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-v/ym);
   let g="";for(let v=0;v<=ym+1e-9;v+=sp)g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v).toLocaleString("en-US")}</text><text x="${W-Rm+6}" y="${Y(v)+4}">${Math.round(v/GAL).toLocaleString("en-US")}</text>`;
@@ -888,6 +892,27 @@ function drawAct(){
   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
   HOV.actS={W,H,L:l,R:Rm,T,B,f:x=>{const t=Math.min(t1,Math.max(t0,t0+(x-l)/(W-l-Rm)*(t1-t0)));let n=ser[0].S[0];for(const s of ser[0].S)if(Math.abs(s.t-t)<Math.abs(n.t-t))n=s;
     return{gx:X(n.t),html:`<div class="h">${df(n.t)}</div>`+ser.map(s=>{let q=s.S[0];for(const r of s.S)if(Math.abs(r.t-n.t)<Math.abs(q.t-n.t))q=r;return`<div><i style="background:${s.col}"></i>${s.nm}: actual <b>${L(q.used)}</b> · planned ${L(planAt(s.k,q.t).L-s.p0)}</div>`}).join("")}}};
+}
+// rate and ppm trends at each station: logged run (dashed), tank over up to 4 h (solid), totalizer between readings (thin)
+function drawTrend(ser){
+  const df=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`},WIN=4.1*3.6e6;
+  const D=ser.map(s=>{const S=s.S.filter((r,i)=>!i||r.used>=s.S[i-1].used),V=t=>planAt(s.k,t).V,tk=[],to=[];// a level that rises with no refill is left out
+    S.forEach((r,i)=>{let j=i;while(j>0&&S[j-1].set===r.set&&r.t-S[j-1].t<=WIN)j--;const h=(r.t-S[j].t)/3.6e6;if(h>=1.9)tk.push({t:r.t,r:(r.used-S[j].used)/h,c:(r.used-S[j].used)/(V(r.t)-V(S[j].t))*1000,g:r.set})});
+    s.S.forEach((r,i)=>{const p=s.S[i-1];if(!p||r.tot==null||p.tot==null||p.set!==r.set)return;const h=(r.t-p.t)/3.6e6;if(h>=.7)to.push({t:r.t,r:(r.tot-p.tot)/h,c:(r.tot-p.tot)/(V(r.t)-V(p.t))*1000,g:r.set})});
+    const a=s.S[0].t,b=s.S[s.S.length-1].t,at=t=>{let q=INVR[0];for(const x of INVR){if(x.x.t<=t)q=x;else break}const r=s.k==="A"?q.rA:q.rD;return{t,r,c:r/q.x.q*1000}};
+    return{s,tk,to,a,b,at,pl:[at(a),...INVR.filter(x=>x.x.t>a&&x.x.t<b).map(x=>at(x.x.t))]}});
+  for(const [m,dg] of [["r",1],["c",2]]){
+    const mx=Math.max(1,...D.flatMap(d=>[...d.tk,...d.to,...d.pl].map(p=>p[m]))),st=mx>40?20:mx>20?10:mx>8?2:1,ym=Math.ceil(mx*1.05/st)*st;
+    D.forEach((d,n)=>{const id="act"+m+n,svg=$(id),W=svg.clientWidth||560,H=230,l=40,Rm=m==="r"?40:14,T=12,B=28,X=t=>l+(W-l-Rm)*(t-d.a)/(d.b-d.a),Y=v=>T+(H-T-B)*(1-v/ym);
+      let g="";for(let v=0;v<=ym+1e-9;v+=st)g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`+(m==="r"?`<text x="${W-Rm+6}" y="${Y(v)+4}">${(v/GAL).toFixed(1)}</text>`:"");
+      const nT=W<460?1:3;for(let i=0;i<=nT;i++){const t=d.a+(d.b-d.a)*i/nT;g+=`<text x="${X(t)}" y="${H-8}" text-anchor="${i===0?"start":i===nT?"end":"middle"}">${df(t)}</text>`}
+      const line=(p,w,o,ds)=>{let s="",g0=null;for(const q of p){s+=(q.g!==g0?"M":"L")+X(q.t).toFixed(1)+","+Y(q[m]).toFixed(1);g0=q.g}return`<path d="${s}" fill="none" stroke="${d.s.col}" stroke-width="${w}" opacity="${o}"${ds?' stroke-dasharray="6 4"':""}/>`};
+      let ps="";d.pl.forEach((q,i)=>{const x1=i+1<d.pl.length?d.pl[i+1].t:d.b;ps+=(i?"L":"M")+X(q.t).toFixed(1)+","+Y(q[m]).toFixed(1)+"L"+X(x1).toFixed(1)+","+Y(q[m]).toFixed(1)});
+      g+=line(d.to,1.2,.55)+line(d.tk,2.8,1)+`<path d="${ps}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+      svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+      const u=m==="r"?" L/h":" ppm",fm=v=>`<b>${v.toFixed(dg)}${u}</b>`+(m==="r"?` <small class="g">${(v/GAL).toFixed(1)} gal/h</small>`:"");
+      HOV[id]={W,H,L:l,R:Rm,T,B,f:x=>{const t=Math.min(d.b,Math.max(d.a,d.a+(x-l)/(W-l-Rm)*(d.b-d.a)));let n=d.s.S[0];for(const r of d.s.S)if(Math.abs(r.t-t)<Math.abs(n.t-t))n=r;const a=d.tk.find(r=>r.t===n.t),o=d.to.find(r=>r.t===n.t);
+        return{gx:X(n.t),html:`<div class="h">${d.s.nm} · ${df(n.t)}</div><div>Tank, 4 h average: ${a?fm(a[m]):"–"}</div><div>Totalizer: ${o?fm(o[m]):"–"}</div><div>Planned (logged): ${fm(d.at(n.t)[m])}</div>`}}}})}
 }
 let skidBusy=false;
 async function skidLoad(){
@@ -943,7 +968,7 @@ function hovAt(el,cx,cy){const h=HOV[el.id];if(!h)return hideTip();const r=el.ge
   ctip.innerHTML=o.html;ctip.style.display="block";const tw=ctip.offsetWidth,th=ctip.offsetHeight;let lx=cx+14,ly=cy+14;if(lx+tw>innerWidth-8)lx=cx-tw-14;if(ly+th>innerHeight-8)ly=cy-th-14;ctip.style.left=Math.max(8,lx)+"px";ctip.style.top=Math.max(8,ly)+"px";
   let gl=el.querySelector(".hvl");if(!gl){gl=document.createElementNS("http://www.w3.org/2000/svg","line");gl.setAttribute("class","hvl");el.appendChild(gl)}
   if(o.gx!=null){gl.setAttribute("x1",o.gx);gl.setAttribute("x2",o.gx);gl.setAttribute("y1",h.T);gl.setAttribute("y2",h.H-h.B);gl.style.display=""}else gl.style.display="none"}
-["chart","hgl","tl","cv0","cv1","invC","actS"].forEach(id=>{const el=$(id);if(!el)return;el.addEventListener("mousemove",e=>hovAt(el,e.clientX,e.clientY));el.addEventListener("mouseleave",hideTip);
+["chart","hgl","tl","cv0","cv1","invC","actS","actr0","actr1","actc0","actc1"].forEach(id=>{const el=$(id);if(!el)return;el.addEventListener("mousemove",e=>hovAt(el,e.clientX,e.clientY));el.addEventListener("mouseleave",hideTip);
   el.addEventListener("touchstart",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true});el.addEventListener("touchmove",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true})});
 document.addEventListener("touchstart",e=>{if(!e.target.closest("svg.chart"))hideTip()},{passive:true});addEventListener("scroll",hideTip,{passive:true});
 const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("tl"));ro.observe($("cv0"));
