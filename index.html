@@ -427,12 +427,12 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="row"><button class="sec" type="button" id="rfAll"></button><span class="note" id="rfN"></span></div></div>
 
   <details class="own" id="tkD"><summary>Tank level and refill settings</summary>
-  <form class="ivf" id="tkLF" novalidate><p class="note" style="margin:0">After a refill or a dip, enter the level now in the tank. The notices count down from the latest level.</p>
-    <div class="grid"><label>Tank<select id="tkS"><option value="AS">Ain Sukhna</option><option value="DH">Dahshour</option></select></label><label>Date and time<input type="datetime-local" id="tkT"></label><label>Level (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkL"></label></div>
+  <form class="ivf" id="tkLF" novalidate><p class="note" style="margin:0">Enter a tank level at any time. The fall since the last reading replaces the logged use for that time, so use to date, station stock and usage by run are corrected. For a refill, enter the level before and after.</p>
+    <div class="grid"><label>Tank<select id="tkS"><option value="AS">Ain Sukhna</option><option value="DH">Dahshour</option></select></label><label>Date and time<input type="datetime-local" id="tkT"></label><label>Level read (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkL"></label><label>Level after refill (L), only if refilled<input type="number" step="any" min="0" inputmode="decimal" id="tkA"></label></div>
     <div class="row"><button class="pri" type="submit">Save level</button><span class="note" id="tkM" role="status"></span></div><div id="tkList"></div></form>
   <form class="ivf" id="tkCF" novalidate>
-    <div class="grid"><label>Full level, Ain Sukhna (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCA"></label><label>Full level, Dahshour (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCD"></label><label>Refill when the tank is at (% of full)<input type="number" step="any" min="0" max="90" inputmode="decimal" id="tkP" placeholder="20"></label><label>Notify this many days before<input type="number" step="any" min="0" inputmode="decimal" id="tkD0" placeholder="2"></label></div>
-    <div class="row"><button class="sec" type="submit">Save settings</button><span class="note" id="tkCM" role="status">Left blank, full is the highest level read so far.</span></div></form></details>
+    <div class="grid"><label>Full level, Ain Sukhna (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCA"></label><label>Full level, Dahshour (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkCD"></label><label>Refill when the tank is at (% of full)<input type="number" step="any" min="0" max="90" inputmode="decimal" id="tkP" placeholder="20"></label></div>
+    <div class="row"><button class="sec" type="submit">Save settings</button><span class="note" id="tkCM" role="status">The refill alarm starts 24 hours before the tank reaches this level. Left blank, full is the highest level read so far.</span></div></form></details>
 
   <details id="runD"><summary>Usage by run</summary>
   <label class="tll rfl">Show<select class="rfsel" data-rf="inv" aria-label="Runs shown in the DRA inventory table"></select></label>
@@ -849,12 +849,13 @@ function drawInv(){
   if(!$("invT"))return;
   rfSel("inv");const ev=tlEvents(),now=Date.now(),u=1,ul="L",fv=v=>v==null||!isFinite(v)?"–":`${Math.round(v).toLocaleString("en-US")} L<small class="g">${Math.round(v/GAL).toLocaleString("en-US")} gal</small>`,fr=v=>v==null||!isFinite(v)?"–":`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`;
   const gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),sA=gS(cfg.stockASg,cfg.stockAS),sD=gS(cfg.stockDHg,cfg.stockDH);
-  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry runs to now), using the same entries as the DRA filling plots (from ${String((cfg&&cfg.tlstart)||"DRA-3")} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow. Opening stocks are set in Set-up, in gallons.`;
+  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry runs to now), using the same entries as the DRA filling plots (from ${String((cfg&&cfg.tlstart)||"DRA-3")} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow.${canPlan()?" Between two tank readings the measured fall in level is used instead, spread over the runs in between by their logged injection; the rates shown stay as logged.":""} Opening stocks are set in Set-up, in gallons.`;
   if(!ev.length){INVR=null;drawAct();$("invT").innerHTML="";$("invCards").innerHTML="";$("invN").textContent="Appears once DRA entries with flow, date and time are logged.";drawStatus();return}
   let cA=0,cD=0;const rows=[];
   ev.forEach((x,i)=>{const t1=i+1<ev.length?ev[i+1].t:Math.max(now,x.t),h=Math.max(0,(t1-x.t)/3.6e6),rA=x.ca*x.q/1000,rD=x.cd*x.q/1000,a0=cA,d0=cD;cA+=rA*h;cD+=rD*h;rows.push({x,t1,h,rA,rD,a0,d0,cA,cD,open:i+1>=ev.length})});
-  INVR=rows;drawAct();
+  INVR=rows.map(r=>({...r}));drawAct();
   const last=rows[rows.length-1],rem=(st,c,k,t)=>st==null?null:st-c+dlvd(k,t);
+  {const PA=useCurve("AS","A",now),PD=useCurve("DH","D",now);rows.forEach(r=>{r.a0=cumAt(PA,r.x.t);r.cA=cumAt(PA,r.t1);r.d0=cumAt(PD,r.x.t);r.cD=cumAt(PD,r.t1)})}
   const df=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
   const rfI=rfIds("inv");let R=[...rows].reverse().filter(r=>!rfI||rfI.has(r.x.e.id));if(!R.length)R=[rows[rows.length-1]];
   $("invT").innerHTML=`<thead><tr><th>Run ID</th><th>From</th><th>To</th><th>Hours</th><th>AS rate</th><th>DH rate</th><th>AS used</th><th>DH used</th><th>AS cumulative</th><th>DH cumulative</th><th>AS remaining</th><th>DH remaining</th></tr></thead><tbody>${R.map(r=>`<tr data-id="${esc(rid(r.x.e))}" data-t="${r.x.t}"><td><b>${esc(rid(r.x.e))}</b></td><td data-v="${r.x.t}">${df(r.x.t)}</td><td data-v="${r.open?now:r.t1}">${r.open?"now":df(r.t1)}</td><td>${r.h.toFixed(1)}</td><td>${fr(r.rA)}</td><td>${fr(r.rD)}</td><td>${fv(r.cA-r.a0)}</td><td>${fv(r.cD-r.d0)}</td><td>${fv(r.cA)}</td><td>${fv(r.cD)}</td><td>${fv(rem(sA,r.cA,"AS",r.t1))}</td><td>${fv(rem(sD,r.cD,"DH",r.t1))}</td></tr>`).join("")}</tbody>`;
@@ -862,10 +863,24 @@ function drawInv(){
   drawStatus();
 }
 // ---------- stock and tank status, trends and refill notices
-// PLN = the DRA Planner plan, TNK = skid tank settings and hand-entered levels {capAS,capDH,pct,notice,levels:[{st,t,L}]}; both owner only (dra_plan rows "main" and "tanks")
+// PLN = the DRA Planner plan, TNK = skid tank settings and hand-entered levels {capAS,capDH,pct,levels:[{st,t,L,to}]}, to = level after a refill at that time; both owner only (dra_plan rows "main" and "tanks")
 let PLN=null,TNK=tankClean(),STS=null,rfOpen=false;
 function planClean(o){return o&&Array.isArray(o.periods)&&o.periods.length?{set:o.set||{},ships:Array.isArray(o.ships)?o.ships:[],periods:o.periods.filter(p=>p&&/^\d{4}-\d\d-\d\d$/.test(p.from)&&/^\d{4}-\d\d-\d\d$/.test(p.to)&&p.to>=p.from)}:null}
-function tankClean(o){o=o||{};return{capAS:num(o.capAS),capDH:num(o.capDH),pct:num(o.pct),notice:num(o.notice),levels:(Array.isArray(o.levels)?o.levels:[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r.t)&&num(r.L)>=0&&num(r.L)!=null).map(r=>({st:r.st,t:r.t,L:num(r.L)}))}}
+function tankClean(o){o=o||{};return{capAS:num(o.capAS),capDH:num(o.capDH),pct:num(o.pct),levels:(Array.isArray(o.levels)?o.levels:[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r.t)&&num(r.L)>=0&&num(r.L)!=null).map(r=>({st:r.st,t:r.t,L:num(r.L),...(num(r.to)>num(r.L)?{to:num(r.to)}:{})}))}}
+// use since a tank reading (time ta, level La) up to now: between typed levels it is the measured fall, spread over the logged injection; after the last one it is the logged rate
+function useSince(st,k,ta,La,now){
+  const P=[],lg=(a,b)=>planAt(k,b).L-planAt(k,a).L,cuts=(a,b)=>INVR.map(r=>r.x.t).filter(t=>t>a&&t<b);let t=ta,L=La,C=0,last=null;
+  for(const r of TNK.levels.filter(r=>r.st===st&&skT(r.t)>ta&&skT(r.t)<=now+6e4).sort((a,b)=>a.t<b.t?-1:1)){
+    const e=skT(r.t),l=lg(t,e),fall=L-r.L,use=fall>=0?fall:l;// a level that rose with no refill entered: a refill is assumed and the logged use kept
+    for(const c of cuts(t,e))P.push([c,C+use*(l>0?lg(t,c)/l:(c-t)/(e-t))]);
+    last={use,log:l,h:(e-t)/36e5,rise:fall<0};C+=use;P.push([e,C]);t=e;L=r.to??r.L}
+  if(now>t){for(const c of [...cuts(t,now),now])P.push([c,C+lg(t,c)])}
+  return{P,C:P.length?P[P.length-1][1]:0,last}}
+// litres used at a station against time: skid readings, then typed tank levels, then the logged rate
+function useCurve(st,k,now){
+  if(!INVR)return[];const own=canPlan();if(own&&ACT&&ACT[st])return ACT[st];
+  const f=own?TNK.levels.filter(r=>r.st===st&&skT(r.t)>=INVR[0].x.t&&skT(r.t)<=now).sort((a,b)=>a.t<b.t?-1:1)[0]:null,e=f?skT(f.t):now,P=[...INVR.map(r=>r.x.t).filter(t=>t<e),e].map(t=>[t,planAt(k,t).L]);
+  if(!f)return P;const c=planAt(k,e).L;return[...P,...useSince(st,k,e,f.to??f.L,now).P.map(p=>[p[0],c+p[1]])]}
 const DAYMS=864e5,dKey=t=>{const d=new Date(t);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`},nextDay=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime()};
 const perOf=k=>{let r=null;if(PLN)for(const p of PLN.periods)if(k>=p.from&&k<=p.to)r=p;return r};// where periods overlap the lower row counts, as in the planner
 function perUse(p){const o={A:0,D:0},h=Math.min(24,num(p.hrs)??24);for(const i of [1,2]){const q=Math.max(0,num(p["q"+i])||0),a=Math.max(0,num(p["a"+i])||0),d=Math.max(0,num(p["d"+i])||0),u=num(p["u"+i]);
@@ -901,10 +916,10 @@ const nL=v=>Math.round(v).toLocaleString("en-US"),dY=t=>{const d=new Date(t);ret
 function drawStatus(){
   if(!$("invSt"))return;
   const now=Date.now(),last=INVR&&INVR[INVR.length-1],own=canPlan(),gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),stk={AS:gS(cfg.stockASg,cfg.stockAS),DH:gS(cfg.stockDHg,cfg.stockDH)};
-  const F=ahead(now,last?last.rA:0,last?last.rD:0),pct0=TNK.pct??20,note=TNK.notice??2,SH=own?shipList(now):[],EX=SH.filter(x=>!x.done&&x.t<F.end),L=(v,s="")=>v==null||!isFinite(v)?"–":`${nL(v)} L<small class="g">${nL(v/GAL)} gal${s}</small>`;
+  const F=ahead(now,last?last.rA:0,last?last.rD:0),pct0=TNK.pct??20,SH=own?shipList(now):[],EX=SH.filter(x=>!x.done&&x.t<F.end),L=(v,s="")=>v==null||!isFinite(v)?"–":`${nL(v)} L<small class="g">${nL(v/GAL)} gal${s}</small>`;
   const D=SKST.map(([st,nm,col,,k])=>{
-    const P=own&&ACT&&ACT[st]?ACT[st]:INVR?[[INVR[0].x.t,0],...INVR.map(r=>[Math.min(now,r.t1),planAt(k,Math.min(now,r.t1)).L])]:[],used=cumAt(P,now);
-    const rd=[...(own&&SKID?SKID[st].map(r=>[skT(r.t),r.tank]):[]),...(own?TNK.levels.filter(r=>r.st===st).map(r=>[skT(r.t),r.L]):[])].sort((a,b)=>a[0]-b[0]),an=rd[rd.length-1]||null;
+    const P=useCurve(st,k,now),used=cumAt(P,now);
+    const rd=[...(own&&SKID?SKID[st].map(r=>[skT(r.t),r.tank]):[]),...(own?TNK.levels.filter(r=>r.st===st).flatMap(r=>[[skT(r.t),r.L],...(r.to!=null?[[skT(r.t),r.to]]:[])]):[])].sort((a,b)=>a[0]-b[0]),an=rd[rd.length-1]||null;
     const lv=an?Math.max(0,an[1]-(INVR?Math.max(0,planAt(k,Math.max(now,an[0])).L-planAt(k,an[0]).L):0)):null,s0=own&&SKID&&SKID.start&&SKID.start[st],hi=Math.max(0,...rd.map(r=>r[1]),s0?s0.tank:0),full=TNK["cap"+st]>0?TNK["cap"+st]:hi,min=full*pct0/100;
     const dl=own?SH.filter(x=>x.done&&INVR&&x.plan>INVR[0].x.t&&x[st]>0):[],open=stk[st]==null?null:stk[st]+dl.reduce((s,x)=>s+x[st],0),arr=EX.filter(x=>x[st]>0).map(x=>({t:x.t,q:x[st],x})),left=open==null?null:Math.max(0,open-used),r=last?(k==="A"?last.rA:last.rD):0,run=runOn(k,F.steps,full>0?lv:null,left,full,min,arr);
     return{st,nm,col,k,P,used,rd,an,lv,full,min,cap:TNK["cap"+st]>0,left,open,base:stk[st],dl,arr,r,ppm:last?(k==="A"?last.x.ca:last.x.cd):0,d24:used-cumAt(P,now-DAYMS),run}});
@@ -915,7 +930,7 @@ function drawStatus(){
   for(const d of D){
     if(own&&d.lv!=null&&d.full>0){const R=d.run.R[0],q=v=>`${nL(v)} L (${nL(v/GAL)} gal)`;
       if(d.lv<=d.min)add("crit","Refill now",`<b>${d.nm} tank</b> is at about ${q(d.lv)}, at or below its refill level of ${nL(d.min)} L.${d.left!=null&&d.left-d.lv<1?" No stock is left at the station to fill it.":` Add about ${q(Math.min(d.full-d.lv,d.left==null?Infinity:d.left-d.lv))} to fill it.`}`);
-      else if(R)add(R.t-now<=note*DAYMS?"warn":"ok",R.t-now<=note*DAYMS?"Refill soon":"OK",`<b>${d.nm} tank</b>: refill by ${dT(R.t)}, ${inT(R.t-now)}. Add about ${q(R.add)}.${d.run.R[1]?` The next refill is then due ${dY(d.run.R[1].t)}.`:""}`);
+      else if(R)add(R.t-now<=DAYMS?"warn":"ok",R.t-now<=DAYMS?"Refill soon":"OK",`<b>${d.nm} tank</b>: refill by ${dT(R.t)}, ${inT(R.t-now)}. Add about ${q(R.add)}.${d.run.R[1]?` The next refill is then due ${dY(d.run.R[1].t)}.`:""}`);
       else if(d.run.dry!=null)add("crit","Runs dry",`<b>${d.nm} tank</b> runs dry on ${dT(d.run.dry)}, with no stock left at the station to refill it.`);
       else add("ok","OK",`<b>${d.nm} tank</b>: no refill needed before ${dY(F.end)}.`)}
     const o=d.run.out,sq=a=>`${nL(a.q/GAL)} gal on ${dY(a.t)}`;
@@ -979,9 +994,16 @@ function drawTr(){
 }
 // ---------- hand-entered tank levels and refill settings (owner only)
 function tankForm(){
-  const f=$("tkCF");if(!f.contains(document.activeElement))for(const [i,k] of [["tkCA","capAS"],["tkCD","capDH"],["tkP","pct"],["tkD0","notice"]])$(i).value=TNK[k]??"";
+  const f=$("tkCF");if(!f.contains(document.activeElement))for(const [i,k] of [["tkCA","capAS"],["tkCD","capDH"],["tkP","pct"]])$(i).value=TNK[k]??"";
   if(!$("tkT").value)$("tkT").value=nowLocal().join("T");
-  $("tkList").innerHTML=[...TNK.levels].sort((a,b)=>a.t<b.t?1:-1).slice(0,5).map(r=>`<div class="mem"><span>${r.st==="AS"?"Ain Sukhna":"Dahshour"} · ${nL(r.L)} L · ${dT(skT(r.t))}</span><button class="sec" type="button" data-tk="${r.st}|${r.t}">Remove</button></div>`).join("")}
+  $("tkList").innerHTML=[...TNK.levels].sort((a,b)=>a.t<b.t?1:-1).slice(0,5).map(r=>`<div class="mem"><span>${r.st==="AS"?"Ain Sukhna":"Dahshour"} · ${nL(r.L)} L${r.to!=null?` → ${nL(r.to)} L, refilled`:""} · ${dT(skT(r.t))}</span><button class="sec" type="button" data-tk="${r.st}|${r.t}">Remove</button></div>`).join("")}
+// what a typed level did to the use since the reading before it
+function useNote(st,t){
+  if(!INVR)return"";const e=skT(t),k=st==="AS"?"A":"D",R=SKID?SKID[st]:null,b=R&&R[R.length-1];
+  if(b&&skT(b.t)>=e)return"Skid readings already cover this time, so use is not changed.";
+  const f=b?null:TNK.levels.filter(r=>r.st===st&&skT(r.t)>=INVR[0].x.t).sort((a,c)=>a.t<c.t?-1:1)[0];if(!b&&(!f||f.t===t))return"Use is measured from this level on.";
+  const c=useSince(st,k,b?skT(b.t):skT(f.t),b?b.tank:f.to??f.L,e).last;if(!c)return"";
+  return c.rise?`This is above the last reading, so a refill is assumed and the logged use of ${nL(c.log)} L is kept. Enter the level before the refill too to correct it.`:`Used since the last reading: ${nL(c.use)} L measured, ${nL(c.log)} L logged${c.log>0?` (${c.use>=c.log?"+":"−"}${Math.abs((c.use/c.log-1)*100).toFixed(0)}%)`:""}.`}
 async function tankSave(fn){
   if(!sb||!user||!canPlan()||!navigator.onLine)throw new Error("sign in as the owner and be online");
   const g=await sb.from("dra_plan").select("data").eq("id","tanks").maybeSingle();if(g.error)throw new Error(g.error.message);
@@ -989,12 +1011,12 @@ async function tankSave(fn){
   const r=await sb.from("dra_plan").upsert({id:"tanks",data:n,updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw new Error(r.error.message);
   TNK=n;tankForm();drawInv();applySort()}
 $("tkGo").onclick=()=>{$("tkD").open=true;$("tkT").value=nowLocal().join("T");$("tkD").scrollIntoView({block:"center"});$("tkL").focus({preventScroll:true})};
-$("tkLF").addEventListener("submit",async e=>{e.preventDefault();const m=$("tkM"),st=$("tkS").value,t=$("tkT").value.slice(0,16),L=num($("tkL").value),cap=TNK["cap"+st];
-  if(!t||L==null||L<0){m.textContent="Enter the date, time and level in litres.";return}if(skT(t)>Date.now()+3e5){m.textContent="The time is in the future.";return}if(cap>0&&L>cap*1.05){m.textContent=`That is above the full level of ${nL(cap)} L.`;return}
-  m.textContent="Saving…";try{await tankSave(n=>{n.levels=n.levels.filter(r=>!(r.st===st&&r.t===t));n.levels.push({st,t,L})});$("tkL").value="";m.textContent=`Saved: ${st==="AS"?"Ain Sukhna":"Dahshour"} at ${nL(L)} L.`}catch(x){m.textContent="Not saved: "+x.message}});
+$("tkLF").addEventListener("submit",async e=>{e.preventDefault();const m=$("tkM"),st=$("tkS").value,t=$("tkT").value.slice(0,16),L=num($("tkL").value),to=num($("tkA").value),cap=TNK["cap"+st];
+  if(!t||L==null||L<0){m.textContent="Enter the date, time and level in litres.";return}if(skT(t)>Date.now()+3e5){m.textContent="The time is in the future.";return}if(to!=null&&to<=L){m.textContent="The level after a refill must be above the level read before it.";return}if(cap>0&&Math.max(L,to||0)>cap*1.05){m.textContent=`That is above the full level of ${nL(cap)} L.`;return}
+  m.textContent="Saving…";try{await tankSave(n=>{n.levels=n.levels.filter(r=>!(r.st===st&&r.t===t));n.levels.push({st,t,L,...(to!=null?{to}:{})})});$("tkL").value=$("tkA").value="";m.textContent=`Saved: ${st==="AS"?"Ain Sukhna":"Dahshour"} at ${nL(L)} L${to!=null?`, refilled to ${nL(to)} L`:""}. ${useNote(st,t)}`}catch(x){m.textContent="Not saved: "+x.message}});
 $("tkList").addEventListener("click",async e=>{const b=e.target.closest("button[data-tk]");if(!b)return;const [st,t]=b.dataset.tk.split("|");try{await tankSave(n=>{n.levels=n.levels.filter(r=>!(r.st===st&&r.t===t))});$("tkM").textContent="Level removed."}catch(x){$("tkM").textContent="Not removed: "+x.message}});
 $("tkCF").addEventListener("submit",async e=>{e.preventDefault();const m=$("tkCM"),p=num($("tkP").value);if(p!=null&&(p<0||p>90)){m.textContent="The refill level must be between 0 and 90%.";return}
-  m.textContent="Saving…";try{await tankSave(n=>{n.capAS=num($("tkCA").value);n.capDH=num($("tkCD").value);n.pct=p;n.notice=num($("tkD0").value)});m.textContent="Settings saved."}catch(x){m.textContent="Not saved: "+x.message}});
+  m.textContent="Saving…";try{await tankSave(n=>{n.capAS=num($("tkCA").value);n.capDH=num($("tkCD").value);n.pct=p});m.textContent="Settings saved."}catch(x){m.textContent="Not saved: "+x.message}});
 // ---------- actual use (dosing skid readings) against the planned run (logged injection rates). Owner only.
 // start (optional, per station) = {t,tank,added}: level when injection began and litres added before the first reading
 // SKID = {AS:[{t,set,tot,tank}],DH:[…],start:{AS,DH},refills:[{st,from,to,L}],outcomes:[…]}; t is local "YYYY-MM-DDTHH:MM", tank and totalizer in litres
@@ -1026,8 +1048,8 @@ function drawAct(){
     const S=skidSeries(st),a=S[0],b=S[S.length-1],mk=(x,y,lab,cls)=>{const p0=planAt(k,x.t),p1=planAt(k,y.t),h=(y.t-x.t)/3.6e6,V=p1.V-p0.V,pl=p1.L-p0.L,ac=y.used-x.used,to=y.tot!=null&&x.tot!=null?y.tot-x.tot:null;return{st:nm,lab,cls,f:x.t,t:y.t,h,pl,ac,to,pr:pl/h,ar:h<1?null:ac/h,pc:V>0?pl/V*1000:null,acc:V>0&&h>=1?ac/V*1000:null,d:pl>0&&h>=1?ac/pl-1:null}};// under an hour the tank step is too coarse for a rate
     for(const s of skidSteps(S))rows.push(mk(s.a,s.b,s.chg?"Changeover":`Setpoint ${s.set} L/h`,""));
     const T=mk(a,b,"Whole period","tot");rows.push(T);sum.push(T);
-    const now=Date.now(),sb0=(SKID.start||{})[st],sm=sb0&&sb0.tank+sb0.added-a.tank>=0&&skT(sb0.t)<a.t,pre=sm?sb0.tank+sb0.added-a.tank:planAt(k,a.t).L,post=Math.max(0,planAt(k,Math.max(now,b.t)).L-planAt(k,b.t).L);
-    used+=pre+T.ac+post;ACT[st]=[[Math.min(a.t,INVR[0].x.t,sm?skT(sb0.t):Infinity),0],...S.map(r=>[r.t,pre+r.used]),...(now>b.t?INVR.map(r=>r.x.t).filter(t=>t>b.t&&t<now).concat(now).map(t=>[t,pre+T.ac+planAt(k,t).L-planAt(k,b.t).L]):[])];
+    const now=Date.now(),sb0=(SKID.start||{})[st],sm=sb0&&sb0.tank+sb0.added-a.tank>=0&&skT(sb0.t)<a.t,pre=sm?sb0.tank+sb0.added-a.tank:planAt(k,a.t).L,ch=useSince(st,k,b.t,b.tank,now),post=ch.C;
+    used+=pre+T.ac+post;ACT[st]=[[Math.min(a.t,INVR[0].x.t,sm?skT(sb0.t):Infinity),0],...S.map(r=>[r.t,pre+r.used]),...ch.P.map(p=>[p[0],pre+T.ac+p[1]])];
     parts.push({nm,pre,sm,sb0,ac:T.ac,post,f:a.t,t:b.t,now:Math.max(now,b.t)});
     kp+=tile(`Actual use, ${nm}`,L(T.ac),`planned ${Math.round(T.pl).toLocaleString("en-US")} L, ${pc(T.d)}`);
     const p0=planAt(k,a.t).L,pt=[a.t,...INVR.map(r=>r.x.t).filter(t=>t>a.t&&t<b.t),b.t].map(t=>[t,planAt(k,t).L-p0]);
@@ -1037,7 +1059,7 @@ function drawAct(){
   {const m=t=>`<small class="g">${t}</small>`,al=SKID.allowGal>0?SKID.allowGal*GAL:null,sm=k=>parts.reduce((x,p)=>x+p[k],0),ln=(h,k,n)=>`<tr><td style="white-space:normal">${h}</td>${parts.map(p=>`<td>${L(p[k])}${n?m(n(p)):""}</td>`).join("")}<td>${L(sm(k))}</td></tr>`,tot=p=>p.pre+p.ac+p.post;
   $("actB").innerHTML=`<thead><tr><th>DRA used in the trial</th>${parts.map(p=>`<th>${p.nm}</th>`).join("")}<th>Both stations</th></tr></thead><tbody>`
     +ln("Before the first skid reading","pre",p=>p.sm?`from ${df(skT(p.sb0.t))}: ${p.sb0.tank.toLocaleString("en-US")} L${p.sb0.added?" + "+p.sb0.added+" added":""}`:"logged rate × hours")
-    +ln("Measured from the skid tank","ac",p=>`${df(p.f)} – ${df(p.t)}`)+ln("Since the last skid reading (logged rate × hours)","post",p=>`${df(p.t)} – ${df(p.now)}`)
+    +ln("Measured from the skid tank","ac",p=>`${df(p.f)} – ${df(p.t)}`)+ln("Since the last skid reading (tank levels entered, then logged rate × hours)","post",p=>`${df(p.t)} – ${df(p.now)}`)
     +`<tr style="background:var(--plane);font-weight:700"><td>Total used</td>${parts.map(p=>`<td>${L(tot(p))}</td>`).join("")}<td>${L(used)}</td></tr>`
     +(al?`<tr style="font-weight:700"><td>${al>=used?"Left of":"Over"} the ${SKID.allowGal.toLocaleString("en-US")} gal allowance</td>${parts.map(()=>"<td></td>").join("")}<td>${L(Math.abs(al-used))}</td></tr>`:"")+"</tbody>"}
   const c=["Station","Step","From","To","Hours","Planned rate","Actual rate","Planned use","Actual use","Actual vs planned","By totalizer","Planned ppm","Actual ppm"];
@@ -1048,7 +1070,7 @@ function drawAct(){
   const oh=["Dose","Readings used","Flow m³/h","Flow vs baseline","DR AS→DH","DR DH→SK","DR whole line"],wn=r=>r.from&&r.to?df(skT(r.from))+" – "+df(skT(r.to)):"–",gn=r=>r.gain==null?"–":(r.gain>=0?"+":"−")+pq(Math.abs(r.gain));
   $("actO").innerHTML=`<thead><tr>${oh.map(h=>`<th>${h}</th>`).join("")}<th style="text-align:left">Note</th></tr></thead><tbody>${O.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${wn(r)}</td><td>${r.q==null?"–":Math.round(r.q).toLocaleString("en-US")}</td><td>${gn(r)}</td><td>${pq(r.dr1)}</td><td>${pq(r.dr2)}</td><td><b>${pq(r.dr)}</b></td><td class="w">${esc(r.note)}</td></tr>`).join("")}</tbody>`;
   $("actOC").innerHTML=O.map(r=>`<div class="card"><div class="t"><span>${esc(r.name)}</span><small>${wn(r)}</small></div><div class="kv">${kv("Flow m³/h",r.q==null?"–":Math.round(r.q).toLocaleString("en-US"))}${kv("Flow vs baseline",gn(r))}${kv("DR whole line",pq(r.dr))}${kv("DR AS→DH",pq(r.dr1))}${kv("DR DH→SK",pq(r.dr2))}</div>${r.note?`<div class="m" style="margin:8px 0 0">${esc(r.note)}</div>`:""}</div>`).join("");
-  $("actN").textContent="Actual use is the fall in the skid tank level with refills added back"+(SKID.refills.length?` (${SKID.refills.map(r=>`${r.st==="AS"?"Ain Sukhna":"Dahshour"} ${Math.round(r.L).toLocaleString("en-US")} L on ${df(skT(r.to))}`).join("; ")})`:"")+". Planned use is the logged injection rate over the same hours, as in the table above. Both ppm figures use the logged line flow. Remaining by actual use and the trial allowance also count the hours before the first and after the last skid reading, as set out in the first table.";
+  $("actN").textContent="Actual use is the fall in the skid tank level with refills added back"+(SKID.refills.length?` (${SKID.refills.map(r=>`${r.st==="AS"?"Ain Sukhna":"Dahshour"} ${Math.round(r.L).toLocaleString("en-US")} L on ${df(skT(r.to))}`).join("; ")})`:"")+". Planned use is the logged injection rate over the same hours. Both ppm figures use the logged line flow. Remaining by actual use and the trial allowance also count the hours before the first and after the last skid reading, as set out in the first table; tank levels entered by hand after the last skid reading count as measured use.";
   drawTrend(ser);
   // cumulative use, planned (dashed) and actual (solid)
   const svg=$("actS"),W=svg.clientWidth||800,H=240,l=64,Rm=64,T=12,B=28,t0=Math.min(...ser.map(s=>s.pl[0][0])),t1=Math.max(...ser.map(s=>s.pl[s.pl.length-1][0])),mx=Math.max(1,...ser.flatMap(s=>[...s.pl,...s.ac].map(p=>p[1]))),m=Math.pow(10,Math.floor(Math.log10(mx))),sp=mx/m>5?2*m:mx/m>2?m:m/2,ym=Math.ceil(mx/sp)*sp,X=t=>l+(W-l-Rm)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-v/ym);
