@@ -905,8 +905,11 @@ function drawAct(){
 function drawTrend(ser){
   const df=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`},WIN=4.1*3.6e6;
   const D=ser.map(s=>{const S=s.S.filter((r,i)=>!i||r.used>=s.S[i-1].used),V=t=>planAt(s.k,t).V,tk=[],to=[];// a level that rises with no refill is left out
-    S.forEach((r,i)=>{let j=i;while(j>0&&S[j-1].set===r.set&&r.t-S[j-1].t<=WIN)j--;const h=(r.t-S[j].t)/3.6e6;if(h>=1.9)tk.push({t:r.t,r:(r.used-S[j].used)/h,c:(r.used-S[j].used)/(V(r.t)-V(S[j].t))*1000,g:r.set})});
-    s.S.forEach((r,i)=>{const p=s.S[i-1];if(!p||r.tot==null||p.tot==null||p.set!==r.set)return;const h=(r.t-p.t)/3.6e6;if(h>=.7)to.push({t:r.t,r:(r.tot-p.tot)/h,c:(r.tot-p.tot)/(V(r.t)-V(p.t))*1000,g:r.set})});
+    // lines run on through a setpoint change: the first reading at a new setpoint averages the hours before it
+    S.forEach((r,i)=>{let j=i;const first=i>0&&S[i-1].set!==r.set;
+      if(first)while(j>0&&r.t-S[j].t<1.9*3.6e6)j--;else while(j>0&&S[j-1].set===r.set&&r.t-S[j-1].t<=WIN)j--;
+      const h=(r.t-S[j].t)/3.6e6,u=r.used-S[j].used;if(h>=1.9||(h>=.9&&u>=40))tk.push({t:r.t,r:u/h,c:u/(V(r.t)-V(S[j].t))*1000})});
+    let p=null;s.S.forEach(r=>{if(r.tot==null)return;if(!p){p=r;return}const h=(r.t-p.t)/3.6e6;if(h<.7)return;to.push({t:r.t,r:(r.tot-p.tot)/h,c:(r.tot-p.tot)/(V(r.t)-V(p.t))*1000});p=r});
     const a=s.S[0].t,b=s.S[s.S.length-1].t,at=t=>{let q=INVR[0];for(const x of INVR){if(x.x.t<=t)q=x;else break}const r=s.k==="A"?q.rA:q.rD;return{t,r,c:r/q.x.q*1000}};
     return{s,tk,to,a,b,at,pl:[at(a),...INVR.filter(x=>x.x.t>a&&x.x.t<b).map(x=>at(x.x.t))]}});
   for(const [m,dg] of [["r",1],["c",2]]){
@@ -914,12 +917,12 @@ function drawTrend(ser){
     D.forEach((d,n)=>{const id="act"+m+n,svg=$(id),W=svg.clientWidth||560,H=230,l=40,Rm=m==="r"?40:14,T=12,B=28,X=t=>l+(W-l-Rm)*(t-d.a)/(d.b-d.a),Y=v=>T+(H-T-B)*(1-v/ym);
       let g="";for(let v=0;v<=ym+1e-9;v+=st)g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`+(m==="r"?`<text x="${W-Rm+6}" y="${Y(v)+4}">${(v/GAL).toFixed(1)}</text>`:"");
       const nT=W<460?1:3;for(let i=0;i<=nT;i++){const t=d.a+(d.b-d.a)*i/nT;g+=`<text x="${X(t)}" y="${H-8}" text-anchor="${i===0?"start":i===nT?"end":"middle"}">${df(t)}</text>`}
-      const line=(p,w,o,ds)=>{let s="",g0=null;for(const q of p){s+=(q.g!==g0?"M":"L")+X(q.t).toFixed(1)+","+Y(q[m]).toFixed(1);g0=q.g}return`<path d="${s}" fill="none" stroke="${d.s.col}" stroke-width="${w}" opacity="${o}"${ds?' stroke-dasharray="6 4"':""}/>`};
+      const line=(p,w,o,ds)=>{const s=p.map((q,i)=>(i?"L":"M")+X(q.t).toFixed(1)+","+Y(q[m]).toFixed(1)).join("");return`<path d="${s}" fill="none" stroke="${d.s.col}" stroke-width="${w}" opacity="${o}"${ds?' stroke-dasharray="6 4"':""}/>`};
       let ps="";d.pl.forEach((q,i)=>{const x1=i+1<d.pl.length?d.pl[i+1].t:d.b;ps+=(i?"L":"M")+X(q.t).toFixed(1)+","+Y(q[m]).toFixed(1)+"L"+X(x1).toFixed(1)+","+Y(q[m]).toFixed(1)});
       g+=line(d.to,1.2,.55)+line(d.tk,2.8,1)+`<path d="${ps}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
       svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
       const u=m==="r"?" L/h":" ppm",fm=v=>`<b>${v.toFixed(dg)}${u}</b>`+(m==="r"?` <small class="g">${(v/GAL).toFixed(1)} gal/h</small>`:"");
-      HOV[id]={W,H,L:l,R:Rm,T,B,f:x=>{const t=Math.min(d.b,Math.max(d.a,d.a+(x-l)/(W-l-Rm)*(d.b-d.a)));let n=d.s.S[0];for(const r of d.s.S)if(Math.abs(r.t-t)<Math.abs(n.t-t))n=r;const a=d.tk.find(r=>r.t===n.t),o=d.to.find(r=>r.t===n.t);
+      HOV[id]={W,H,L:l,R:Rm,T,B,f:x=>{const t=Math.min(d.b,Math.max(d.a,d.a+(x-l)/(W-l-Rm)*(d.b-d.a)));let n=d.s.S[0];for(const r of d.s.S)if(Math.abs(r.t-t)<Math.abs(n.t-t))n=r;const nr=l=>l.length?l.reduce((b,r)=>Math.abs(r.t-n.t)<Math.abs(b.t-n.t)?r:b):null,a=nr(d.tk),o=nr(d.to);
         return{gx:X(n.t),html:`<div class="h">${d.s.nm} · ${df(n.t)}</div><div>Tank, 4 h average: ${a?fm(a[m]):"–"}</div><div>Totalizer: ${o?fm(o[m]):"–"}</div><div>Planned (logged): ${fm(d.at(n.t)[m])}</div>`}}}})}
 }
 let skidBusy=false;
