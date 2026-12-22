@@ -1249,7 +1249,7 @@ async function loadPlan(){
 let tpF=null,tpRO=null;
 function loadTP(){
   if(!canPlan()||tpF)return;
-  tpF=document.createElement("iframe");tpF.id="tpFrame";tpF.title="SUMED DRA test planner";tpF.src="testplan.html";
+  tpF=document.createElement("iframe");tpF.id="tpFrame";tpF.title="DRA Test Planner";tpF.src="testplan.html";
   tpF.onload=()=>{try{const d=tpF.contentDocument,fit=()=>{tpF.style.height=Math.max(400,d.documentElement.scrollHeight)+"px"};tpRO=new ResizeObserver(fit);tpRO.observe(d.body);fit()}catch(e){}};
   $("tpBox").append(tpF)}
 function dropTP(){if(tpRO){tpRO.disconnect();tpRO=null}if(tpF){tpF.remove();tpF=null;window.draTestPlanHost.onRuns=null}}

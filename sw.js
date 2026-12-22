@@ -1,4 +1,4 @@
-const CACHE = "dra-log-v46";
+const CACHE = "dra-log-v47";
 const SHELL = ["./", "./index.html", "./dra-planner.js", "./testplan.html", "./modern-screenshot.js", "./config.js", "./manifest.webmanifest",
   "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js",
