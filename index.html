@@ -118,7 +118,7 @@ section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);
 header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;align-self:center}
 body.viewer .vo,body.entry .vo{display:inline-flex;align-items:center}
 body:not(.owner) #memSec{display:none}
-body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.fullacc) #tabs button[data-t=planner],body:not(.fullacc) .pane[data-tab=planner]{display:none!important}
+body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.planacc) #tabs button[data-t=planner],body:not(.planacc) .pane[data-tab=planner]{display:none!important}
 .pane[data-tab=planner]{padding-top:18px}.pane[data-tab=planner] .wrap{max-width:1560px}#planFrame{display:block;width:100%;height:1200px;border:0}
 #noacc{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
 #noacc .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
@@ -419,7 +419,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="row" style="margin-bottom:24px"><button class="sec" type="button" id="syncBtn">Sync now</button><button class="sec" type="button" id="outBtn">Sign out</button></div>
   <div id="memSec">
   <h2>Accounts access</h2>
-  <p class="note">Add the people who may open this log and choose their access. They sign in with that email (first time: Create account).<br><b>Full</b> – everything you have, including the Planner tab, except this list. <b>Entry</b> – Log and Charts, and can add new entries. <b>View only</b> – Log and Charts, read-only.</p>
+  <p class="note">Add the people who may open this log and choose their access. They sign in with that email (first time: Create account).<br><b>Full</b> – everything you have, except this list and the Planner tab. <b>Entry</b> – Log and Charts, and can add new entries. <b>View only</b> – Log and Charts, read-only.</p>
   <div class="row"><input id="mEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com" style="max-width:320px;flex:1 1 200px"><select id="mAcc" style="width:auto;flex:0 0 auto"><option value="view">View only</option><option value="entry">Entry</option><option value="full">Full</option></select><button class="sec" id="mAdd" type="button">Add</button></div>
   <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
   </div>
@@ -469,6 +469,7 @@ const f1=(v,d=1)=>v==null||!isFinite(v)?"":(+v).toFixed(d);
 const pct=v=>v==null||!isFinite(v)?"":(v*100).toFixed(1)+"%";
 let db=null,entries=[],cfg={n:1.8},editing=null,selId=null;
 var role=(()=>{try{const r=JSON.parse(localStorage.getItem("dra.role"));return r==="viewer"?"view":r}catch(e){return null}})();
+const canPlan=()=>role==="owner";
 const canEdit=()=>role==="owner"||role==="full", canEnter=()=>canEdit()||role==="entry";
 let myId=null;
 const mine=e=>!!(e&&myId&&e.uid===myId), canModify=e=>canEdit()||(role==="entry"&&mine(e));
@@ -923,13 +924,13 @@ $("xBtn").onclick=()=>closeForm();
 $("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm()});
 addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("formSec").style.display==="block")closeForm()});
 $("fab").onclick=()=>$("newBtn").onclick();
-// ---------- DRA planner tab (Full access only): dra-planner.html in a frame, loaded on first use
+// ---------- DRA planner tab (owner only): dra-planner.html in a frame, loaded on first use
 const plan=$("planFrame");
-function loadPlan(){if(!canEdit()||plan.getAttribute("src"))return;plan.src="dra-planner.html"}
+function loadPlan(){if(!canPlan()||plan.getAttribute("src"))return;plan.src="dra-planner.html"}
 function dropPlan(forget){if(plan.getAttribute("src"))plan.removeAttribute("src");if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
 setInterval(()=>{if(!plan.getAttribute("src")||!plan.offsetParent)return;try{const b=plan.contentDocument.body,h=b?b.offsetHeight:0;if(h>100)plan.style.height=h+4+"px"}catch(e){}},400);
 // tabs
-function showTab(t){if(!canEdit()&&(t==="results"||t==="setup"||t==="planner"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw);if(t==="planner")loadPlan()}
+function showTab(t){if((!canEdit()&&(t==="results"||t==="setup"))||(!canPlan()&&t==="planner"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw);if(t==="planner")loadPlan()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
 {let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
 $("newBtn").onclick=()=>{selId=null;openForm(null);render()};
@@ -1061,23 +1062,24 @@ function makeClient(){
   try{return window.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"dra.auth"}})}catch(e){return null}
 }
 let rt=null;
-// planner data: one row in dra_plan, readable and writable only with Full access (supabase-planner.sql)
+// planner data: one row in dra_plan, readable and writable only by the owner (supabase-planner.sql)
 let planPull=null;
-window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveFile(o.filename,o.data))throw{code:"declined"}}}:n==="db"&&sb&&user&&canEdit()?{doc:()=>({
-  onSnapshot(next,err){const go=async()=>{if(!sb||!user||!canEdit()||!navigator.onLine)return;let r;try{r=await sb.from("dra_plan").select("data").eq("id","main").maybeSingle()}catch(e){return}
+window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveFile(o.filename,o.data))throw{code:"declined"}}}:n==="db"&&sb&&user&&canPlan()?{doc:()=>({
+  onSnapshot(next,err){const go=async()=>{if(!sb||!user||!canPlan()||!navigator.onLine)return;let r;try{r=await sb.from("dra_plan").select("data").eq("id","main").maybeSingle()}catch(e){return}
       if(r.error){if(/42P01|PGRST205|42501/.test(r.error.code||"")){planPull=null;err({code:"unavailable"})}return}
       next({exists:!!r.data,data:()=>r.data.data,metadata:{fromCache:false,hasPendingWrites:false}})};planPull=go;go();return()=>{planPull=null}},
   async set(o){const r=await sb.from("dra_plan").upsert({id:"main",data:o,updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw{code:r.error.code==="42501"?"invalid_argument":"unavailable"}}
 })}:null};
 addEventListener("online",()=>planPull&&planPull());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&planPull)planPull()});
 async function loadRole(){
-  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role);if(!canEdit())dropPlan(true)}}catch(e){}}
+  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role);if(!canPlan())dropPlan(true)}}catch(e){}}
   applyRole();
 }
 function applyRole(){
-  const b=document.body;b.classList.toggle("viewer",role==="view");b.classList.toggle("entry",role==="entry");b.classList.toggle("owner",role==="owner");b.classList.toggle("fullacc",canEdit());b.classList.toggle("noaccess",role==="none");$("voBadge").textContent=role==="entry"?"Entry access":"View only";
+  const b=document.body;b.classList.toggle("viewer",role==="view");b.classList.toggle("entry",role==="entry");b.classList.toggle("owner",role==="owner");b.classList.toggle("planacc",canPlan());b.classList.toggle("noaccess",role==="none");$("voBadge").textContent=role==="entry"?"Entry access":"View only";
   if(user)$("naEmail").textContent=user.email;
-  if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"||on.dataset.t==="planner"))showTab("log");dropPlan()}
+  if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"))showTab("log")}
+  if(!canPlan()){const on=document.querySelector("#tabs button.on");if(on&&on.dataset.t==="planner")showTab("log");dropPlan()}
   if(!canEnter()&&$("formSec").style.display==="block")closeForm();
   if(role==="owner")loadMembers();
   syncLabel();
