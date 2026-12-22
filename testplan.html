@@ -100,7 +100,7 @@ td .g{text-align:right}
       <input type="file" id="fileJ" accept=".json,application/json" hidden>
     </div>
   </div>
-  <div id="msg" aria-live="polite"></div>
+  <div id="msg" aria-live="polite"></div><div id="syncS" class="dim" style="font-size:13px;min-height:1.2em" aria-live="polite"></div>
   <div class="scroll">
   <table id="tbl">
     <thead><tr>
@@ -168,7 +168,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const GAL=3.78541;
 const LG=l=>`${f0(l)}<span class="g">${f0(l/GAL)} gal</span>`;
 const RT=(ppm,s)=>{const a=num(ppm)*num(s.f)/1000,b=num(ppm)*num(s.fs)/1000;if(!a&&!b)return'0 L/h';const r=(x,y,d)=>x.toFixed(d)===y.toFixed(d)?x.toFixed(d):x.toFixed(d)+'–'+y.toFixed(d);return `${r(a,b,1)} L/h<br>${r(a/GAL,b/GAL,2)} gal/h`};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// cloud sync: only when this page runs inside the DRA Trial Log app, which offers draTestPlanHost (Supabase, owner only)
+const HOST=(()=>{try{return window.parent!==window&&window.parent.draTestPlanHost||null}catch(e){return null}})();
+let pushT=null;
+const setSync=t=>{const e=document.getElementById('syncS');if(e)e.textContent=t};
+async function cloudPush(){if(!HOST)return;setSync('Saving to Supabase…');try{await HOST.save(S);setSync('Synced to Supabase')}catch(e){setSync(e&&e.code==='offline'?'Offline – saved in this browser, will sync when you reconnect':'Not synced – saved in this browser only')}}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(HOST){clearTimeout(pushT);pushT=setTimeout(cloudPush,1200)}}
 function push(){hist.push(JSON.stringify(S));if(hist.length>50)hist.shift()}
 
 function calc(){
@@ -306,11 +311,23 @@ $('fileJ').onchange=async e=>{
 (async()=>{try{DL=await window.claude?.use?.('downloads')}catch(e){DL=null}})();
 let ft;function flash(m){$('msg').textContent=m;clearTimeout(ft);ft=setTimeout(()=>$('msg').textContent='',4000)}
 
+async function cloudPull(){
+  if(!HOST||pushT&&S.updated>Date.now()-1500)return;
+  try{const r=await HOST.load();const mine=+S.updated||0;
+    if(r&&Array.isArray(r.steps)){const o=clean(r),up=+r.updated||0;o.updated=up;
+      if(up>mine){S=o;hist=[];setFields();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderRows();setSync('Synced to Supabase – loaded the latest plan')}
+      else if(mine>up)await cloudPush();else setSync('Synced to Supabase')}
+    else await cloudPush()}
+  catch(e){setSync(e&&e.code==='offline'?'Offline – saved in this browser':'Not synced – sign in to the app as the owner to sync')}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPull()});
+addEventListener('online',()=>{if(HOST)cloudPull()});
 function start(d){
   let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   S=d&&d.steps?d:saved&&saved.steps?saved:JSON.parse(JSON.stringify(DEF));
   setFields();renderRows();
   window.claude?.hot?.snapshot?.(()=>S);
+  if(HOST)cloudPull();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

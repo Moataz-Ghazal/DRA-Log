@@ -1085,6 +1085,11 @@ window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveF
       next({exists:!!r.data,data:()=>r.data.data,metadata:{fromCache:false,hasPendingWrites:false}})};planPull=go;go();return()=>{planPull=null}},
   async set(o){const r=await sb.from("dra_plan").upsert({id:"main",data:o,updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw{code:r.error.code==="42501"?"invalid_argument":"unavailable"}}
 })}:null};
+// test plan data: row "testplan" in dra_plan, owner only like the DRA Planner (supabase-planner.sql); used by testplan.html in the Test Plan tab
+window.draTestPlanHost={
+  async load(){if(!navigator.onLine)throw{code:"offline"};if(!sb||!user||!canPlan())throw{code:"unavailable"};const r=await sb.from("dra_plan").select("data").eq("id","testplan").maybeSingle();if(r.error)throw{code:"unavailable"};return r.data?r.data.data:null},
+  async save(o){if(!navigator.onLine)throw{code:"offline"};if(!sb||!user||!canPlan())throw{code:"unavailable"};const r=await sb.from("dra_plan").upsert({id:"testplan",data:JSON.parse(JSON.stringify(o)),updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw{code:"unavailable"}}
+};
 addEventListener("online",()=>planPull&&planPull());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&planPull)planPull()});
 async function loadRole(){
   if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role);if(!canPlan())dropPlan(true)}}catch(e){}}
