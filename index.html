@@ -955,8 +955,9 @@ function drawStatus(){
   $("rfT").innerHTML=`<thead><tr><th>Refill by</th><th>Tank</th><th>Level then</th><th>Add</th><th>Injection rate</th><th>Station stock left outside the tank</th></tr></thead><tbody>${sh.map(r=>`<tr><td><b>${dT(r.t)}</b></td><td>${r.d.nm}</td><td>${nL(r.lv)} L</td><td>${L(r.add,r.short?", not a full tank":"")}</td><td>${r.r.toFixed(1)} L/h</td><td>${r.left==null?"–":L(r.left)}</td></tr>`).join("")}</tbody>`;
   $("rfAll").style.display=A.length>8?"":"none";$("rfAll").textContent=rfOpen?"Show the next 8":`Show all ${A.length}`;
   $("rfN").textContent=(F.live?`${F.first>dKey(now)?`Logged rate until the plan starts on ${dY(new Date(F.first+"T12:00").getTime())}, then the`:"From the"} flow and ppm in the DRA Planner.`:"No DRA Planner plan covers today or later, so the logged rate is held for 60 days.")+` Each tank is filled up when it reaches ${pct0}% of full. ${own&&PLN?"Expected shipments are added on their arrival date, to the station chosen in the DRA Planner or shared by planned use.":""}`;
-  drawTr();
+  drawTr();tellPlan();
 }
+function tellPlan(){try{const h=window.draTestPlanHost;h&&h.onRuns&&h.onRuns()}catch(e){}}
 $("rfAll").onclick=()=>{rfOpen=!rfOpen;drawStatus()};
 // ---------- trend panel
 let TV="tank",TR={tank:"14",stock:"plan",use:"60"};try{TV=localStorage.getItem("dra.tv")||"tank";TR={...TR,...JSON.parse(localStorage.getItem("dra.tr")||"{}")}}catch(e){}
@@ -1246,7 +1247,7 @@ function loadTP(){
   tpF=document.createElement("iframe");tpF.id="tpFrame";tpF.title="SUMED DRA test planner";tpF.src="testplan.html";
   tpF.onload=()=>{try{const d=tpF.contentDocument,fit=()=>{tpF.style.height=Math.max(400,d.documentElement.scrollHeight)+"px"};tpRO=new ResizeObserver(fit);tpRO.observe(d.body);fit()}catch(e){}};
   $("tpBox").append(tpF)}
-function dropTP(){if(tpRO){tpRO.disconnect();tpRO=null}if(tpF){tpF.remove();tpF=null}}
+function dropTP(){if(tpRO){tpRO.disconnect();tpRO=null}if(tpF){tpF.remove();tpF=null;window.draTestPlanHost.onRuns=null}}
 function dropPlan(forget){if(planOff){planOff();planOff=null}if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
 // tabs
 function showTab(t){if((!canEdit()&&(t==="results"||t==="inventory"||t==="setup"))||(!canPlan()&&(t==="planner"||t==="testplan")))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts"||t==="inventory")requestAnimationFrame(draw);if(t==="planner")loadPlan();if(t==="testplan")loadTP()}
@@ -1390,7 +1391,23 @@ window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveF
   async set(o){const r=await sb.from("dra_plan").upsert({id:"main",data:o,updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw{code:r.error.code==="42501"?"invalid_argument":"unavailable"}}
 })}:null};
 // test plan data: row "testplan" in dra_plan, owner only like the DRA Planner (supabase-planner.sql); used by testplan.html in the Test Plan tab
+// logged runs for the Test Plan: entries at one dose grouped into a run, with the litres used from the same curves as the Inventory tab
+function planRuns(){
+  if(!canPlan())return null;const mn=e=>+((/Mode (\d)/.exec(modeOf(e))||[])[1]||0),now=Date.now();
+  const bases=entries.filter(e=>kindOf(e)==="baseline"&&e.src!=="simulated").map(e=>({id:e.id,m:mn(e),q:num(e.q),t:tOf(e),label:rid(e)})).filter(b=>b.t!=null).sort((a,b)=>a.t-b.t);
+  if(!INVR||!INVR.length)return{segs:[],bases,now,src:$("tlSrc").value};
+  const lim=Math.max(chgPct()/100,.005),rel=(a,b)=>!(a>0)&&!(b>0)?0:!(a>0)||!(b>0)?9:Math.abs(b-a)/a,same=(a,b)=>a.m===b.m&&a.k===b.k&&["A","D"].every(z=>rel(a["c"+z],b["c"+z])<lim||rel(a["r"+z],b["r"+z])<lim);
+  let G=[];INVR.forEach((r,i)=>{const t0=r.x.t,t1=Math.min(Math.max(r.t1,t0),Math.max(now,t0));if(t1<=t0&&i<INVR.length-1)return;const e=r.x.e,h=(t1-t0)/36e5,v=r.x.q*h,tr=e.status==="transient";
+    const g={ids:[e.id],from:rid(e),to:rid(e),m:mn(e),k:kindOf(e)==="baseline"?"B":r.x.ca>0||r.x.cd>0?"T":"N",cA:r.x.ca,cD:r.x.cd,rA:r.rA,rD:r.rD,t0,t1,lh:tr?h:0,lv:tr?v:0,sh:tr?0:h,sv:tr?0:v,main:h},l=G[G.length-1];
+    if(l&&same(l,g)){join(l,g);l.main+=g.main}else G.push(g)});
+  function join(a,g){a.ids.push(...g.ids);a.to=g.to;a.t1=g.t1;for(const z of ["lh","lv","sh","sv"])a[z]+=g[z]}
+  // a step shorter than 6 h followed by another in the same mode is a changeover: it counts with the run it leads into
+  for(let i=0;i<G.length-1;){const a=G[i],b=G[i+1];if(a.k!=="B"&&b.k!=="B"&&a.m===b.m&&a.t1-a.t0<6*36e5){const o={...b,ids:[...a.ids,...b.ids],from:a.from,t0:a.t0};for(const z of ["lh","lv","sh","sv"])o[z]=a[z]+b[z];G.splice(i,2,o);if(i&&same(G[i-1],o)){join(G[i-1],o);G.splice(i,1);i--}}else i++}
+  const P={A:useCurve("AS","A",now),D:useCurve("DH","D",now)};
+  G.forEach((g,i)=>{for(const z of ["A","D"])g["L"+z]=cumAt(P[z],g.t1)-(i?cumAt(P[z],g.t0):0);g.open=i===G.length-1});
+  return{segs:G,bases,now,src:$("tlSrc").value}}
 window.draTestPlanHost={
+  runs:planRuns,onRuns:null,
   async load(){if(!navigator.onLine)throw{code:"offline"};if(!sb||!user||!canPlan())throw{code:"unavailable"};const r=await sb.from("dra_plan").select("data").eq("id","testplan").maybeSingle();if(r.error)throw{code:"unavailable"};return r.data?r.data.data:null},
   async save(o){if(!navigator.onLine)throw{code:"offline"};if(!sb||!user||!canPlan())throw{code:"unavailable"};const r=await sb.from("dra_plan").upsert({id:"testplan",data:JSON.parse(JSON.stringify(o)),updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw{code:"unavailable"}}
 };
