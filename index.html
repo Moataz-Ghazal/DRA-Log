@@ -118,7 +118,8 @@ section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);
 header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;align-self:center}
 body.viewer .vo,body.entry .vo{display:inline-flex;align-items:center}
 body:not(.owner) #memSec{display:none}
-body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup]{display:none!important}
+body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.fullacc) #tabs button[data-t=planner],body:not(.fullacc) .pane[data-tab=planner]{display:none!important}
+.pane[data-tab=planner]{padding-top:18px}.pane[data-tab=planner] .wrap{max-width:1560px}#planFrame{display:block;width:100%;height:1200px;border:0}
 #noacc{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
 #noacc .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
 body.noaccess #noacc{display:block}
@@ -204,6 +205,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <button data-t="log" class="on"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
   <button data-t="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Charts</button>
   <button data-t="results"><svg viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>Results</button>
+  <button data-t="planner"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10"/></svg>Planner</button>
   <button data-t="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Set-up</button>
 </div></nav>
 <button id="fab" aria-label="New entry">+</button>
@@ -404,6 +406,8 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <style>
 #setSec{background:var(--plane);border-top:1px solid var(--line)}
 </style>
+<section class="pane" data-tab="planner"><div class="wrap"><iframe id="planFrame" title="DRA inventory planner"></iframe></div></section>
+
 <section id="setSec" class="pane" data-tab="setup"><div class="wrap">
   <h2>Trial set-up</h2>
   <form id="cf" novalidate>
@@ -415,7 +419,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="row" style="margin-bottom:24px"><button class="sec" type="button" id="syncBtn">Sync now</button><button class="sec" type="button" id="outBtn">Sign out</button></div>
   <div id="memSec">
   <h2>Accounts access</h2>
-  <p class="note">Add the people who may open this log and choose their access. They sign in with that email (first time: Create account).<br><b>Full</b> – everything you have, except this list. <b>Entry</b> – Log and Charts, and can add new entries. <b>View only</b> – Log and Charts, read-only.</p>
+  <p class="note">Add the people who may open this log and choose their access. They sign in with that email (first time: Create account).<br><b>Full</b> – everything you have, including the Planner tab, except this list. <b>Entry</b> – Log and Charts, and can add new entries. <b>View only</b> – Log and Charts, read-only.</p>
   <div class="row"><input id="mEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com" style="max-width:320px;flex:1 1 200px"><select id="mAcc" style="width:auto;flex:0 0 auto"><option value="view">View only</option><option value="entry">Entry</option><option value="full">Full</option></select><button class="sec" id="mAdd" type="button">Add</button></div>
   <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
   </div>
@@ -919,8 +923,13 @@ $("xBtn").onclick=()=>closeForm();
 $("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm()});
 addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("formSec").style.display==="block")closeForm()});
 $("fab").onclick=()=>$("newBtn").onclick();
+// ---------- DRA planner tab (Full access only): dra-planner.html in a frame, loaded on first use
+const plan=$("planFrame");
+function loadPlan(){if(!canEdit()||plan.getAttribute("src"))return;plan.src="dra-planner.html"}
+function dropPlan(forget){if(plan.getAttribute("src"))plan.removeAttribute("src");if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
+setInterval(()=>{if(!plan.getAttribute("src")||!plan.offsetParent)return;try{const b=plan.contentDocument.body,h=b?b.offsetHeight:0;if(h>100)plan.style.height=h+4+"px"}catch(e){}},400);
 // tabs
-function showTab(t){if(!canEdit()&&(t==="results"||t==="setup"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw)}
+function showTab(t){if(!canEdit()&&(t==="results"||t==="setup"||t==="planner"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw);if(t==="planner")loadPlan()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
 {let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
 $("newBtn").onclick=()=>{selId=null;openForm(null);render()};
@@ -1052,14 +1061,23 @@ function makeClient(){
   try{return window.supabase.createClient(c.url,c.anonKey,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"dra.auth"}})}catch(e){return null}
 }
 let rt=null;
+// planner data: one row in dra_plan, readable and writable only with Full access (supabase-planner.sql)
+let planPull=null;
+window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveFile(o.filename,o.data))throw{code:"declined"}}}:n==="db"&&sb&&user&&canEdit()?{doc:()=>({
+  onSnapshot(next,err){const go=async()=>{if(!sb||!user||!canEdit()||!navigator.onLine)return;let r;try{r=await sb.from("dra_plan").select("data").eq("id","main").maybeSingle()}catch(e){return}
+      if(r.error){if(/42P01|PGRST205|42501/.test(r.error.code||"")){planPull=null;err({code:"unavailable"})}return}
+      next({exists:!!r.data,data:()=>r.data.data,metadata:{fromCache:false,hasPendingWrites:false}})};planPull=go;go();return()=>{planPull=null}},
+  async set(o){const r=await sb.from("dra_plan").upsert({id:"main",data:o,updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw{code:r.error.code==="42501"?"invalid_argument":"unavailable"}}
+})}:null};
+addEventListener("online",()=>planPull&&planPull());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&planPull)planPull()});
 async function loadRole(){
-  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role)}}catch(e){}}
+  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role);if(!canEdit())dropPlan(true)}}catch(e){}}
   applyRole();
 }
 function applyRole(){
-  const b=document.body;b.classList.toggle("viewer",role==="view");b.classList.toggle("entry",role==="entry");b.classList.toggle("owner",role==="owner");b.classList.toggle("noaccess",role==="none");$("voBadge").textContent=role==="entry"?"Entry access":"View only";
+  const b=document.body;b.classList.toggle("viewer",role==="view");b.classList.toggle("entry",role==="entry");b.classList.toggle("owner",role==="owner");b.classList.toggle("fullacc",canEdit());b.classList.toggle("noaccess",role==="none");$("voBadge").textContent=role==="entry"?"Entry access":"View only";
   if(user)$("naEmail").textContent=user.email;
-  if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"))showTab("log")}
+  if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"||on.dataset.t==="planner"))showTab("log");dropPlan()}
   if(!canEnter()&&$("formSec").style.display==="block")closeForm();
   if(role==="owner")loadMembers();
   syncLabel();
@@ -1099,6 +1117,7 @@ function startSession(u){
   if(!rt)rt=sb.channel("dra-log")
     .on("postgres_changes",{event:"*",schema:"public",table:"dra_entries"},schedulePull)
     .on("postgres_changes",{event:"*",schema:"public",table:"dra_config"},schedulePull)
+    .on("postgres_changes",{event:"*",schema:"public",table:"dra_plan"},()=>planPull&&planPull())
     .subscribe();
 }
 async function authAction(kind){
@@ -1140,7 +1159,7 @@ $("rsBtn").onclick=async()=>{
 $("outBtn").onclick=async()=>{
   if(queue.length&&!confirm(`${queue.length} change(s) have not reached Supabase yet and will be lost. Sign out anyway?`))return;
   try{await sb.auth.signOut()}catch(e){}
-  store={entries:{},config:{}};queue=[];user=null;db=null;role=null;lsSet("dra.role",null);persist();applyRole();document.body.classList.remove("viewer","entry","owner","noaccess");emit();showAuth(true);
+  planPull=null;dropPlan(true);store={entries:{},config:{}};queue=[];user=null;db=null;role=null;lsSet("dra.role",null);persist();applyRole();document.body.classList.remove("viewer","entry","owner","noaccess");emit();showAuth(true);
 };
 $("syncBtn").onclick=()=>{lastErr=null;pull().then(()=>flash(queue.length?"Some changes are still waiting to sync.":"Synced with Supabase.")).catch(e=>flash("Sync failed: "+e.message))};
 addEventListener("online",()=>{syncLabel();pull().catch(()=>{})});
