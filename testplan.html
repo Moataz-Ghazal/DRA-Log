@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUMED DRA test planner</title>
+<meta name="claude:search" content="An interactive planner for a pipeline flow improver (drag reducing agent) field test. You add, reorder and edit test steps, switch each between pumping mode 1 and mode 2, set flow rates, hours and ppm dosages, and see line fill times, test durations and the litres of flow improver needed at each injection station update live. It looks like a precision instrument panel with a long timeline bar, large readouts and an editable schedule table; also called a DRA calculator or injection test schedule.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5d6066,#9a9ea5);--line:light-dark(#cfd1d5,#33363b);--acc:#ff4f00;--m1:light-dark(#111,#eceef0);--m2:#ff4f00;--base:light-dark(#b9bcc2,#4a4e55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(28px,4.5vw,44px);line-height:1.05;font-weight:500;margin:0;letter-spacing:-.02em}
+h2{font-size:20px;font-weight:500;margin:0 0 12px}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 8px;width:100%;min-height:40px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:6px;min-height:40px;padding:6px 14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 12px}
+.sub{color:var(--mute);margin:8px 0 0;max-width:70ch}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:22px}
+.read div{background:var(--card);padding:14px 16px}
+.read b{display:block;font-size:clamp(26px,3.6vw,38px);font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.read span{color:var(--mute);font-size:14px}
+.read .hot b{color:var(--acc)}
+</style>
+<header class="wrap">
+  <h1>SUMED flow improver test planner</h1>
+  <p class="sub">Arabian Light · LP 100 · Ain Sukhna → Dahshour → Sidi Kerir. Edit the sequence, modes, flow rates, hours and ppm below. Line fill times, durations and flow improver volumes recalculate as you type.</p>
+  <div class="read">
+    <div class="hot"><span>Flow improver, total</span><b id="rTot">–</b><span id="rGal"></span></div>
+    <div><span>At Ain Sukhna</span><b id="rAS">–</b><span id="rASg">litres</span></div>
+    <div><span>At Dahshour</span><b id="rDH">–</b><span id="rDHg">litres</span></div>
+    <div><span>Test duration</span><b id="rHrs">–</b><span id="rDays"></span></div>
+    <div><span>Product through line</span><b id="rProd">–</b><span>m³, tests only</span></div>
+  </div>
+</header>
+
+<style>
+.tl{margin:22px 0 6px}
+.bar{display:flex;height:64px;border-radius:8px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.bar i{display:flex;align-items:flex-end;padding:6px;font-style:normal;font-size:13px;line-height:1.1;border-right:1px solid var(--bg);overflow:hidden;white-space:nowrap}
+.bar .m1{background:var(--m1);color:var(--bg)}.bar .m2{background:var(--m2);color:#fff}.bar .b{background:var(--base);color:var(--ink)}
+.bar .ss{opacity:.72}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:8px}
+.key em{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="wrap tl">
+  <div class="bar" id="bar"></div>
+  <div class="ticks" id="ticks"></div>
+  <div class="key"><span><em style="background:var(--base)"></em>Baseline (not in totals)</span><span><em style="background:var(--m1)"></em>Mode 1</span><span><em style="background:var(--m2)"></em>Mode 2</span><span>Lighter part of each block = steady state</span></div>
+</section>
+
+<style>
+.plan{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:22px auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.top h2{margin:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:bottom;white-space:nowrap}
+td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n{text-align:right;padding-right:10px;white-space:nowrap}
+#tbl input{width:84px;text-align:right}#tbl select{width:auto}
+#tbl tr.base td{background:light-dark(#f4f5f6,#191b1e)}
+.mb{display:inline-block;width:8px;height:28px;border-radius:2px;vertical-align:middle}
+.ic{min-width:40px;padding:4px 8px;color:var(--mute)}
+.ic:disabled{opacity:.3;cursor:default}
+td.when{font-size:13px;color:var(--mute);white-space:nowrap}
+tfoot td{font-weight:600;border-bottom:0}
+.dim{color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0}
+#msg{font-size:14px;color:var(--acc);min-height:1.5em}
+.g{display:block;font-size:12px;line-height:1.2;color:var(--mute);font-weight:400;white-space:nowrap;margin-top:2px}
+td .g{text-align:right}
+</style>
+<section class="wrap">
+ <div class="plan">
+  <div class="top">
+    <h2>Test sequence</h2>
+    <div class="btns">
+      <button class="pri" id="addT">+ Test step</button>
+      <button id="addB">+ Baseline</button>
+      <button id="undo">Undo</button>
+      <button id="copy">Copy for Excel</button>
+      <button id="reset">Reset to Rev 2 plan</button>
+      <button id="saveJ">Save plan (.json)</button>
+      <button id="loadJ">Load plan</button>
+      <input type="file" id="fileJ" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <div id="msg" aria-live="polite"></div>
+  <div class="scroll">
+  <table id="tbl">
+    <thead><tr>
+      <th></th><th>#</th><th>Step</th><th>Mode</th>
+      <th>Linefill flow<br>m³/hr</th><th>Linefill hrs<br><span class="dim">auto ↺</span></th>
+      <th>Steady flow<br>m³/hr</th><th>Steady hrs</th>
+      <th>ppm<br>Ain Sukhna</th><th>ppm<br>Dahshour</th>
+      <th>Total hrs</th><th>DRA AS<br>L</th><th>DRA DH<br>L</th><th>Product<br>m³</th><th>Start → end</th><th></th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+    <tfoot><tr id="foot"></tr></tfoot>
+  </table>
+  </div>
+  <p class="note">Mode 1 injects at Ain Sukhna only and fills the whole line (AS + DH volume). Mode 2 injects at both stations; the linefill lasts until the longer section is treated. Linefill hours fill in automatically from line volume ÷ flow; type a number to override, clear it to go back to auto. Baselines are recorded before testing and are left out of the totals.</p>
+ </div>
+</section>
+
+<style>
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:0 auto 22px}
+.set label{font-size:14px;color:var(--mute);display:block}
+.set h2{grid-column:1/-1;margin:0}
+.byt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:0 auto 40px}
+.row{display:grid;grid-template-columns:140px minmax(0,1fr) 110px;gap:10px;align-items:center;padding:5px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.row .t{height:18px;display:flex;background:var(--bg);border-radius:3px;overflow:hidden}
+.row .t i{display:block;height:100%}
+.row b{text-align:right;font-weight:500}
+footer{color:var(--mute);font-size:13px;padding:0 0 40px}
+</style>
+<section class="wrap">
+  <div class="set">
+    <h2>Pipeline and general settings</h2>
+    <label>AS section volume, m³<input id="vAS" type="number" step="1" value="117251"></label>
+    <label>DH section volume, m³<input id="vDH" type="number" step="1" value="155008"></label>
+    <label>Baseline extra hours after line fill<input id="bx" type="number" step="0.5" value="3"></label>
+    <label>Default steady state hours (new steps)<input id="ssd" type="number" step="0.5" value="12"></label>
+    <label>Test start<input id="start" type="datetime-local" value="2027-01-10T08:00"></label>
+  </div>
+  <div class="byt">
+    <h2>Flow improver per test step</h2>
+    <div id="byt"></div>
+    <div class="key"><span><em style="background:var(--m1)"></em>Ain Sukhna</span><span><em style="background:var(--m2)"></em>Dahshour</span></div>
+  </div>
+</section>
+<footer class="wrap">Starting plan from the LiquidPower test schedule Rev 2. Injection L/hr = ppm × flow ÷ 1000; 1 US gal = 3.78541 L. Rates under each ppm show linefill–steady state injection. Your edits are kept in this browser; use Save plan to keep a .json file you can load on any computer.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY='sumed-dra-plan-v1';
+const REV2=()=>[
+ {k:'B',m:1,f:5000},{k:'B',m:2,f:7500},
+ {k:'T',m:1,f:5250,fs:5500,hs:12,pa:5,pd:0},
+ {k:'T',m:1,f:5800,fs:6100,hs:12,pa:10,pd:0},
+ {k:'T',m:1,f:6550,fs:7000,hs:12,pa:20,pd:0},
+ {k:'T',m:2,f:7750,fs:8000,hs:12,pa:0,pd:2},
+ {k:'T',m:2,f:8250,fs:8500,hs:12,pa:2,pd:3},
+ {k:'T',m:2,f:8750,fs:9000,hs:12,pa:4,pd:6}].map(s=>({hl:'',...s}));
+const DEF={steps:REV2(),vAS:117251,vDH:155008,bx:3,ssd:12,start:'2027-01-10T08:00'};
+let S=null,hist=[];
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const f0=n=>Math.round(n).toLocaleString('en-US');
+const f1=n=>n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const GAL=3.78541;
+const LG=l=>`${f0(l)}<span class="g">${f0(l/GAL)} gal</span>`;
+const RT=(ppm,s)=>{const a=num(ppm)*num(s.f)/1000,b=num(ppm)*num(s.fs)/1000;if(!a&&!b)return'0 L/h';const r=(x,y,d)=>x.toFixed(d)===y.toFixed(d)?x.toFixed(d):x.toFixed(d)+'–'+y.toFixed(d);return `${r(a,b,1)} L/h<br>${r(a/GAL,b/GAL,2)} gal/h`};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function push(){hist.push(JSON.stringify(S));if(hist.length>50)hist.shift()}
+
+function calc(){
+  const vT=num(S.vAS)+num(S.vDH);let t=0,tn=0;
+  const st=new Date(S.start);const ok=!isNaN(st);
+  return S.steps.map((s,i)=>{
+    const f=num(s.f),r={};
+    r.lfAuto=f>0?(s.k==='T'&&s.m===2?Math.max(num(S.vAS),num(S.vDH))/f:vT/f):0;
+    r.lf=s.hl!==''&&s.hl!=null?num(s.hl):r.lfAuto;
+    if(s.k==='B'){r.dur=r.lf+num(S.bx);r.ss=0;r.as=0;r.dh=0;r.prod=f*r.dur;}
+    else{
+      const fs=num(s.fs),hs=num(s.hs);r.ss=hs;r.dur=r.lf+hs;
+      r.as=num(s.pa)*f/1000*r.lf+num(s.pa)*fs/1000*hs;
+      r.dh=s.m===2?num(s.pd)*f/1000*r.lf+num(s.pd)*fs/1000*hs:0;
+      r.prod=f*r.lf+fs*hs;
+    }
+    r.t0=t;t+=r.dur;r.t1=t;
+    if(s.k==='T'){r.n=++tn}
+    if(ok){r.d0=new Date(st.getTime()+r.t0*3.6e6);r.d1=new Date(st.getTime()+r.t1*3.6e6)}
+    return r;
+  });
+}
+const dt=d=>d?d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+
+function inp(i,key,val,step,dis){return `<input type="number" id="s${i}_${key}" data-i="${i}" data-k="${key}" step="${step}" value="${esc(val??'')}" ${dis?'disabled':''} aria-label="${key} step ${i+1}">`}
+
+function renderRows(){
+  const R=calc();
+  $('rows').innerHTML=S.steps.map((s,i)=>{
+    const r=R[i],B=s.k==='B';
+    const col=B?'var(--base)':s.m===1?'var(--m1)':'var(--m2)';
+    return `<tr class="${B?'base':''}">
+      <td><span class="mb" style="background:${col}"></span></td>
+      <td class="dim">${B?'–':r.n}</td>
+      <td><select id="s${i}_k" data-i="${i}" data-k="k" aria-label="Step type"><option value="T"${!B?' selected':''}>Test</option><option value="B"${B?' selected':''}>Baseline</option></select></td>
+      <td><select id="s${i}_m" data-i="${i}" data-k="m" aria-label="Mode"><option value="1"${s.m===1?' selected':''}>Mode 1</option><option value="2"${s.m===2?' selected':''}>Mode 2</option></select></td>
+      <td>${inp(i,'f',s.f,50)}</td>
+      <td><input type="number" id="s${i}_hl" data-i="${i}" data-k="hl" step="0.1" value="${esc(s.hl??'')}" placeholder="${f1(r.lfAuto)}" aria-label="Linefill hours"></td>
+      <td>${inp(i,'fs',B?'':s.fs,50,B)}</td>
+      <td>${B?`<span class="dim" title="Baseline extra hours">+${f1(num(S.bx))}</span>`:inp(i,'hs',s.hs,0.5)}</td>
+      <td>${inp(i,'pa',B?'':s.pa,0.5,B)}<span class="g" id="o${i}_ra"></span></td>
+      <td>${inp(i,'pd',B||s.m===1?'':s.pd,0.5,B||s.m===1)}<span class="g" id="o${i}_rd"></span></td>
+      <td class="n" id="o${i}_dur"></td><td class="n" id="o${i}_as"></td><td class="n" id="o${i}_dh"></td><td class="n" id="o${i}_prod"></td><td class="when" id="o${i}_when"></td>
+      <td style="white-space:nowrap"><button class="ic" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="ic" data-a="dn" data-i="${i}" ${i<S.steps.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="ic" data-a="dup" data-i="${i}" aria-label="Duplicate">⧉</button><button class="ic" data-a="del" data-i="${i}" aria-label="Delete">✕</button></td>
+    </tr>`}).join('');
+  update(R);
+}
+
+function update(R){
+  R=R||calc();
+  let as=0,dh=0,h=0,p=0;
+  R.forEach((r,i)=>{
+    const s=S.steps[i];
+    $(`o${i}_dur`).textContent=f1(r.dur);
+    $(`o${i}_as`).innerHTML=s.k==='B'?'–':LG(r.as);
+    $(`o${i}_dh`).innerHTML=s.k==='B'||s.m===1?'–':LG(r.dh);
+    $(`o${i}_ra`).innerHTML=s.k==='B'?'':RT(s.pa,s);
+    $(`o${i}_rd`).innerHTML=s.k==='B'||s.m===1?'':RT(s.pd,s);
+    $(`o${i}_prod`).textContent=f0(r.prod);
+    $(`o${i}_when`).textContent=r.d0?dt(r.d0)+' → '+dt(r.d1):'';
+    const hl=$(`s${i}_hl`);if(hl)hl.placeholder=f1(r.lfAuto);
+    if(s.k==='T'){as+=r.as;dh+=r.dh;h+=r.dur;p+=r.prod}
+  });
+  const tot=as+dh;
+  $('rTot').textContent=f0(tot)+' L';$('rGal').textContent=f0(tot/3.78541)+' US gal';
+  $('rAS').textContent=f0(as);$('rDH').textContent=f0(dh);$('rASg').textContent='litres · '+f0(as/GAL)+' US gal';$('rDHg').textContent='litres · '+f0(dh/GAL)+' US gal';
+  $('rHrs').textContent=f1(h)+' h';$('rDays').textContent=f1(h/24)+' days';
+  $('rProd').textContent=f0(p);
+  const all=R.length?R[R.length-1].t1:0;
+  $('foot').innerHTML=`<td></td><td></td><td colspan="8">Test totals (baselines excluded)</td><td class="n">${f1(h)}</td><td class="n">${LG(as)}</td><td class="n">${LG(dh)}</td><td class="n">${f0(p)}</td><td class="when">${R.length&&R[0].d0?'Ends '+dt(R[R.length-1].d1):''}</td><td></td>`;
+  // timeline
+  $('bar').innerHTML=all?R.map((r,i)=>{const s=S.steps[i],c=s.k==='B'?'b':'m'+s.m,lab=s.k==='B'?'Base':'T'+r.n;
+    return `<i class="${c}" style="width:${r.lf/all*100}%" title="${lab} linefill ${f1(r.lf)} h">${lab}</i>`+(r.dur-r.lf>0?`<i class="${c} ss" style="width:${(r.dur-r.lf)/all*100}%" title="${lab} ${s.k==='B'?'baseline recording':'steady state'} ${f1(r.dur-r.lf)} h"></i>`:'')}).join(''):'';
+  const tk=[0,.25,.5,.75,1].map(x=>`<span>${f0(all*x)} h</span>`).join('');$('ticks').innerHTML=tk;
+  // per step bars
+  const mx=Math.max(1,...R.map(r=>r.as+r.dh));
+  $('byt').innerHTML=R.map((r,i)=>S.steps[i].k==='B'?'':`<div class="row"><span>Test ${r.n} · Mode ${S.steps[i].m}</span><span class="t"><i style="width:${r.as/mx*100}%;background:var(--m1)"></i><i style="width:${r.dh/mx*100}%;background:var(--m2)"></i></span><b>${f0(r.as+r.dh)} L<span class="g">${f0((r.as+r.dh)/GAL)} gal</span></b></div>`).join('');
+}
+
+function setFields(){['vAS','vDH','bx','ssd','start'].forEach(k=>$(k).value=S[k])}
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.i!=null&&t.dataset.k){
+    const i=+t.dataset.i,k=t.dataset.k,s=S.steps[i];
+    if(k==='k'||k==='m'){push();s[k]=k==='m'?+t.value:t.value;if(s.k==='T'){s.fs??=s.f;s.hs??=num(S.ssd);s.pa??=0;s.pd??=0}renderRows();}
+    else{s[k]=t.value===''?(k==='hl'?'':''):(k==='hl'?t.value:num(t.value));update()}
+    save();return;
+  }
+  if(['vAS','vDH','bx','ssd','start'].includes(t.id)){S[t.id]=t.id==='start'?t.value:num(t.value);save();renderRows()}
+});
+document.addEventListener('focusin',e=>{if(e.target.dataset?.k&&!['k','m'].includes(e.target.dataset.k))push()});
+
+$('rows').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const i=+b.dataset.i,a=b.dataset.a,st=S.steps;push();
+  if(a==='up'&&i>0)[st[i-1],st[i]]=[st[i],st[i-1]];
+  if(a==='dn'&&i<st.length-1)[st[i+1],st[i]]=[st[i],st[i+1]];
+  if(a==='dup')st.splice(i+1,0,JSON.parse(JSON.stringify(st[i])));
+  if(a==='del')st.splice(i,1);
+  save();renderRows();
+});
+$('addT').onclick=()=>{push();const l=[...S.steps].reverse().find(s=>s.k==='T');S.steps.push(l?{...l,hl:''}:{k:'T',m:1,f:5000,fs:5000,hs:num(S.ssd),pa:5,pd:0,hl:''});if(l)S.steps[S.steps.length-1].hs=num(S.ssd);save();renderRows()};
+$('addB').onclick=()=>{push();S.steps.unshift({k:'B',m:1,f:5000,hl:''});save();renderRows()};
+$('undo').onclick=()=>{const p=hist.pop();if(!p){flash('Nothing to undo');return}S=JSON.parse(p);setFields();save();renderRows()};
+$('reset').onclick=()=>{push();S=JSON.parse(JSON.stringify(DEF));setFields();save();renderRows();flash('Back to the Rev 2 plan. Undo brings your edits back.')};
+$('copy').onclick=async()=>{
+  const R=calc();
+  const h=['Step','Mode','Linefill flow m3/hr','Linefill hrs','Steady flow m3/hr','Steady hrs','ppm AS','ppm DH','Total hrs','DRA AS L','DRA DH L','Product m3','Start','End'];
+  const L=[h.join('\t'),...S.steps.map((s,i)=>{const r=R[i],B=s.k==='B';return[B?'Baseline':'Test '+r.n,'Mode '+s.m,s.f,r.lf.toFixed(2),B?'':s.fs,B?num(S.bx):s.hs,B?'':s.pa,B||s.m===1?'':s.pd,r.dur.toFixed(2),Math.round(r.as),Math.round(r.dh),Math.round(r.prod),dt(r.d0),dt(r.d1)].join('\t')})];
+  try{await navigator.clipboard.writeText(L.join('\n'));flash('Copied. Paste into Excel.')}catch(e){flash('Copy was blocked by the browser.')}
+};
+const clean=o=>{
+  if(!o||!Array.isArray(o.steps))throw new Error('no steps');
+  const n=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
+  const st=o.steps.map(s=>{const k=s.k==='B'?'B':'T',m=+s.m===2?2:1,r={k,m,f:n(s.f,0),hl:s.hl===''||s.hl==null||!isFinite(parseFloat(s.hl))?'':String(parseFloat(s.hl))};
+    if(k==='T')Object.assign(r,{fs:n(s.fs,r.f),hs:n(s.hs,12),pa:n(s.pa,0),pd:n(s.pd,0)});return r});
+  return{steps:st,vAS:n(o.vAS,DEF.vAS),vDH:n(o.vDH,DEF.vDH),bx:n(o.bx,DEF.bx),ssd:n(o.ssd,DEF.ssd),start:typeof o.start==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(o.start)?o.start.slice(0,16):DEF.start};
+};
+const today=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+let DL=null;
+$('saveJ').onclick=async()=>{
+  const json=JSON.stringify({app:'SUMED DRA test planner',version:1,saved:new Date().toString(),...S},null,2);
+  const name='SUMED DRA plan '+today()+'.json';
+  if(DL){try{await DL.save({filename:name,data:json});flash('Plan saved as '+name);return}catch(e){if(e&&e.code==='declined'){flash('Save cancelled.');return}if(e&&e.code==='rate_limited'){flash('A save is already waiting for your answer.');return}}}
+  if(!window.claude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);flash('Plan saved as '+name);return}catch(e){}}
+  try{await navigator.clipboard.writeText(json);flash('Saving files is not available here, so the plan JSON was copied. Paste it into a .json file.')}catch(e){flash('Saving is not available in this view.')}
+};
+$('loadJ').onclick=()=>$('fileJ').click();
+$('fileJ').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=clean(JSON.parse(await f.text()));push();S=o;setFields();save();renderRows();flash('Loaded '+f.name+'. Undo goes back to your previous plan.')}
+  catch(err){flash('That file is not a saved plan from this planner.')}
+};
+(async()=>{try{DL=await window.claude?.use?.('downloads')}catch(e){DL=null}})();
+let ft;function flash(m){$('msg').textContent=m;clearTimeout(ft);ft=setTimeout(()=>$('msg').textContent='',4000)}
+
+function start(d){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  S=d&&d.steps?d:saved&&saved.steps?saved:JSON.parse(JSON.stringify(DEF));
+  setFields();renderRows();
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

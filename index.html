@@ -118,7 +118,8 @@ section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);
 header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;align-self:center}
 body.viewer .vo,body.entry .vo{display:inline-flex;align-items:center}
 body:not(.owner) #memSec{display:none}
-body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.planacc) #tabs button[data-t=planner],body:not(.planacc) .pane[data-tab=planner]{display:none!important}
+body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.planacc) #tabs button[data-t=planner],body:not(.planacc) .pane[data-tab=planner],body:not(.planacc) #tabs button[data-t=testplan],body:not(.planacc) .pane[data-tab=testplan]{display:none!important}
+.pane[data-tab=testplan]{padding-top:18px}.pane[data-tab=testplan] .wrap{max-width:1560px}#tpFrame{display:block;width:100%;height:80vh;border:0;border-radius:10px}
 .pane[data-tab=planner]{padding-top:18px}.pane[data-tab=planner] .wrap{max-width:1560px}#planBox{min-height:60vh}
 #noacc{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
 #noacc .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
@@ -206,6 +207,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <button data-t="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Charts</button>
   <button data-t="results"><svg viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>Results</button>
   <button data-t="planner"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10"/></svg>Planner</button>
+  <button data-t="testplan"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg>Test plan</button>
   <button data-t="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Set-up</button>
 </div></nav>
 <button id="fab" aria-label="New entry">+</button>
@@ -407,6 +409,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 #setSec{background:var(--plane);border-top:1px solid var(--line)}
 </style>
 <section class="pane" data-tab="planner"><div class="wrap"><div id="planBox"></div></div></section>
+<section class="pane" data-tab="testplan"><div class="wrap"><div id="tpBox"></div></div></section>
 
 <section id="setSec" class="pane" data-tab="setup"><div class="wrap">
   <h2>Trial set-up</h2>
@@ -932,9 +935,17 @@ async function loadPlan(){
     if(canPlan())planOff=mountDraPlanner($("planBox"),window.draPlanHost||window.claude)}
   catch(e){flash("The planner could not load. Check the connection and open the tab again.")}finally{planBusy=false}
 }
+// ---------- Test plan tab (owner only): testplan.html in a frame, sized to its content
+let tpF=null,tpRO=null;
+function loadTP(){
+  if(!canPlan()||tpF)return;
+  tpF=document.createElement("iframe");tpF.id="tpFrame";tpF.title="SUMED DRA test planner";tpF.src="testplan.html";
+  tpF.onload=()=>{try{const d=tpF.contentDocument,fit=()=>{tpF.style.height=Math.max(400,d.documentElement.scrollHeight)+"px"};tpRO=new ResizeObserver(fit);tpRO.observe(d.body);fit()}catch(e){}};
+  $("tpBox").append(tpF)}
+function dropTP(){if(tpRO){tpRO.disconnect();tpRO=null}if(tpF){tpF.remove();tpF=null}}
 function dropPlan(forget){if(planOff){planOff();planOff=null}if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
 // tabs
-function showTab(t){if((!canEdit()&&(t==="results"||t==="setup"))||(!canPlan()&&t==="planner"))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw);if(t==="planner")loadPlan()}
+function showTab(t){if((!canEdit()&&(t==="results"||t==="setup"))||(!canPlan()&&(t==="planner"||t==="testplan")))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts")requestAnimationFrame(draw);if(t==="planner")loadPlan();if(t==="testplan")loadTP()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
 {let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
 $("newBtn").onclick=()=>{selId=null;openForm(null);render()};
@@ -1083,7 +1094,7 @@ function applyRole(){
   const b=document.body;b.classList.toggle("viewer",role==="view");b.classList.toggle("entry",role==="entry");b.classList.toggle("owner",role==="owner");b.classList.toggle("planacc",canPlan());b.classList.toggle("noaccess",role==="none");$("voBadge").textContent=role==="entry"?"Entry access":"View only";
   if(user)$("naEmail").textContent=user.email;
   if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="setup"))showTab("log")}
-  if(!canPlan()){const on=document.querySelector("#tabs button.on");if(on&&on.dataset.t==="planner")showTab("log");dropPlan()}
+  if(!canPlan()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="planner"||on.dataset.t==="testplan"))showTab("log");dropPlan();dropTP()}
   if(!canEnter()&&$("formSec").style.display==="block")closeForm();
   if(role==="owner")loadMembers();
   syncLabel();
