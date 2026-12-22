@@ -485,11 +485,12 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
   </div>
   <h2 style="margin-top:24px">Export a tab as an image</h2>
-  <p class="note">Saves the whole tab, from top to bottom, as a .png in the theme and window width you have now. The app shows the tab for a few seconds while it takes the picture, then comes back here.</p>
-  <div class="row"><label class="tll">Tab<select id="shT" aria-label="Tab to export"></select></label><button class="sec" type="button" id="shB">Export image (.png)</button><span class="note" id="shM" role="status"></span></div>
+  <p class="note">Saves the whole tab, from top to bottom, as a .png in the theme and window width you have now. “All tabs” saves one picture per tab in a single .zip file. The app shows each tab for a few seconds while it takes the picture, then comes back here.</p>
+  <div class="row"><label class="tll">Tab<select id="shT" aria-label="Tab to export"></select></label><button class="sec" type="button" id="shB">Export image</button><span class="note" id="shM" role="status"></span></div>
   <h2 style="margin-top:24px">Backup</h2>
-  <p class="note">Export saves the set-up and every entry as one .json file. Import loads such a file (for example a backup from the web version of this log). Entries with the same ID are overwritten; others are kept.</p>
-  <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg"></span></div>
+  <p class="note">Export saves everything in the app as one .json file: every log entry, the set-up, the DRA Planner (plan, shipments, settings), the Test Plan, the tank levels and refill settings, the skid readings and the list of accounts. Charts, results and inventory figures are worked out from these. The planner, test plan, tank and skid data and the accounts are included only when the owner exports. Import loads such a file. Entries with the same ID are overwritten and others are kept; you choose whether the planner, test plan, tank and skid data are replaced too. Accounts access is never changed by an import.</p>
+  <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg" role="status"></span></div>
+  <div class="row" id="impAsk" style="display:none"><button class="pri" type="button" id="impAll">Import everything</button><button class="sec" type="button" id="impLog">Log and set-up only</button><button class="sec" type="button" id="impNo">Cancel</button></div>
   <form style="display:none">
   </form>
 </div></section>
@@ -1300,22 +1301,33 @@ $("xlBtn").onclick=async()=>{
 
 // ---------- a tab saved as a picture (modern-screenshot.js, loaded on first use)
 const shTabs=()=>[...document.querySelectorAll("#tabs button")].filter(b=>b.dataset.t!=="setup"&&(canPlan()||!/^(planner|testplan)$/.test(b.dataset.t))).map(b=>[b.dataset.t,b.textContent.trim()]);
-function shFill(){const e=$("shT"),v=e.value,h=shTabs().map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("");if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;if(v)e.value=v}}
+function shFill(){const e=$("shT"),v=e.value,h=shTabs().map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("")+'<option value="*">All tabs (one .zip)</option>';if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;if(v)e.value=v}}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// several files in one .zip, stored as they are (pictures are already compressed)
+function zipOf(files){
+  const T=new Uint32Array(256).map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0}),crc=u=>{let c=0xffffffff;for(let i=0;i<u.length;i++)c=T[(c^u[i])&255]^(c>>>8);return(c^0xffffffff)>>>0};
+  const d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),out=[],cen=[];let off=0;
+  for(const f of files){const n=new TextEncoder().encode(f.name),c=crc(f.data),L=f.data.length,head=(sig,x)=>{const v=new DataView(new ArrayBuffer(x?46:30));let o=0;const w=(k,z)=>{z===4?v.setUint32(o,k,true):v.setUint16(o,k,true);o+=z};w(sig,4);if(x)w(20,2);w(20,2);w(0x0800,2);w(0,2);w(tm,2);w(dt,2);w(c,4);w(L,4);w(L,4);w(n.length,2);w(0,2);if(x){w(0,2);w(0,2);w(0,2);w(0,4);w(off,4)}return new Uint8Array(v.buffer)};
+    out.push(head(0x04034b50),n,f.data);cen.push(head(0x02014b50,1),n);off+=30+n.length+L}
+  const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...out,...cen,new Uint8Array(e.buffer)],{type:"application/zip"})}
+async function shOpen(t){
+  showTab(t);scrollTo(0,0);
+  if(t==="planner"){for(let i=0;i<40&&!(planOff&&$("planBox").shadowRoot&&window.Chart&&!/Loading/.test($("planBox").shadowRoot.getElementById("stat").textContent));i++)await wait(200)}
+  if(t==="testplan"){for(let i=0;i<40&&!(tpF&&tpF.contentDocument&&tpF.contentDocument.getElementById("modeT")&&tpF.contentDocument.getElementById("modeT").rows.length);i++)await wait(200)}
+  if(document.fonts)await document.fonts.ready;await wait(700);const u=shPrep(t);await wait(500);return u}
+async function shOne(t){let undo=null;try{undo=await shOpen(t);return await shotTab(t)}finally{try{undo&&undo()}catch(e){}}}
 $("shB").onclick=async()=>{
-  const t=$("shT").value,nm=(shTabs().find(x=>x[0]===t)||[])[1],m=$("shM"),btn=$("shB"),y=scrollY;if(!nm)return;btn.disabled=true;m.textContent="Preparing the image…";let blob=null,err=null,undo=null;
+  const v=$("shT").value,all=shTabs(),L=v==="*"?all:all.filter(x=>x[0]===v),m=$("shM"),btn=$("shB"),y=scrollY,stamp=nowLocal()[0]+" "+nowLocal()[1].replace(":",""),got=[],bad=[];if(!L.length)return;btn.disabled=true;m.textContent="Preparing…";
   try{
     if(!window.modernScreenshot)await new Promise((ok,no)=>{const c=document.createElement("script");c.src="modern-screenshot.js";c.onload=ok;c.onerror=()=>no(new Error("the export tool did not load; check the connection"));document.head.append(c)});
-    showTab(t);scrollTo(0,0);
-    if(t==="planner"){for(let i=0;i<40&&!(planOff&&$("planBox").shadowRoot&&window.Chart&&!/Loading/.test($("planBox").shadowRoot.getElementById("stat").textContent));i++)await wait(200)}
-    if(t==="testplan"){for(let i=0;i<40&&!(tpF&&tpF.contentDocument&&tpF.contentDocument.getElementById("modeT")&&tpF.contentDocument.getElementById("modeT").rows.length);i++)await wait(200)}
-    if(document.fonts)await document.fonts.ready;await wait(700);
-    undo=shPrep(t);await wait(500);blob=await shotTab(t)}
-  catch(e){err=e}
-  try{undo&&undo()}catch(e){}
+    for(const [t,nm] of L){try{got.push([nm,await shOne(t)])}catch(e){bad.push([nm,e&&e.message||"unknown problem"])}}}
+  catch(e){L.forEach(x=>bad.push([x[1],e.message]))}
   showTab("setup");scrollTo(0,y);btn.disabled=false;
-  if(err||!blob){m.textContent="The image was not made"+(err&&err.message?": "+err.message:"")+".";return}
-  try{const f=`${nm} ${nowLocal()[0]} ${nowLocal()[1].replace(":","")}.png`,ok=await saveFile(f,blob);m.textContent=ok?`Saved ${f}`:"Export cancelled."}catch(e){m.textContent="The image was not saved."}
+  const why=bad.length?` Not made: ${bad.map(x=>`${x[0]} (${x[1]})`).join(", ")}. Try again, or use Chrome.`:"";
+  if(!got.length){m.textContent=why.trim();return}
+  try{let f,b;if(v==="*"){f=`DRA Trial Log all tabs ${stamp}.zip`;b=zipOf(await Promise.all(got.map(async([nm,x])=>({name:`${nm} ${stamp}.png`,data:new Uint8Array(await x.arrayBuffer())}))))}else{f=`${got[0][0]} ${stamp}.png`;b=got[0][1]}
+    const ok=await saveFile(f,b);m.textContent=(ok?`Saved ${f}${v==="*"?`, ${got.length} tabs`:""}.`:"Export cancelled.")+why}catch(e){m.textContent="The file was not saved."}
 };
 // for the picture only: scrolling tables are opened out in full, the page is widened to hold them, and drop-downs keep their choice
 function shPrep(t){
@@ -1324,30 +1336,91 @@ function shPrep(t){
   const w=document.documentElement.clientWidth+(ov>1?ov+24:0);
   for(const d of docs){const st=document.createElement("style");st.textContent=".scroll{overflow:visible!important;max-height:none!important}header .acts{flex-wrap:nowrap!important}#sync{white-space:nowrap!important}"+(ov>1?".wrap,.pane .wrap{max-width:none!important}":"");(d.head||d).append(st);U.push(()=>st.remove());
     for(const o of d.querySelectorAll("select option")){const had=o.hasAttribute("selected"),want=o.index===o.closest("select").selectedIndex;if(had!==want){o.toggleAttribute("selected",want);U.push(()=>o.toggleAttribute("selected",had))}}}
+  for(const d of docs){const L=[],rg=document.createRange();for(const e of d.querySelectorAll("button,a,b,span,small,h1,h2,h3,p,label,summary,th,td,dt,dd,div,em,i")){if(!e.offsetParent||e.closest("svg")||e.querySelector("input,select,button"))continue;let one=null;for(const n of e.childNodes)if(n.nodeType===3&&n.data.trim()){const q=d===document||d.host?rg:d.createRange();q.selectNodeContents(n);const R=q.getClientRects();if(R.length){const top=R[0].top;one=one!==false&&[...R].every(r=>Math.abs(r.top-top)<3)}}if(one)L.push(e)}
+    L.forEach(e=>{const w=e.style.whiteSpace;e.style.whiteSpace="nowrap";U.push(()=>e.style.whiteSpace=w)})}
   const vals=docs.flatMap(d=>[...d.querySelectorAll("select")].map(e=>[e,e.selectedIndex]));vals.forEach(([e,i])=>e.selectedIndex=i);
   if(ov>1){document.body.style.width=w+"px";U.push(()=>document.body.style.width="")}
   shW=w;return()=>{U.forEach(f=>f());vals.forEach(([e,i])=>e.selectedIndex=i)}}
 let shW=0;
+// Safari can report a picture as loaded before it has drawn anything, so the canvas is looked at and drawn again until it is filled and no longer changes
+const shLook=c=>{const n=48,k=document.createElement("canvas");k.width=k.height=n;const x=k.getContext("2d",{willReadFrequently:true});x.drawImage(c,0,0,n,n);const d=x.getImageData(0,0,n,n).data,set=new Set();let h=0;for(let i=0;i<d.length;i+=4){const v=(d[i]<<16)|(d[i+1]<<8)|d[i+2];set.add(d[i+3]<9?-1:v);h=(h*31+v)|0}return{n:set.size,h}};
+async function shDraw(el,w,h,scale,o){
+  const M=window.modernScreenshot,svg=await M.domToForeignObjectSvg(el,{width:w,height:h,scale:1,timeout:20000,style:{margin:"0"},...o});
+  const xml=new XMLSerializer().serializeToString(svg).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,""),im=new Image();
+  const box=document.createElement("div");box.style.cssText="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;pointer-events:none;z-index:-1";im.style.cssText=`display:block;width:${w}px;height:${h}px;max-width:none`;box.append(im);
+  const c=document.createElement("canvas");c.width=Math.floor(w*scale);c.height=Math.floor(h*scale);const x=c.getContext("2d");
+  try{
+    await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error("this browser could not read the page picture"));im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml);document.body.append(box);setTimeout(()=>no(new Error("the page picture took too long")),25000)});
+    try{await im.decode()}catch(e){}
+    let was=null;const t0=performance.now();
+    for(let i=0;i<14;i++){x.fillStyle=o.backgroundColor;x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const l=shLook(c);
+      if(l.n>=8&&was===l.h&&performance.now()-t0>900)return c;was=l.h;await wait(350+i*100)}
+    return shLook(c).n>=8?c:null}
+  finally{box.remove()}}
+// the page's own web font, Latin letters only, each file once
+async function shFont(d){
+  const out=[];for(const l of d.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis.com/css"],link[rel=stylesheet][href*="/css2"]')){try{
+    const css=await (await fetch(l.href)).text(),F=new Map();for(const b of css.match(/@font-face\s*{[^}]*}/g)||[]){const g=r=>(r.exec(b)||[])[1],u=g(/url\(["']?([^)"']+)/),w=g(/font-weight:\s*([\d ]+)/),f=g(/font-family:\s*["']?([^;"']+)/),r=g(/unicode-range:\s*([^;}]+)/)||"";if(!u||r&&!/U\+0000-00FF/i.test(r))continue;const o=F.get(u)||{f,w:[]};o.w.push(...String(w||400).trim().split(/\s+/).map(Number));F.set(u,o)}
+    for(const [u,o] of F){const b=await (await fetch(u)).blob(),data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)}),a=Math.min(...o.w),z=Math.max(...o.w);out.push(`@font-face{font-family:"${o.f}";font-weight:${a===z?a:a+" "+z};src:url(${data}) format("woff2")}`)}}catch(e){}}
+  return out.join("")}
+// full quality first, then without the web font, then smaller
+async function shSafe(el,w,h,o){
+  const k=Math.min(2,16000/h,Math.sqrt(60e6/(w*h)));let e1=null;
+  for(const [s,f] of [[k,{font:{cssText:o.css||""}}],[k,{font:false}],[Math.min(1,k),{font:false}]]){try{const c=await shDraw(el,w,h,s,{...o,...f});if(c)return c}catch(e){e1=e}}
+  throw e1||new Error("this browser drew an empty picture")}
+const gone=n=>{if(n.nodeType!==1)return false;const v=n.ownerDocument.defaultView;return!!v&&n.isConnected&&n.tagName!=="STYLE"&&n.tagName!=="OPTION"&&(v.getComputedStyle(n).display==="none"||n.tagName!=="SUMMARY"&&!!n.parentElement&&n.parentElement.tagName==="DETAILS"&&!n.parentElement.open)};// hidden tabs and boxes are left out: they made the picture too big for Safari
 async function shotTab(t){
-  const M=window.modernScreenshot,bg=getComputedStyle(document.body).backgroundColor,skip=n=>!(n.nodeType===1&&(["fab","msg","ctip","formSec","auth","reset","noacc"].includes(n.id)||n.tagName==="SCRIPT"));
-  const w=shW,big=h=>Math.min(2,16000/h,Math.sqrt(120e6/(w*h))),shot=(el,h,o)=>M.domToCanvas(el,{scale:big(h),backgroundColor:bg,filter:skip,timeout:20000,style:{margin:"0"},...o});
-  const H=Math.ceil(document.body.getBoundingClientRect().height);
-  if(t!=="testplan")return toPng(await shot(document.body,H,{width:w,height:H}));
+  const css=await shFont(document);
+  const bg=getComputedStyle(document.body).backgroundColor,skip=n=>!(n.nodeType===1&&(["fab","msg","ctip","formSec","auth","reset","noacc"].includes(n.id)||n.tagName==="SCRIPT"||gone(n)));
+  const w=shW,H=Math.ceil(document.body.getBoundingClientRect().height);
+  if(t!=="testplan")return toPng(await shSafe(document.body,w,H,{css,backgroundColor:bg,filter:skip}));
   // the Test Plan is a page of its own: take both and put one on the other
-  const d=tpF.contentDocument,r=tpF.getBoundingClientRect(),a=await shot(document.body,H,{width:w,height:H,filter:n=>skip(n)&&n!==tpF}),b=await M.domToCanvas(d.body,{scale:a.width/w,backgroundColor:tpF.contentWindow.getComputedStyle(d.body).backgroundColor,width:Math.round(r.width),height:Math.round(r.height),timeout:20000,style:{margin:"0"},filter:n=>n.nodeName!=="SCRIPT"});
-  const k=a.width/w;a.getContext("2d").drawImage(b,r.left*k,(r.top+scrollY)*k,r.width*k,r.height*k);return toPng(a)}
+  const d=tpF.contentDocument,r=tpF.getBoundingClientRect(),y=scrollY,a=await shSafe(document.body,w,H,{css,backgroundColor:bg,filter:n=>skip(n)&&n!==tpF}),b=await shSafe(d.body,Math.round(r.width),Math.round(r.height),{css:await shFont(d),backgroundColor:tpF.contentWindow.getComputedStyle(d.body).backgroundColor,filter:n=>n.nodeName!=="SCRIPT"&&!gone(n)});
+  const k=a.width/w;a.getContext("2d").drawImage(b,r.left*k,(r.top+y)*k,r.width*k,r.height*k);return toPng(a)}
 const toPng=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("the picture is too large for this browser")),"image/png"));
 
 // ---------- backup
-$("expBtn").onclick=async()=>{const data=JSON.stringify({app:"DRA Trial Log",version:1,exported:new Date().toISOString(),config:cfg,entries:entries.map(e=>{const o={...e};return o})},null,1);
-  try{const ok=await saveFile(`DRA Trial Log backup ${nowLocal()[0]}.json`,new Blob([data],{type:"application/json"}));$("bMsg").textContent=ok?"Backup saved.":""}catch(e){$("bMsg").textContent="Download was not completed."}};
-$("impIn").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(!db){$("bMsg").textContent="Sign in to import.";return}
-  let j;try{j=JSON.parse(await f.text())}catch(e){$("bMsg").textContent="That file is not a valid backup.";return}
+// everything the app stores: entries, set-up and, for the owner, the rows of dra_plan and the accounts list
+const PNAME={main:"DRA Planner",testplan:"Test Plan",tanks:"tank levels",skid:"skid readings"},lsJ=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+async function planRows(){// {plans,members,note}; the newest copy of each part
+  const P={};let mem=null,off=false;
+  if(sb&&user&&navigator.onLine){await wait(1300);// an edit just made is on its way to the database
+    const [a,b]=await Promise.all([sb.from("dra_plan").select("id,data"),sb.from("dra_members").select("email,access,added_at")]);if(a.error)throw new Error("the planner data could not be read ("+a.error.message+")");a.data.forEach(r=>P[r.id]=r.data);if(!b.error)mem=b.data}
+  else{off=true;const m=lsJ("dra-planner");if(m)P.main=m;else if(PLN)P.main=PLN;if(SKID)P.skid=SKID;P.tanks=TNK}
+  const t=lsJ("sumed-dra-plan-v1");if(t&&Array.isArray(t.steps)&&(!P.testplan||(+t.updated||0)>(+P.testplan.updated||0)))P.testplan=t;
+  return{P,mem,off}}
+$("expBtn").onclick=async()=>{const m=$("bMsg"),own=canPlan();m.textContent="Collecting the data…";
+  try{const o={app:"DRA Trial Log",version:2,exported:new Date().toISOString(),config:cfg,entries:entries.map(e=>({...e}))};let r=null;if(own){r=await planRows();o.plans=r.P;if(r.mem)o.members=r.mem}
+    const ok=await saveFile(`DRA Trial Log backup ${nowLocal()[0]} ${nowLocal()[1].replace(":","")}.json`,new Blob([JSON.stringify(o,null,1)],{type:"application/json"}));if(!ok){m.textContent="";return}
+    const has=own?Object.keys(PNAME).filter(k=>r.P[k]):[],no=own?Object.keys(PNAME).filter(k=>!r.P[k]):[];
+    m.textContent=`Backup saved: ${entries.length} entries, set-up${has.map(k=>", "+PNAME[k]).join("")}${r&&r.mem?", accounts list":""}.`+(no.length?` Nothing stored yet for: ${no.map(k=>PNAME[k]).join(", ")}.`:"")+(r&&r.off?" You are offline, so this is the copy on this device.":"")+(own?"":" The planner, test plan, tank and skid data can only be exported by the owner.")}
+  catch(e){m.textContent="The backup was not made: "+(e.message||e)+". Nothing was saved."}};
+let IMP=null;
+const askOff=()=>{IMP=null;$("impAsk").style.display="none"};
+$("impIn").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";askOff();if(!f)return;if(!db){$("bMsg").textContent="Sign in to import.";return}
+  let j;try{j=JSON.parse((await f.text()).replace(/^\uFEFF/,""))}catch(e){$("bMsg").textContent="That file is not a valid backup.";return}
   if(!j||!Array.isArray(j.entries)){$("bMsg").textContent="That file is not a DRA Trial Log backup.";return}
-  let n=0;$("bMsg").textContent="Importing…";
-  try{if(j.config&&typeof j.config==="object"){const c={};CFG.forEach(([k])=>{if(k in j.config)c[k]=j.config[k]});await db.doc("config/trial").set(c)}
+  const p=j.plans&&typeof j.plans==="object"?j.plans:{},ok={};
+  if(p.main&&Array.isArray(p.main.periods)&&Array.isArray(p.main.ships)&&p.main.set&&typeof p.main.set==="object")ok.main=p.main;
+  if(p.testplan&&Array.isArray(p.testplan.steps))ok.testplan={...p.testplan,updated:Date.now()};
+  if(p.tanks&&Array.isArray(p.tanks.levels))ok.tanks=tankClean(p.tanks);
+  if(p.skid)try{ok.skid=skidClean(p.skid)}catch(e){}
+  const ks=Object.keys(ok);
+  if(!ks.length||!canPlan()){await impRun(j,{},ks.length?" The planner, test plan, tank and skid data were left out: only the owner can import them.":"");return}
+  IMP={j,ok};$("bMsg").textContent=`${f.name}${j.exported?`, exported ${dT(Date.parse(j.exported))}`:""}: ${j.entries.length} entries and the set-up, plus ${ks.map(k=>PNAME[k]).join(", ")}. “Import everything” replaces the ${ks.map(k=>PNAME[k]).join(", ")} you have now. Export a backup first if you may want them back.`;$("impAsk").style.display=""};
+$("impNo").onclick=()=>{askOff();$("bMsg").textContent="Import cancelled. Nothing was changed."};
+$("impLog").onclick=()=>{const i=IMP;askOff();if(i)impRun(i.j,{},"")};
+$("impAll").onclick=()=>{const i=IMP;askOff();if(!i)return;if(!sb||!user||!navigator.onLine){$("bMsg").textContent="Be online to import the planner data. Nothing was changed.";return}impRun(i.j,i.ok,"")};
+async function impRun(j,plans,more){
+  let n=0;const m=$("bMsg"),done=[];m.textContent="Importing…";
+  try{
+    const ks=Object.keys(plans);if(ks.length){dropPlan(true);dropTP();if(plans.testplan)try{localStorage.removeItem("sumed-dra-plan-v1")}catch(e){}}
+    for(const k of ks){const r=await sb.from("dra_plan").upsert({id:k,data:plans[k],updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw new Error(PNAME[k]+": "+r.error.message);done.push(PNAME[k])}
+    if(j.config&&typeof j.config==="object"){const c={};[...CFG.map(x=>x[0]),"stockAS","stockDH"].forEach(k=>{if(k in j.config)c[k]=j.config[k]});await db.doc("config/trial").set(c)}
     for(const e of j.entries){if(!e||typeof e.id!=="string"||!/^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(e.id))continue;const o={...e};delete o.id;await db.doc("entries/"+e.id).set(o);n++}
-    $("bMsg").textContent=`Imported ${n} entr${n==1?"y":"ies"} and the set-up.`}catch(e){$("bMsg").textContent=`Stopped after ${n} entries: `+(e.code||e.message)}};
+    if(ks.length)await skidLoad();
+    m.textContent=`Imported ${n} entr${n==1?"y":"ies"}, the set-up${done.map(x=>", "+x).join("")}.${more}`}
+  catch(e){m.textContent=`Stopped after ${done.length?done.join(", ")+" and ":""}${n} entries: `+(e.code||e.message)}}
 
 // ---------- files (Excel and backup): share sheet on iPhone, download elsewhere
 async function saveFile(name,blob){
