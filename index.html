@@ -299,7 +299,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label class="dh">DRA @ Dahshour (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm2"></label>
       <label class="dh">Dahshour injection (<span class="iu">L/h</span>)<input type="number" step="any" inputmode="decimal" id="fInj2"></label>
     </div>
-    <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">Enter each reading in barg. The grey number in a box is the last logged value for that point.</p><div class="grid" id="pGrid"></div></fieldset>
+    <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">A new entry starts with the last logged pressures, in barg. Tap a box to type over it; boxes you change turn green.</p><div class="grid" id="pGrid"></div></fieldset>
     <fieldset id="pumpSet"><legend>Pump stations &amp; crude temperature</legend>
       <p class="hint" id="pmHint" style="margin:0 0 6px"></p>
       <div class="psub">Ain Sukhna booster station</div>
@@ -541,8 +541,9 @@ const mine=e=>!!(e&&myId&&e.uid===myId), canModify=e=>canEdit()||(role==="entry"
 
 // ---------- form scaffolding
 $("pGrid").innerHTML=PTS.map((p,i)=>`<label class="pin"><span class="pl"><b>${p[0]}</b> ${esc(p[1])}</span><span class="pk">KP ${p[2]}</span><span class="pw"><input type="number" step="any" inputmode="decimal" enterkeyhint="next" id="p${i}" aria-label="${p[0]} ${esc(p[1])} pressure in barg"><i>barg</i></span></label>`).join("");
-const pCount=()=>{const n=PTS.filter((p,i)=>$("p"+i).value!=="").length;$("pCount").textContent=`· ${n} of ${PTS.length} entered`;PTS.forEach((p,i)=>$("p"+i).closest("label").classList.toggle("done",$("p"+i).value!==""))};
-$("pGrid").addEventListener("input",pCount);
+const pCount=()=>{const n=PTS.filter((p,i)=>$("p"+i).value!=="").length;const isC=i=>$("p"+i).closest("label").classList.contains("carry"),k=PTS.filter((p,i)=>isC(i)).length;$("pCount").textContent=`· ${n} of ${PTS.length} filled${k?`, ${k} from the last log`:""}`;PTS.forEach((p,i)=>$("p"+i).closest("label").classList.toggle("done",$("p"+i).value!==""&&!isC(i)))};
+$("pGrid").addEventListener("input",ev=>{const l=ev.target.closest("label");if(l)l.classList.remove("carry");pCount()});
+$("pGrid").addEventListener("focusin",ev=>{if(ev.target.select)ev.target.select()});
 $("pGrid").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id&&ev.target.id[0]==="p"){ev.preventDefault();const k=+ev.target.id.slice(1);const nx=$("p"+(k+1));if(nx)nx.focus();else ev.target.blur()}});
 $("fMode").innerHTML='<option value="">Same as previous entry</option>'+MODES.map(m=>`<option>${esc(m)}</option>`).join("");
 $("fCrude").innerHTML='<option value="">Same as before</option>'+Object.keys(CRUDES).map(c=>`<option>${esc(c)}</option>`).join("");
@@ -1207,7 +1208,7 @@ function openForm(e){
   const pSrc=e||lastP;
   renderPumps(pSrc);
   PTS.forEach((p,i)=>$("p"+i).value=e&&e.p&&e.p[i]!=null?e.p[i]:"");
-  {const lastW=[...s].reverse().find(x=>x!==e&&(x.p||[]).some(v=>v!=null));PTS.forEach((p,i)=>{const v=lastW&&lastW.p?lastW.p[i]:null;$("p"+i).placeholder=v!=null?(+v).toFixed(1):"–"})}
+  {const lastW=[...s].reverse().find(x=>x!==e&&(x.p||[]).some(v=>v!=null));PTS.forEach((p,i)=>{const v=lastW&&lastW.p?lastW.p[i]:null;const el=$("p"+i),c=!e&&v!=null;el.placeholder=v!=null?(+v).toFixed(1):"–";if(c)el.value=v;el.closest("label").classList.toggle("carry",c)})}
   pCount();
   $("fNote").value=e?e.note||"":($("fKind").value==="baseline"?"Baseline – no DRA injected":"");
   $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:"@last");previewId();dhShow();
