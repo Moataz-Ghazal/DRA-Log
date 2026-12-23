@@ -219,8 +219,8 @@ function view(){
   R.forEach((r,i)=>{if(M[i]&&M[i].base)V.push({y:'base',i,r,g:M[i]})});V.sort((a,b)=>a.g.t-b.g.t);
   for(const g of segs){const i=back.has(g)?back.get(g):null,h=(g.t1-g.t0)/36e5,v={y:'act',g,i,r:i==null?null:R[i],m:g.m,k:g.k,dur:h,as:g.LA,dh:g.LD,prod:g.lv+g.sv,d0:new Date(g.t0),d1:new Date(g.t1)};V.push(v);t=g.t1;
     if(g.open&&i!=null&&R[i].dur-h>.05){const rest=R[i].dur-h,p=part(S.steps[i],R[i],h);t=g.t1+rest*36e5;V.push({y:'rest',i,r:R[i],m:g.m,k:'T',dur:rest,...p,d0:new Date(g.t1),d1:new Date(t)})}}
-  const st=new Date(S.start).getTime(),nx=new Date(S.next||'').getTime();
-  if(t==null)t=st;else if(nx>t)t=nx;
+  const st=new Date(S.start).getTime(),nx=S.next?new Date(S.next).getTime():LOG&&LOG.next||NaN;
+  if(t==null)t=st;else if(nx>t)t=nx;else if(LOG&&LOG.hold)t=NaN;// postponed: no dates until a test period is entered in Set-up
   R.forEach((r,i)=>{if(M[i])return;const s=S.steps[i],d0=isFinite(t)?new Date(t):null;t+=r.dur*36e5;V.push({y:'plan',i,r,m:s.m,k:s.k,dur:r.dur,as:r.as,dh:r.dh,prod:r.prod,d0,d1:d0?new Date(t):null})});
   return V}
 const dt=d=>d?d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
@@ -277,7 +277,7 @@ function update(V){
       $(`o${i}_ra`).innerHTML=s.k==='B'?'':RT(s.pa,s);
       $(`o${i}_rd`).innerHTML=s.k==='B'||s.m===1?'':RT(s.pd,s);
       $(`o${i}_prod`).textContent=f0(r.prod);
-      $(`o${i}_when`).innerHTML=v.d0?dt(v.d0)+' →<br>'+dt(v.d1):'';
+      $(`o${i}_when`).innerHTML=v.d0?dt(v.d0)+' →<br>'+dt(v.d1):LOG&&LOG.hold?'Not scheduled':'';
       const hl=$(`s${i}_hl`);if(hl)hl.placeholder=f1(r.lfAuto)}
     if(v.y==='base')continue;
     const act=v.y==='act',o=act?U:C,mo=MO[v.m]||(MO[v.m]={u:z(),c:z()}),q=act?mo.u:mo.c;
@@ -293,10 +293,10 @@ function update(V){
   const line=(nm,o,c)=>{const u=o.u.as+o.u.dh,k=o.c.as+o.c.dh;return`<tr><td>${nm}</td>${has?`<td>${LG(o.u.as)}</td><td>${LG(o.u.dh)}</td><td>${LG(u)}</td><td>${LG(k)}</td>`:`<td>${LG(o.c.as)}</td><td>${LG(o.c.dh)}</td>`}<td class="ov">${LG(u+k)}</td><td>${f1(o.u.h+o.c.h)} h${has?`<span class="g">${f1(o.u.h)} h done</span>`:''}</td><td class="hb">${c?`<span class="t"><i style="width:${u/mxm*100}%;background:${c}"></i><i style="width:${k/mxm*100}%;background:${c};opacity:.45"></i></span>`:''}</td></tr>`};
   $('modeT').innerHTML=`<thead><tr><th>Mode</th>${has?'<th>Used at<br>Ain Sukhna</th><th>Used at<br>Dahshour</th><th>Used<br>so far</th><th>To come,<br>planned</th>':'<th>Ain Sukhna</th><th>Dahshour</th>'}<th>Overall</th><th>Test hours</th><th class="hb"></th></tr></thead><tbody>${ms.map(m=>line(m?'Mode '+m:'Mode not logged',MO[m]||{u:z(),c:z()},colOf('T',m))).join('')}${line('All modes',all0,'')}</tbody>`;
   $('modeN').textContent=has?`Used so far is from the log, corrected by tank readings, up to ${dt(new Date(LOG.now))}. The paler bars are still to come.${LOG.src!=='measured'?` The log is set to use ${LOG.src==='all'?'all':'simulated'} entries (Results, time-lapse), so these are not only measured runs.`:''}`:'Planned litres; no logged runs are available here.';
-  $('actNote').textContent=has?' Steps already run show what was logged; the rest stays as planned.':'';$('logN').hidden=!has;$('nextW').hidden=!has;
+  $('actNote').textContent=has?' Steps already run show what was logged; the rest stays as planned.'+(LOG.hold?' No test is running now: the line is in operation, and that DRA is not counted here.':''):'';$('logN').hidden=!has;$('nextW').hidden=!has;
   // totals
   const ft=(l,o,e)=>`<tr><td></td><td></td><td colspan="9">${l}</td><td class="n">${f1(o.h)}</td><td class="n">${LG(o.as)}</td><td class="n">${LG(o.dh)}</td><td class="n">${f0(o.p)}</td><td class="when">${e||''}</td><td></td></tr>`,W=V.filter(v=>v.d1),end=W.length?W[W.length-1].d1:null;
-  $('foot').innerHTML=(has?ft('Used so far, from the log',U)+ft('Still to come, planned',C):'')+ft(has?'Overall (baselines excluded)':'Test totals (baselines excluded)',{as,dh,h,p},end?'Ends '+dt(end):'');
+  $('foot').innerHTML=(has?ft('Used so far, from the log',U)+ft('Still to come, planned',C):'')+ft(has?'Overall (baselines excluded)':'Test totals (baselines excluded)',{as,dh,h,p},LOG&&LOG.hold&&!(LOG.next||S.next)?'':end?'Ends '+dt(end):'');
   // timeline
   const T=V.filter(v=>v.y!=='base'),all=T.reduce((x,v)=>x+v.dur,0),w=x=>`width:${x/all*100}%`;
   $('bar').innerHTML=all?T.map(v=>{const c=v.k==='B'?'b':v.k==='N'?'n':'m'+(v.m||3),lab=v.k==='B'?'Base':v.k==='N'?'Off':v.r?'T'+v.r.n:'Log';
