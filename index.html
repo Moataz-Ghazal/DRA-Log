@@ -1059,8 +1059,9 @@ function skidClean(o){
 const skT=s=>new Date(s).getTime(),skidEnd=s=>[s.AS,s.DH].map(a=>a[a.length-1].t).sort().pop();
 // planned litres (k = "A" or "D") and pumped m³ up to time t, from the rows of the inventory table
 function planAt(k,t){let r=null;for(const x of INVR){if(x.x.t<=t)r=x;else break}if(!r)return{L:0,V:0};const h=Math.max(0,(t-r.x.t)/3.6e6);return{L:r[k==="A"?"a0":"d0"]+r[k==="A"?"rA":"rD"]*h,V:r.x.V+r.x.q*h}}
-function skidSeries(st){const R=SKID[st],f=R[0],rf=SKID.refills.filter(x=>x.st===st);let tb=0,lt=f.tot;
-  return R.map(r=>{if(r.tot!=null)lt=r.tot;tb=f.tank-r.tank+rf.reduce((s,x)=>s+(x.to<=r.t?x.L:0),0);return{t:skT(r.t),set:r.set,tank:r.tank,used:tb,tot:lt!=null&&f.tot!=null?lt-f.tot:null}})}
+function skidSeries(st){const R=SKID[st],f=R[0],rf=SKID.refills.filter(x=>x.st===st);let tb=0,lt=f.tot,pv=null;
+  // use between two readings = fall in tank level + refills ending in between; a level that rose with no refill entered to explain it counts the setpoint × hours instead
+  return R.map(r=>{if(r.tot!=null)lt=r.tot;if(pv){const d=pv.tank-r.tank+rf.reduce((s,x)=>s+(x.to>pv.t&&x.to<=r.t?x.L:0),0),h=Math.max(0,(skT(r.t)-skT(pv.t))/36e5);tb+=d>=0?d:Math.max(0,num(pv.set)||0)*h}pv=r;return{t:skT(r.t),set:r.set,tank:r.tank,used:tb,tot:lt!=null&&f.tot!=null?lt-f.tot:null}})}
 function skidSteps(S){const o=[];let i=0;while(i<S.length){let j=i;while(j+1<S.length&&S[j+1].set===S[i].set)j++;if(o.length)o.push({chg:true,a:S[i-1],b:S[i]});if(j>i)o.push({set:S[i].set,a:S[i],b:S[j]});i=j+1}return o}
 function drawAct(){
   const box=$("actBody");if(!box)return;
