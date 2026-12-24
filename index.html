@@ -117,7 +117,7 @@ section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);
 .vo{display:none}
 header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;align-self:center}
 body.viewer .vo,body.entry .vo{display:inline-flex;align-items:center}
-body:not(.owner) #memSec,body:not(.owner) .own{display:none!important}#actB td:last-child{white-space:nowrap}
+body:not(.owner) #memSec,body:not(.owner) .own,body:not(.invacc) .inv{display:none!important}#actB td:last-child{white-space:nowrap}
 body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.planacc) #tabs button[data-t=planner],body:not(.planacc) .pane[data-tab=planner],body:not(.planacc) #tabs button[data-t=testplan],body:not(.planacc) .pane[data-tab=testplan]{display:none!important}
 body.viewer #tabs button[data-t=inventory],body.viewer .pane[data-tab=inventory],body.entry #tabs button[data-t=inventory],body.entry .pane[data-tab=inventory]{display:none!important}
 .pane[data-tab=testplan]{padding-top:18px}.pane[data-tab=testplan] .wrap{max-width:1560px}#tpFrame{display:block;width:100%;height:80vh;border:0;border-radius:10px}
@@ -413,7 +413,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="kpis" id="invK"></div>
 
   <div class="ivt"><h2>Trends</h2>
-    <div class="seg" id="trSeg" role="group" aria-label="Trend shown"><button type="button" data-v="tank" class="own">Tank level</button><button type="button" data-v="stock">Station stock</button><button type="button" data-v="use">Daily use</button><button type="button" data-v="rate" class="own">Rate and ppm</button></div>
+    <div class="seg" id="trSeg" role="group" aria-label="Trend shown"><button type="button" data-v="tank" class="inv">Tank level</button><button type="button" data-v="stock">Station stock</button><button type="button" data-v="use">Daily use</button><button type="button" data-v="rate" class="inv">Rate and ppm</button></div>
     <label class="tll" id="trRgW">Look ahead<select id="trRg" aria-label="How far ahead the trend runs"><option value="0">To date</option><option value="14">14 days</option><option value="60">60 days</option><option value="plan">Whole plan</option></select></label></div>
   <div id="trOne"><p class="ct" id="trT"></p>
   <svg id="tr" class="chart" style="height:280px" role="img" aria-label="DRA stock and use over time"></svg>
@@ -439,7 +439,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="scroll tbl"><table id="invT" class="srt" data-sk="inv"></table></div><div class="cards" id="invCards"></div>
   <p class="note" id="invN"></p></details>
 
-  <details class="own" id="actSec"><summary>Actual use against logged</summary>
+  <details class="inv" id="actSec"><summary>Actual use against logged</summary>
   <p class="note" id="actE">Load the dosing skid readings to compare the real DRA use with the logged injection.</p>
   <div id="actBody" style="display:none">
   <div class="kpis" id="actK" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"></div>
@@ -451,7 +451,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div id="actOW"><p class="ct" style="margin-top:18px">Outcome at each dose</p><div class="scroll tbl"><table id="actO"></table></div><div class="cards" id="actOC"></div></div>
   <p class="note" id="actN"></p>
   </div>
-  <div class="row"><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Load skid readings (.json)<input type="file" id="actIn" accept=".json,application/json" style="display:none"></label><span class="note" id="actM" role="status">Seen by the owner only.</span></div>
+  <div class="row own"><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Load skid readings (.json)<input type="file" id="actIn" accept=".json,application/json" style="display:none"></label><span class="note" id="actM" role="status">Loaded by the owner; Full access can see them.</span></div>
   </details>
 </div></section>
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
@@ -490,7 +490,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="row" style="margin-bottom:24px"><button class="sec" type="button" id="syncBtn">Sync now</button><button class="sec" type="button" id="outBtn">Sign out</button></div>
   <div id="memSec">
   <h2>Accounts access</h2>
-  <p class="note">Add the people who may open this log and choose their access. They sign in with that email (first time: Create account).<br><b>Full</b> – everything you have, except this list and the Planner tab. <b>Entry</b> – Log and Charts, and can add new entries. <b>View only</b> – Log and Charts, read-only.</p>
+  <p class="note">Add the people who may open this log and choose their access. They sign in with that email (first time: Create account).<br><b>Full</b> – everything you have, except this list and the DRA Planner and Test Plan tabs. Inventory shows the same figures as yours; only you can enter tank levels and skid readings. <b>Entry</b> – Log and Charts, and can add new entries. <b>View only</b> – Log and Charts, read-only.</p>
   <div class="row"><input id="mEmail" type="email" autocomplete="off" autocapitalize="off" placeholder="name@company.com" style="max-width:320px;flex:1 1 200px"><select id="mAcc" style="width:auto;flex:0 0 auto"><option value="view">View only</option><option value="entry">Entry</option><option value="full">Full</option></select><button class="sec" id="mAdd" type="button">Add</button></div>
   <div id="mList" style="margin:10px 0 6px"></div><p class="note" id="mMsg"></p>
   </div>
@@ -864,7 +864,7 @@ function drawInv(){
   if(!$("invT"))return;
   rfSel("inv");const ev=tlEvents(),now=Date.now(),u=1,ul="L",fv=v=>v==null||!isFinite(v)?"–":`${Math.round(v).toLocaleString("en-US")} L<small class="g">${Math.round(v/GAL).toLocaleString("en-US")} gal</small>`,fr=v=>v==null||!isFinite(v)?"–":`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`;
   const gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),sA=gS(cfg.stockASg,cfg.stockAS),sD=gS(cfg.stockDHg,cfg.stockDH);
-  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry runs to now), using the same entries as the DRA filling plots (from ${String((cfg&&cfg.tlstart)||"DRA-3")} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow.${canPlan()?" Between two tank readings the measured fall in level is used instead, spread over the runs in between by their logged injection; the rates shown stay as logged.":""} Opening stocks are set in Set-up, in gallons.`;
+  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry runs to now), using the same entries as the DRA filling plots (from ${String((cfg&&cfg.tlstart)||"DRA-3")} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow.${canInv()?" Between two tank readings the measured fall in level is used instead, spread over the runs in between by their logged injection; the rates shown stay as logged.":""} Opening stocks are set in Set-up, in gallons.`;
   if(!ev.length){INVR=null;drawAct();$("invT").innerHTML="";$("invCards").innerHTML="";$("invN").textContent="Appears once DRA entries with flow, date and time are logged.";drawStatus();return}
   let cA=0,cD=0;const rows=[];
   ev.forEach((x,i)=>{const t1=i+1<ev.length?ev[i+1].t:Math.max(now,x.t),h=Math.max(0,(t1-x.t)/3.6e6),rA=x.ca*x.q/1000,rD=x.cd*x.q/1000,a0=cA,d0=cD;cA+=rA*h;cD+=rD*h;rows.push({x,t1,h,rA,rD,a0,d0,cA,cD,open:i+1>=ev.length})});
@@ -879,7 +879,7 @@ function drawInv(){
   drawStatus();
 }
 // ---------- stock and tank status, trends and refill notices
-// PLN = the DRA Planner plan, TNK = skid tank settings and hand-entered levels {capAS,capDH,pct,levels:[{st,t,L,to}]}, to = level after a refill at that time; both owner only (dra_plan rows "main" and "tanks")
+// PLN = the DRA Planner plan, TNK = skid tank settings and hand-entered levels {capAS,capDH,pct,levels:[{st,t,L,to}]}, to = level after a refill at that time; rows "main" and "tanks" of dra_plan: the owner reads the table, Full access a read-only copy without prices (supabase-inventory.sql)
 let PLN=null,TNK=tankClean(),STS=null,rfOpen=false;
 function planClean(o){return o&&Array.isArray(o.periods)&&o.periods.length?{set:o.set||{},ships:Array.isArray(o.ships)?o.ships:[],periods:o.periods.filter(p=>p&&/^\d{4}-\d\d-\d\d$/.test(p.from)&&/^\d{4}-\d\d-\d\d$/.test(p.to)&&p.to>=p.from)}:null}
 function tankClean(o){o=o||{};return{capAS:num(o.capAS),capDH:num(o.capDH),pct:num(o.pct),levels:(Array.isArray(o.levels)?o.levels:[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r.t)&&num(r.L)>=0&&num(r.L)!=null).map(r=>({st:r.st,t:r.t,L:num(r.L),...(num(r.to)>num(r.L)?{to:num(r.to)}:{})}))}}
@@ -894,7 +894,7 @@ function useSince(st,k,ta,La,now){
   return{P,C:P.length?P[P.length-1][1]:0,last}}
 // litres used at a station against time: skid readings, then typed tank levels, then the logged rate
 function useCurve(st,k,now){
-  if(!INVR)return[];const own=canPlan();if(own&&ACT&&ACT[st])return ACT[st];
+  if(!INVR)return[];const own=canInv();if(own&&ACT&&ACT[st])return ACT[st];
   const f=own?TNK.levels.filter(r=>r.st===st&&skT(r.t)>=INVR[0].x.t&&skT(r.t)<=now).sort((a,b)=>a.t<b.t?-1:1)[0]:null,e=f?skT(f.t):now,P=[...INVR.map(r=>r.x.t).filter(t=>t<e),e].map(t=>[t,planAt(k,t).L]);
   if(!f)return P;const c=planAt(k,e).L;return[...P,...useSince(st,k,e,f.to??f.L,now).P.map(p=>[p[0],c+p[1]])]}
 const MINP=35;// lowest tank level allowed in operation, % of full
@@ -932,7 +932,7 @@ const nL=v=>Math.round(v).toLocaleString("en-US"),dY=t=>{const d=new Date(t);ret
   inT=ms=>ms<36e5?"within the hour":ms<72*36e5?`in ${Math.round(ms/36e5)} hours`:`in ${Math.floor(ms/DAYMS)} days`;
 function drawStatus(){
   if(!$("invSt"))return;
-  const now=Date.now(),last=INVR&&INVR[INVR.length-1],own=canPlan(),gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),stk={AS:gS(cfg.stockASg,cfg.stockAS),DH:gS(cfg.stockDHg,cfg.stockDH)};
+  const now=Date.now(),last=INVR&&INVR[INVR.length-1],own=canInv(),gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),stk={AS:gS(cfg.stockASg,cfg.stockAS),DH:gS(cfg.stockDHg,cfg.stockDH)};
   const F=ahead(now,last?last.rA:0,last?last.rD:0),pct0=Math.max(MINP,TNK.pct??MINP),SH=own?shipList(now):[],EX=SH.filter(x=>!x.done&&x.t<F.end),L=(v,s="")=>v==null||!isFinite(v)?"–":`${nL(v)} L<small class="g">${nL(v/GAL)} gal${s}</small>`;
   const D=SKST.map(([st,nm,col,,k])=>{
     const P=useCurve(st,k,now),used=cumAt(P,now);
@@ -955,7 +955,8 @@ function drawStatus(){
       if(o==null)add("ok","Stock",`<b>${d.nm} station stock</b> lasts to the end of the plan, ${dY(F.end-1)}${got.length?`, with ${got.length===1?"the expected shipment":`the ${got.length} expected shipments`}`:""}.`);
       else add(o-now<14*DAYMS?"crit":"warn","Stock short",`<b>${d.nm} station stock</b> runs out on ${dY(o)}${d.lv!=null?`, with the tank at its ${pct0}% minimum`:""}${got.length?`, even with ${got.length===1?"the shipment":`the ${got.length} shipments`} expected before then`:""}. ${nt?`The next shipment brings it ${sq(nt)}, ${Math.max(1,Math.round((nt.t-o)/DAYMS))} ${Math.round((nt.t-o)/DAYMS)>1?"days":"day"} later.`:"No later shipment is expected in the DRA Planner."}`)}
     else if(o!=null&&(own||o-now<30*DAYMS))add(o-now<14*DAYMS?"crit":"ok",o-now<14*DAYMS?"Stock short":"Stock",`<b>${d.nm} station stock</b> lasts to ${dY(o)} at the logged rate.`)}
-  if(own&&D.every(d=>d.lv==null))add("ok","No level","Record a tank level to start the refill notices.");
+  if(role==="full"&&!own)add("warn","Logged only","The tank readings and the DRA Planner could not be read, so these figures come from the logged injection rates and can differ from the owner's.");
+  if(canPlan()&&D.every(d=>d.lv==null))add("ok","No level","Record a tank level to start the refill notices.");
   const ord={crit:0,warn:1,ok:2};N.sort((a,b)=>ord[a[0]]-ord[b[0]]);
   $("invNt").innerHTML=N.map(([k,l,t])=>`<p class="${k}"><b class="s">${l}</b><span>${t}</span></p>`).join("");
   const due=N.some(n=>n[0]==="crit"||n[1]==="Refill soon"),tb=document.querySelector("#tabs button[data-t=inventory]");tb.classList.toggle("due",due);tb.title=due?"A refill or stock notice needs attention":"";
@@ -982,7 +983,7 @@ $("trSeg").addEventListener("click",e=>{const b=e.target.closest("button[data-v]
 $("trRg").addEventListener("change",()=>{TR[TV]=$("trRg").value;try{localStorage.setItem("dra.tr",JSON.stringify(TR))}catch(x){}drawTr()});
 document.querySelectorAll(".pane[data-tab=inventory] details").forEach(d=>d.addEventListener("toggle",()=>{if(d.open){drawInv();applySort()}}));
 function drawTr(){
-  const own=canPlan(),v=!own&&(TV==="tank"||TV==="rate")?"stock":TV;document.querySelectorAll("#trSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.v===v);b.setAttribute("aria-pressed",b.dataset.v===v)});
+  const own=canInv(),v=!own&&(TV==="tank"||TV==="rate")?"stock":TV;document.querySelectorAll("#trSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.v===v);b.setAttribute("aria-pressed",b.dataset.v===v)});
   $("trOne").style.display=v==="rate"?"none":"";$("trRgW").style.display=v==="rate"?"none":"";$("trRate").style.display=v==="rate"?"":"none";if(v==="rate"||!STS)return;
   const {D,F,now}=STS,rg=TR[v];$("trRg").value=rg;
   const svg=$("tr"),W=svg.clientWidth||800,H=280,l=W<560?52:64,Rm=W<560?46:64,T=26,B=28,hist=D.flatMap(d=>v==="tank"?d.rd.map(r=>r[0]):d.P.length?[d.P[0][0]]:[]),t0=Math.min(now-DAYMS,...hist),t1=rg==="0"?now:rg==="plan"?F.end:Math.min(F.end,now+rg*DAYMS),cl=p=>p.filter(a=>a[0]<=t1);
@@ -1135,13 +1136,19 @@ function drawTrend(ser){
       HOV[id]={W,H,L:l,R:Rm,T,B,f:x=>{const t=Math.min(d.b,Math.max(d.a,d.a+(x-l)/(W-l-Rm)*(d.b-d.a)));let n=d.s.S[0];for(const r of d.s.S)if(Math.abs(r.t-t)<Math.abs(n.t-t))n=r;const nr=l=>l.length?l.reduce((b,r)=>Math.abs(r.t-n.t)<Math.abs(b.t-n.t)?r:b):null,a=nr(d.tk),o=nr(d.to);
         return{gx:X(n.t),html:`<div class="h">${d.s.nm} · ${df(n.t)}</div><div>Tank, 4 h average: ${a?fm(a[m]):"–"}</div><div>Totalizer: ${o?fm(o[m]):"–"}</div><div>Planned (logged): ${fm(d.at(n.t)[m])}</div>`}}}})}
 }
-let skidBusy=false;
+let skidBusy=false,invOK=false;
+const canInv=()=>canPlan()||(role==="full"&&invOK==="full");// tank readings and plan at hand, so the inventory can be worked out in full
 async function skidLoad(){
-  if(!sb||!user||!canPlan()||!navigator.onLine||skidBusy)return;skidBusy=true;
-  try{const r=await sb.from("dra_plan").select("id,data").in("id",["skid","main","tanks"]);
-    if(!r.error&&canPlan()){const g=id=>(r.data.find(x=>x.id===id)||{}).data;try{SKID=g("skid")?skidClean(g("skid")):null}catch(e){SKID=null}
-      PLN=planClean(g("main"));TNK=tankClean(g("tanks"));tankForm();drawInv();applySort()}}catch(e){}finally{skidBusy=false}
+  if(!sb||!user||!canEdit()||!navigator.onLine||skidBusy)return;skidBusy=true;const was=role,uid=user.id;
+  try{const r=canPlan()?await sb.from("dra_plan").select("id,data").in("id",["skid","main","tanks"]):await sb.rpc("dra_inventory");
+    if(role!==was||!user||user.id!==uid)return;
+    if(r.error){if(was==="full"&&/^(42501|PGRST202|42883)$/.test(r.error.code||"")){invOK=false;SKID=PLN=null;TNK=tankClean();invShow()}return}
+    const o=was==="full"?r.data||{}:null,g=id=>o?o[id]:(r.data.find(x=>x.id===id)||{}).data;try{SKID=g("skid")?skidClean(g("skid")):null}catch(e){SKID=null}
+    PLN=planClean(g("main"));TNK=tankClean(g("tanks"));invOK=was;invShow()}catch(e){}finally{skidBusy=false;if(role!==was&&canEdit())skidLoad()}
 }
+function invShow(){document.body.classList.toggle("invacc",canInv());tankForm();drawInv();applySort()}
+// changes to dra_plan are announced to the owner only, so Full access looks again while the Inventory tab is open
+setInterval(()=>{if(role==="full"&&document.visibilityState==="visible"&&document.querySelector(".pane[data-tab=inventory].on"))skidLoad()},60000);
 $("actIn").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;const m=$("actM");
   if(!sb||!user||!canPlan()||!navigator.onLine){m.textContent="Sign in as the owner and be online to load readings.";return}
   try{let o;try{o=JSON.parse((await f.text()).replace(/^\uFEFF/,""))}catch(e){throw new Error("it is not a valid JSON file")}
@@ -1350,6 +1357,7 @@ function zipOf(files){
   const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
   return new Blob([...out,...cen,new Uint8Array(e.buffer)],{type:"application/zip"})}
 async function shOpen(t){
+  if(t==="inventory")await skidLoad();
   showTab(t);scrollTo(0,0);
   if(t==="planner"){for(let i=0;i<40&&!(planOff&&$("planBox").shadowRoot&&window.Chart&&!/Loading/.test($("planBox").shadowRoot.getElementById("stat").textContent));i++)await wait(200)}
   if(t==="testplan"){for(let i=0;i<40&&!(tpF&&tpF.contentDocument&&tpF.contentDocument.getElementById("modeT")&&tpF.contentDocument.getElementById("modeT").rows.length);i++)await wait(200)}
@@ -1578,7 +1586,8 @@ function applyRole(){
   if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="inventory"||on.dataset.t==="setup"))showTab("log")}
   if(!canPlan()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="planner"||on.dataset.t==="testplan"))showTab("log");dropPlan();dropTP()}
   if(!canEnter()&&$("formSec").style.display==="block")closeForm();
-  if(role==="owner"){loadMembers();skidLoad()}else if(SKID||PLN||TNK.levels.length){SKID=PLN=null;TNK=tankClean();drawInv()}
+  if(role==="owner"){loadMembers();skidLoad()}else if(role==="full")skidLoad();else if(invOK||SKID||PLN||TNK.levels.length){invOK=false;SKID=PLN=null;TNK=tankClean();drawInv()}
+  b.classList.toggle("invacc",canInv());
   shFill();syncLabel();
 }
 async function loadMembers(){
@@ -1658,12 +1667,12 @@ $("rsBtn").onclick=async()=>{
 $("outBtn").onclick=async()=>{
   if(queue.length&&!confirm(`${queue.length} change(s) have not reached Supabase yet and will be lost. Sign out anyway?`))return;
   try{await sb.auth.signOut()}catch(e){}
-  planPull=null;dropPlan(true);store={entries:{},config:{}};queue=[];user=null;db=null;role=null;lsSet("dra.role",null);persist();applyRole();document.body.classList.remove("viewer","entry","owner","noaccess");emit();showAuth(true);
+  planPull=null;dropPlan(true);store={entries:{},config:{}};queue=[];user=null;db=null;role=null;invOK=false;SKID=PLN=null;TNK=tankClean();lsSet("dra.role",null);persist();applyRole();document.body.classList.remove("viewer","entry","owner","noaccess");emit();showAuth(true);
 };
 $("syncBtn").onclick=()=>{lastErr=null;pull().then(()=>flash(queue.length?"Some changes are still waiting to sync.":"Synced with Supabase.")).catch(e=>flash("Sync failed: "+e.message))};
 addEventListener("online",()=>{syncLabel();pull().catch(()=>{})});
 addEventListener("offline",syncLabel);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull().catch(()=>{})});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){pull().catch(()=>{});if(role==="full")skidLoad()}});
 
 render();
 (async()=>{
