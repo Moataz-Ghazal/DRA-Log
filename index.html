@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -200,7 +200,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
 </style>
 <header><div class="wrap">
   <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><div><h1>DRA Trial Log</h1><p id="sub">SUMED pipeline · Ain Sukhna → Sidi Kerir · LP100</p></div></div>
-  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn">Download Excel</button><span class="vo" id="voBadge">View only</span><button class="sec vo" id="voOut" type="button">Sign out</button><span id="sync"></span></div>
+  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><button class="sec" id="xlBtn"><span class="dp">Download </span>Excel</button><span class="vo" id="voBadge">View only</span><button class="sec vo" id="voOut" type="button">Sign out</button><span id="sync"></span></div>
 </div></header>
 <div id="msg" role="status"></div>
 <nav id="tabs" aria-label="Sections"><div class="wrap">
@@ -208,7 +208,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <button data-t="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Charts</button>
   <button data-t="results"><svg viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>Results</button>
   <button data-t="inventory"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg>Inventory</button>
-  <button data-t="planner"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10"/></svg>DRA Planner</button>
+  <button data-t="planner"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10"/></svg><span><span class="dp">DRA </span>Planner</span></button>
   <button data-t="testplan"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg>Test Plan</button>
   <button data-t="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Set-up</button>
 </div></nav>
@@ -523,6 +523,50 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   section{padding:12px 0}h2{font-size:18px;margin-bottom:8px}
   .seg{display:inline-flex}.seg button{min-height:34px}
 }
+</style>
+<style>
+/* phone layout, last so that it wins: no zoom, everything clear of the tab bar and the status bar */
+@media (max-width:819px), (orientation:landscape) and (max-height:500px){
+  :root{--tabh:58px}
+  html{touch-action:pan-x pan-y;scroll-padding-bottom:calc(var(--tabh) + 16px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(var(--tabh) + 20px + env(safe-area-inset-bottom))}
+  body.t-log{padding-bottom:calc(var(--tabh) + 84px + env(safe-area-inset-bottom))}/* room for the round + button too */
+  body.t-log.viewer{padding-bottom:calc(var(--tabh) + 20px + env(safe-area-inset-bottom))}
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--deep);z-index:25}
+  .dp{display:none}
+  body #tabs .wrap{gap:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);max-width:none}
+  #tabs button{flex:1 1 0;min-height:var(--tabh);height:var(--tabh);padding:4px 0 2px;justify-content:center;white-space:nowrap;letter-spacing:-.01em;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #fab{bottom:calc(var(--tabh) + 14px + env(safe-area-inset-bottom))}
+  body header{padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+  body header .wrap{flex-wrap:nowrap;align-items:center;gap:10px}
+  body header .brand{flex:1 1 auto;gap:10px}
+  body header h1{font-size:22px;white-space:nowrap}
+  body header p{font-size:12px;line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  body header .logo{width:40px;height:40px;border-radius:10px}
+  body header .acts{width:auto;flex:none;flex-direction:column;flex-wrap:nowrap;align-items:flex-end;gap:4px}
+  body header .acts .sec{min-height:36px;padding:0 12px;font-size:14px}
+  body header #sync{align-self:flex-end;font-size:11.5px;line-height:1.2;text-align:right;max-width:112px}
+  .kpis{gap:8px;border-bottom:0}
+  .pane[data-tab=planner]{padding:16px 0 0}.pane[data-tab=testplan]{padding:0}
+  .pane[data-tab=testplan] .wrap{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .nt p{grid-template-columns:minmax(0,1fr);font-size:14px;padding:10px 12px;gap:5px}.nt b.s{justify-self:start}
+  .scroll{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+}
+@media (orientation:landscape) and (max-height:500px){
+  :root{--tabh:46px}
+  #tabs button{flex-direction:row;padding:0 2px}
+  body header .acts{flex-direction:row;align-items:center}body header #sync{align-self:center}
+}
+@media (max-width:819px) and (orientation:portrait){
+  /* refill schedule: one block for each refill instead of a table wider than the screen */
+  #rfT,#rfT tbody{display:block}#rfT thead{display:none}
+  #rfT tr{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px 10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  #rfT td{display:block;border:0;padding:0;text-align:left;font-size:14px;font-weight:600;white-space:normal}
+  #rfT td::before{display:block;font-size:11.5px;font-weight:500;line-height:1.3;color:var(--mute)}
+  #rfT td:nth-child(1)::before{content:"Refill by"}#rfT td:nth-child(2)::before{content:"Tank"}#rfT td:nth-child(3)::before{content:"Level then"}
+  #rfT td:nth-child(4)::before{content:"Add"}#rfT td:nth-child(5)::before{content:"Injection rate"}#rfT td:nth-child(6)::before{content:"Stock left outside"}
+}
+@media (max-width:360px){#tabs button{font-size:10px}body header p{display:none}}
 </style>
 <script>
 {
@@ -1284,9 +1328,11 @@ function loadTP(){
   $("tpBox").append(tpF)}
 function dropTP(){if(tpRO){tpRO.disconnect();tpRO=null}if(tpF){tpF.remove();tpF=null;window.draTestPlanHost.onRuns=null}}
 function dropPlan(forget){if(planOff){planOff();planOff=null}if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
+// phone: iPhone Safari ignores the no-zoom viewport setting, so pinching is stopped here as well
+if(matchMedia("(pointer:coarse)").matches)["gesturestart","gesturechange"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 // tabs
 function showTab(t){if((!canEdit()&&(t==="results"||t==="inventory"||t==="setup"))||(!canPlan()&&(t==="planner"||t==="testplan")))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts"||t==="inventory")requestAnimationFrame(draw);if(t==="planner")loadPlan();if(t==="testplan")loadTP()}
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);if(b.dataset.t==="inventory")skidLoad();scrollTo(0,0)});
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);if(/^(charts|results|inventory)$/.test(b.dataset.t))draw();if(b.dataset.t==="inventory")skidLoad();scrollTo(0,0)});
 {let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
 $("newBtn").onclick=()=>{selId=null;openForm(null);render()};
 $("cancelBtn").onclick=closeForm;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>DRA Test Planner</title>
 <meta name="claude:search" content="An interactive planner for a pipeline flow improver (drag reducing agent) field test. You add, reorder and edit test steps, switch each between pumping mode 1 and mode 2, set flow rates, hours and ppm dosages, and see line fill times, test durations and the litres of flow improver needed at each injection station update live. It looks like a precision instrument panel with a long timeline bar, large readouts and an editable schedule table; also called a DRA calculator or injection test schedule.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -156,6 +156,14 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 </section>
 <footer class="wrap">Starting plan from the LiquidPower test schedule Rev 2. Injection L/hr = ppm × flow ÷ 1000; 1 US gal = 3.78541 L. Rates under each ppm show linefill–steady state injection. Your edits are kept in this browser; use Save plan to keep a .json file you can load on any computer.</footer>
 
+<style>
+/* phone, last so that it wins */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(max-width:960px){html{touch-action:pan-x pan-y}.wrap{padding-left:14px;padding-right:14px}header.wrap{padding-top:18px;padding-bottom:4px}h1{font-size:26px}.sub{font-size:14px}.read{margin-top:14px}.read div{padding:10px 12px}.read b{font-size:24px}.read span{font-size:13px}.md,.plan,.set,.byt{padding:14px 12px}.byt{margin-bottom:18px}.set{grid-template-columns:1fr 1fr}.row{grid-template-columns:112px minmax(0,1fr) 84px}footer{padding-bottom:10px}}
+</style>
+<script>
+if(matchMedia("(pointer:coarse)").matches)["gesturestart","gesturechange"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+</script>
 <script>
 {
 const $=i=>document.getElementById(i);

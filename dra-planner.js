@@ -29,6 +29,8 @@ tbody tr:last-child td{border-bottom:0}th{background:var(--sf2);color:var(--ink2
 .l{text-align:left}.tot td{font-weight:600;background:var(--sf2)}.neg{color:var(--crit)}.wn{color:var(--warn)}.mut{color:var(--mut)}
 @media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}main{padding:14px 14px 40px}}
 @media(max-width:600px){input,select{font-size:16px}button,.btn{min-height:44px}}
+@media(pointer:coarse){input,select{font-size:16px}}
+canvas{max-width:100%}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* inside the log */
 :host{--bg:light-dark(#fff,#121417);--sf:light-dark(#fff,#1b1e22);--sf2:light-dark(#f3f3f0,#24282d);--sf3:light-dark(#e6e6e2,#30353b);--bd:light-dark(#d8d8d4,#30353b);--ink:light-dark(#15181c,#eceef0);--mut:light-dark(#5d6670,#9aa3ad);--acc:light-dark(#0a7ea8,#41b6e6);--accbg:light-dark(#0f3d56,#14506f);--l1:light-dark(#0a6f95,#41b6e6);--l2:light-dark(#b8581a,#f3a35f)}
