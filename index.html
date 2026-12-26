@@ -406,8 +406,22 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 @media(max-width:819px){.stn{grid-template-columns:minmax(0,1fr)}#tabs button{position:relative}#tabs button.due::after{position:absolute;top:6px;left:calc(50% + 10px)}#trSeg{width:100%;overflow-x:auto}#trSeg button{flex:none}}
 @media(max-width:400px){.stc{grid-template-columns:84px minmax(0,1fr);gap:4px 12px;padding:12px}.stc svg{width:84px;height:139px}.stc .q{font-size:27px}}
 </style>
+<style>
+.xlb{display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;font-size:16px;color:var(--ink);cursor:pointer;position:relative}.xlb input{position:absolute;inset:0;width:100%;min-height:0;opacity:0;cursor:pointer}.xlb:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.xlm{display:none;position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);overflow:auto;padding:40px 16px}
+.xlm>div{background:var(--bg);border-radius:14px;max-width:720px;margin:0 auto;padding:22px 24px calc(22px + env(safe-area-inset-bottom));box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.xlr{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-top:8px}.xlr label{flex:0 1 190px}.xlr .m{margin:0 0 4px}
+.xlw{color:var(--ink);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+@media(max-width:819px){.xlm{padding:calc(12px + env(safe-area-inset-top)) 10px 12px}.xlm>div{padding:16px}}
+</style>
+<div class="xlm" id="xlM" role="dialog" aria-modal="true" aria-labelledby="xlTi"><div>
+  <div class="fhead"><h2 id="xlTi">Check the readings before import</h2><button type="button" class="x" id="xlX" aria-label="Close">×</button></div>
+  <p class="note" style="margin:0 0 12px">Each file starts on the date shown; readings after midnight go to the next day. The set rate comes from the log.</p>
+  <div id="xlList"></div><div id="xlSum"></div>
+  <div class="row" style="margin-top:14px"><button class="pri" type="button" id="xlGo">Import</button><button class="sec" type="button" id="xlNo">Cancel</button><span class="note" id="xlMsg" role="status"></span></div>
+</div></div>
 <section class="pane" data-tab="inventory"><div class="wrap">
-  <div class="ivh"><h2>DRA inventory</h2><span class="note" id="invAs"></span><button class="pri own" type="button" id="tkGo">Record tank level</button></div>
+  <div class="ivh"><h2>DRA inventory</h2><span class="note" id="invAs"></span><button class="pri own" type="button" id="tkGo">Record tank level</button><label class="sec own xlb">Import Excel readings<input type="file" id="xlIn" multiple accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div>
   <div class="nt" id="invNt" role="status" aria-label="Refill notices"></div>
   <div class="stn" id="invSt"></div>
   <div class="kpis" id="invK"></div>
@@ -440,7 +454,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <p class="note" id="invN"></p></details>
 
   <details class="inv" id="actSec"><summary>Actual use against logged</summary>
-  <p class="note" id="actE">Load the dosing skid readings to compare the real DRA use with the logged injection.</p>
+  <p class="note" id="actE">Import the daily Excel readings (button at the top of this tab) or load a skid readings file to compare the real DRA use with the logged injection.</p>
   <div id="actBody" style="display:none">
   <div class="kpis" id="actK" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"></div>
   <div class="scroll" style="margin-top:14px;max-width:820px"><table id="actB"></table></div>
@@ -1200,6 +1214,89 @@ $("actIn").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(
     m.textContent="Saving…";const r=await sb.from("dra_plan").upsert({id:"skid",data:s,updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw new Error(r.error.message);
     SKID=s;drawInv();applySort();m.textContent=`Loaded ${s.AS.length} Ain Sukhna and ${s.DH.length} Dahshour readings.`}
   catch(e){m.textContent=`Could not load ${f.name}: ${e.message}. Nothing was changed.`}};
+// ---------- skid readings from the daily DRA Trial workbooks (.xlsx, one sheet a station: time, tank level, totalizer). Owner only.
+// rows are checked in a window first, then merged into the skid readings above; readings already there are kept
+let XLF=[],xlBusy=false;
+const XFILL=100,XSLACK=30*6e4;// a rise of more than this many litres is a refill; the same reading may be noted up to 30 min apart
+const xlIso=t=>dKey(t)+"T"+pad(new Date(t).getHours())+":"+pad(new Date(t).getMinutes()),xlAdd=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return dKey(x)},xlDay=(a,b)=>Math.round((new Date(a+"T12:00")-new Date(b+"T12:00"))/DAYMS),xlD=d=>dY(new Date(d+"T12:00"));
+const xlSame=(a,b)=>a.tank!=null&&b.tank!=null&&a.tot!=null&&b.tot!=null&&Math.abs(a.tank-b.tank)<1&&Math.abs(a.tot-b.tot)<1;
+const xlNum=v=>{if(typeof v==="number")return isFinite(v)?v:null;const s=String(v??"").replace(/[,\s]/g,"").replace(/(l|lit(re|er)s?)$/i,"");return s!==""&&isFinite(+s)?+s:null};
+async function loadXLSX(){if(!window.XLSX)await new Promise(ok=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=sc.onerror=ok;document.head.appendChild(sc)});return!!window.XLSX}
+function xlLabel(v,saved){// the date above the times: "Dec 24th", "24 December 2026" or a real Excel date
+  if(typeof v==="number"&&v>30000){const p=XLSX.SSF.parse_date_code(v);return`${p.y}-${pad(p.m)}-${pad(p.d)}`}
+  const s=String(v??""),iso=/(20\d\d)-(\d\d?)-(\d\d?)/.exec(s);if(iso)return`${iso[1]}-${pad(iso[2])}-${pad(iso[3])}`;
+  const m=/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.exec(s),d=/(?:^|\D)(\d{1,2})(?:st|nd|rd|th|\D|$)/i.exec(s);if(!m||!d||+d[1]<1||+d[1]>31)return null;
+  const mo=MON.findIndex(x=>x.toLowerCase()===m[1].toLowerCase())+1,y=/20\d\d/.exec(s),mk=Y=>`${Y}-${pad(mo)}-${pad(+d[1])}`;if(y)return mk(y[0]);
+  const near=saved||Date.now(),y0=new Date(near).getFullYear();return[y0-1,y0,y0+1].map(mk).sort((a,b)=>Math.abs(new Date(a)-near)-Math.abs(new Date(b)-near))[0]}
+function xlTime(v){if(typeof v==="number"&&v>=0)return Math.round((v%1)*1440)%1440;const m=/^\s*(\d{1,2})[:.](\d\d)(?::\d\d)?\s*([ap]m)?/i.exec(String(v??""));if(!m)return null;let h=+m[1];if(m[3])h=h%12+(/p/i.test(m[3])?12:0);return h<24&&+m[2]<60?h*60+ +m[2]:null}
+function xlParse(name,buf){// → {name, saved, label, rows:[{st, day (0 = the date on the sheet), m minutes, tank, tot}], warn}
+  const wb=XLSX.read(buf,{type:"array"}),md=wb.Props&&wb.Props.ModifiedDate,saved=md?new Date(md).getTime()||null:null,out={name,saved,label:null,rows:[],warn:[]};
+  for(const sn of wb.SheetNames){const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:true});
+    let hr=-1,cl=-1;for(let i=0;i<Math.min(g.length,30)&&hr<0;i++){cl=(g[i]||[]).findIndex(c=>/tank.*level|level.*tank/i.test(String(c??"")));if(cl>=0)hr=i}
+    if(hr<0)continue;const H=g[hr].map(c=>String(c??"")),ct=H.findIndex(c=>/totali[sz]er/i.test(c)),near=[sn,...g.slice(0,hr).flat()].join(" "),st=/s[ou]kh?na/i.test(near)?"AS":/dah?sh/i.test(near)?"DH":null;
+    if(!st){out.warn.push(`Sheet “${sn}” names neither Sokhna nor Dahshour, so it was left out.`);continue}
+    let cT=-1;for(let c=0;c<H.length&&cT<0;c++)if(c!==cl&&c!==ct&&!/note|remark|rate/i.test(H[c])&&g.slice(hr+1).some(r=>r&&r[c]!=null&&xlTime(r[c])!=null))cT=c;
+    if(cT<0){out.warn.push(`No times found on sheet “${sn}”.`);continue}
+    const lab=xlLabel(g[hr][cT],saved)||g.slice(0,hr).flat().map(c=>xlLabel(c,saved)).find(Boolean)||null;
+    if(lab&&out.label&&lab!==out.label)out.warn.push(`The sheets carry different dates (${xlD(out.label)} and ${xlD(lab)}); the first is used for both.`);out.label=out.label||lab;
+    const val=(r,c)=>{const v=c<0?null:xlNum(r[c]);return v==null?null:/gal/i.test(H[c])?v*GAL:v};let day=0,prev=null;
+    for(const r of g.slice(hr+1)){const m=r&&r[cT]!=null?xlTime(r[cT]):null;if(m==null)continue;if(prev!=null&&m<prev)day++;prev=m;const tank=val(r,cl),tot=val(r,ct);if(tank!=null&&tank>=0)out.rows.push({st,day,m,tank,tot})}}
+  return out}
+const xlAt=(d,r)=>new Date(xlAdd(d,r.day)+"T"+pad(Math.floor(r.m/60))+":"+pad(r.m%60)).getTime(),xlLast=f=>f.date&&f.rows.length?Math.max(...f.rows.map(r=>xlAt(f.date,r))):null;
+function xlAlign(fs){// the same tank and totalizer reading in two places is the same moment, which ties their dates together
+  const U=fs.filter(f=>f.label&&f.rows.length).map(f=>({f,p:f.rows.map(r=>({st:r.st,t:xlAt(f.label,r),tank:r.tank,tot:r.tot}))}));if(SKID)U.push({f:null,p:SKST.flatMap(([st])=>SKID[st].map(r=>({st,t:skT(r.t),tank:r.tank,tot:r.tot})))});
+  const maps=U.map(u=>new Map(u.p.filter(r=>r.tot!=null).map(r=>[r.st+"|"+Math.floor(r.tank)+"|"+Math.floor(r.tot),r.t]))),off=U.map(()=>null);
+  const link=(a,b)=>{const c={};maps[a].forEach((t,k)=>{if(!maps[b].has(k))return;const x=maps[b].get(k)-t,g=Math.round(x/DAYMS);if(Math.abs(x-g*DAYMS)<=XSLACK)c[g]=(c[g]||0)+1});const e=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return e&&e[1]>=2&&Math.abs(+e[0])<=7?+e[0]:null};
+  U.forEach((u,i)=>{if(off[i]!=null)return;off[i]=0;const comp=[i];for(let q=0;q<comp.length;q++)U.forEach((v,j)=>{if(off[j]!=null)return;const g=link(comp[q],j);if(g!=null){off[j]=off[comp[q]]-g;comp.push(j)}});
+    // keep most dates as written; saved readings weigh most, a file saved a day or more after its last reading least
+    const wt={};comp.forEach(j=>{const f=U[j].f;let w=5;if(f){f.date=f.label;const a=f.saved!=null?f.saved-xlLast(f):null;w=a==null?1:a>=-36e5&&a<DAYMS?1.5:.5}wt[off[j]]=(wt[off[j]]||0)+w});const b=+Object.entries(wt).sort((x,y)=>y[1]-x[1])[0][0];comp.forEach(j=>off[j]-=b)});
+  fs.forEach(f=>{f.date="";f.auto=0});U.forEach((u,i)=>{if(u.f){u.f.date=xlAdd(u.f.label,off[i]);u.f.auto=off[i]}})}
+function xlSlips(R){// readings that don't fit those on either side: a tank that jumps up and is back below at once, a totalizer that runs backwards once
+  const out=[],T=R.filter(r=>r.tot!=null);for(let i=1;i<R.length-1;i++)if(R[i].tank-R[i-1].tank>XFILL&&R[i+1].tank<R[i-1].tank){out.push({r:R[i],k:"tank"});i++}
+  for(let i=1;i<T.length;i++)if(T[i].tot<T[i-1].tot){const p=T[i-2],n=T[i+1];if(n&&n.tot<T[i-1].tot&&p&&T[i].tot>=p.tot)out.push({r:T[i-1],k:"tot"});else if(n&&n.tot>=T[i-1].tot){out.push({r:T[i],k:"tot"});i++}}
+  return out}
+const xlRate=(k,t)=>{let r=null;for(const x of INVR||[]){if(x.x.t<=t)r=x;else break}return r?Math.round(r["r"+k]*10)/10:null};// logged injection rate at that time, L/h
+function xlMerge(base){// → {s: the readings to save, st: counts per file, slips, fills, n}
+  const st=XLF.map(()=>({add:0,chg:0,same:0})),slips=[],fills=[],s=base?JSON.parse(JSON.stringify(base)):{app:"dra-skid-readings",version:1,AS:[],DH:[],start:{},refills:[],outcomes:[]};
+  for(const [S,nm,,,k] of SKST){let A=s[S].map(r=>({...r,at:skT(r.t)}));
+    XLF.map((f,i)=>[f,i]).sort((a,b)=>(a[0].saved||0)-(b[0].saved||0)).forEach(([f,i])=>{if(!f.date)return;for(const r of f.rows.filter(r=>r.st===S)){const at=xlAt(f.date,r);
+      if(A.some(o=>Math.abs(o.at-at)<=XSLACK&&xlSame(o,r))){st[i].same++;continue}
+      const o=A.find(o=>o.at===at);if(o){if(o.tank===r.tank&&(r.tot==null||o.tot===r.tot)){st[i].same++;continue}if(!o.nw){st[i].chg++;o.by=[i,"chg",o.tank===r.tank&&o.tot==null]}o.tank=r.tank;if(r.tot!=null)o.tot=r.tot;o.nw=1}
+      else{st[i].add++;A.push({t:xlIso(at),at,set:xlRate(k,at),tot:r.tot,tank:r.tank,nw:1,by:[i,"add"]})}}});
+    A.sort((a,b)=>a.at-b.at);A.forEach((r,i)=>{if(r.nw&&r.set==null&&i)r.set=A[i-1].set});
+    for(const x of xlSlips(A)){if(!x.r.nw)continue;slips.push(`${nm} ${dT(x.r.at)}: ${x.k==="tank"?"tank level":"totalizer"} ${nL(x.r[x.k])} L`);const [i,w,only]=x.r.by;if(x.k==="tank"){x.r.drop=1;st[i][w]--}else{x.r.tot=null;if(only){st[i][w]--;st[i].same++}}}// a left-out reading is not counted, so importing the file again finds nothing new
+    A=A.filter(r=>!r.drop);
+    // refills between two readings: the rise plus what was used meanwhile, by the totalizer scaled to the tank
+    const iv=A.slice(1).map((r,i)=>{const p=A[i],dv=r.tot!=null&&p.tot!=null&&r.tot>=p.tot?r.tot-p.tot:null;return{p,r,dl:r.tank-p.tank,dv}}).map(x=>({...x,f:x.dl>XFILL||x.dv!=null&&x.dl+x.dv>XFILL})),q=iv.filter(x=>!x.f&&x.dv>0),vt=q.reduce((a,x)=>a+x.dv,0),kf=vt>0?q.reduce((a,x)=>a-x.dl,0)/vt:1;
+    for(const x of iv)if(x.f&&(x.p.nw||x.r.nw)&&!s.refills.some(y=>y.st===S&&y.to>x.p.t&&y.to<=x.r.t)){const L=Math.round(x.dl+(x.dv!=null?x.dv*kf:(x.p.set||0)*(x.r.at-x.p.at)/36e5));if(L>0){s.refills.push({st:S,from:x.p.t,to:x.r.t,L});fills.push(`${nm} ${dT(x.r.at)}: about ${nL(L)} L`)}}
+    s[S]=A.map(({t,set,tot,tank})=>({t,set,tot,tank}))}
+  s.refills.sort((a,b)=>a.to<b.to?-1:1);s.saved=nowLocal().join("T");return{s,st,slips,fills,n:st.reduce((a,x)=>a+x.add+x.chg,0)}}
+function xlShow(){
+  const M=xlMerge(SKID);
+  $("xlList").innerHTML=XLF.map((f,i)=>{const s=M.st[i],l=xlLast(f),ms=[];
+    if(f.err)return`<div class="card"><div class="t"><span>${esc(f.name)}</span></div><div class="m xlw">${esc(f.err)}</div></div>`;
+    const moved=f.auto&&f.date===xlAdd(f.label,f.auto);
+    if(moved)ms.push(`The sheet says ${xlD(f.label)}, but its readings repeat those of ${xlD(f.date)} in the other files or already loaded, so that date is used.`);
+    if(!f.label)ms.push("No date found on the sheet. Set it here.");
+    if(l!=null&&f.saved!=null&&!moved&&(l>f.saved+36e5||f.saved-l>=DAYMS))ms.push(l>f.saved?`Its last reading (${dT(l)}) is later than when the file was saved (${dT(f.saved)}). Check the date.`:`The file was saved ${dT(f.saved)}, a day or more after its last reading. Check the date.`);
+    ms.push(...f.warn);
+    return`<div class="card"><div class="t"><span>${esc(f.name)}</span></div><div class="xlr"><label>First reading is on<input type="date" id="xlDt${i}" data-i="${i}" value="${esc(f.date)}"></label><div class="m">${l!=null?`Readings to ${dT(l)}<br>`:""}${s.add} new, ${s.chg} changed, ${s.same} already there</div></div>${ms.map(m=>`<div class="m xlw">${esc(m)}</div>`).join("")}</div>`}).join("");
+  $("xlSum").innerHTML=(M.fills.length?`<p class="note"><b>Refills found:</b><br>${M.fills.map(esc).join("<br>")}</p>`:"")+(M.slips.length?`<p class="note"><b>Look like typing slips, left out:</b><br>${M.slips.map(esc).join("<br>")}</p>`:"");
+  const off=!M.n||XLF.some(f=>!f.err&&!f.date),b=$("xlGo");b.disabled=off;b.style.opacity=off?.5:1;b.textContent=M.n?`Import ${M.n} reading${M.n>1?"s":""}`:"Nothing new to import";return M}
+const xlClose=()=>{$("xlM").style.display="none";document.body.classList.remove("modal");XLF=[]};
+$("xlIn").onchange=async ev=>{const fs=[...ev.target.files];ev.target.value="";if(!fs.length)return;
+  if(!sb||!user||!canPlan()||!navigator.onLine){flash("Sign in as the owner and be online to import readings.");return}
+  if(!await loadXLSX()){flash("Could not load the Excel library. Check the connection.");return}
+  await skidLoad();XLF=[];for(const f of fs){try{const p=xlParse(f.name,await f.arrayBuffer());if(!p.rows.length)p.err="No tank levels found in this file.";XLF.push(p)}catch(e){XLF.push({name:f.name,rows:[],warn:[],err:"This file could not be read as an Excel workbook."})}}
+  XLF.sort((a,b)=>(a.saved||0)-(b.saved||0));xlAlign(XLF);$("xlMsg").textContent="";xlShow();$("xlM").style.display="block";document.body.classList.add("modal");$("xlM").scrollTop=0};
+$("xlList").addEventListener("change",ev=>{const i=ev.target.dataset.i;if(i==null)return;XLF[i].date=ev.target.value;xlShow()});
+$("xlNo").onclick=$("xlX").onclick=()=>{if(!xlBusy)xlClose()};
+addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!xlBusy&&$("xlM").style.display==="block")xlClose()});
+$("xlGo").onclick=async()=>{if(xlBusy||!canPlan())return;xlBusy=true;$("xlGo").textContent="Importing…";$("xlMsg").textContent="";
+  try{const g=await sb.from("dra_plan").select("data").eq("id","skid").maybeSingle();if(g.error)throw new Error(g.error.message);// merge into the newest saved copy
+    const M=xlMerge(g.data?skidClean(g.data.data):null),s=skidClean(M.s),r=await sb.from("dra_plan").upsert({id:"skid",data:s,updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw new Error(r.error.message);
+    SKID=s;invShow();xlBusy=false;xlClose();flash(`${M.n} skid reading${M.n===1?"":"s"} imported.`)}
+  catch(e){xlBusy=false;xlShow();$("xlMsg").textContent=`Not imported: ${e.message}. Nothing was changed.`}};
 // ---------- LP100 curve vs logged operating points
 const PRED2=c=>c>0?.857*c/(10.7+c):null;
 const CRV=[{k:"s1",t:()=>`Ain Sukhna → Dahshour (${PTS[0][0]} → ${PTS[5][0]})`,f:predAS,x:ppmAS,seg:[0,1,2,3,4]},{k:"s2",t:()=>`Dahshour → Sidi Kerir (${PTS[6][0]} → ${PTS[11][0]})`,f:PRED2,x:ppmDS,seg:[5,6,7,8,9]}];
@@ -1723,7 +1820,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 render();
 (async()=>{
   if("serviceWorker" in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
-    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||rl)return;const go=()=>{if($("formSec").style.display==="block")return setTimeout(go,3000);rl=true;location.reload()};go()});
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||rl)return;const go=()=>{if($("formSec").style.display==="block"||$("xlM").style.display==="block")return setTimeout(go,3000);rl=true;location.reload()};go()});
     navigator.serviceWorker.register("sw.js").then(r=>{r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{})}
   sb=makeClient();
   if(!sb){showAuth(true);return}
