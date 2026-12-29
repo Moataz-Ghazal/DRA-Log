@@ -62,7 +62,7 @@ header .btns{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:ce
 </div></header>
 <main id="main">
 <div id="ex" hidden><button id="exClear"></button><button id="exKeep"></button></div>
-<div id="conf" class="al" hidden><p class="warn"><span>Another saved version of this plan exists.</span><button id="cfLoad">Load it</button><button id="cfMine">Keep what is on screen</button></p></div>
+<div id="conf" class="al" style="position:sticky;top:8px;z-index:5" hidden><p class="warn"><span>Another saved version of this plan exists.</span><button id="cfLoad">Load it</button><button id="cfMine">Keep what is on screen</button></p></div>
 <section class="kpis" id="kpis" aria-label="Key figures"></section>
 <section class="al" id="al" aria-label="Alerts"></section>
 
@@ -82,7 +82,7 @@ input.ov{border-color:var(--l2);background:var(--wb);font-weight:600}
 <section class="g2">
   <div class="card"><div class="hd"><h2>Expected shipments</h2><span class="note">quantity in US gal</span><button id="gAll" class="sp" title="Replaces every Expected row with a schedule worked out from the operating plan">Generate from plan</button><button id="gAdd" title="Keeps your rows and adds the suggested POs">Add missing shipments</button><button id="addS">+ Add shipment</button></div>
     <div class="scroll"><table id="tShip"></table></div>
-    <p class="hint"><b>Generate from plan</b> replaces all Expected rows with the shipments your plan needs, with quantities, arrivals and PO dates. <b>Add missing shipments</b> keeps your rows and adds only what is short. If you enter an arrival without a PO date, the latest date to raise the PO is shown under it. Leave the arrival empty to have it worked out as PO date + lead time (the first row uses the first-PO lead time). <b>Goes to</b> sets which station gets the shipment in the Inventory tab; “Both, by use” shares it in the ratio of planned use. Delivered shipments that arrived on or before the count date are taken as already in the counted stock. Overdue expected shipments are assumed to arrive today.</p></div>
+    <p class="hint"><b>Generate from plan</b> replaces all Expected rows with the shipments your plan needs, with quantities, arrivals and PO dates. <b>Add missing shipments</b> keeps your rows and adds only what is short. If you enter an arrival without a PO date, the latest date to raise the PO is shown under it. Changing the PO date sets the arrival to PO date + lead time (the first row uses the first-PO lead time); you can still type another arrival afterwards. <b>Goes to</b> sets which station gets the shipment in the Inventory tab; “Both, by use” shares it in the ratio of planned use. Delivered shipments that arrived on or before the count date are taken as already in the counted stock. Overdue expected shipments are assumed to arrive today.</p></div>
   <div class="card"><div class="hd"><h2>Inventory settings</h2></div><div class="form" id="form"></div></div>
 </section>
 <style>
@@ -429,10 +429,10 @@ function project(S){
 }
 
 /* ---------- state, undo, saving ---------- */
-const canon=o=>Array.isArray(o)?o.map(canon):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canon(o[k])])):o,key=o=>JSON.stringify(canon(o));
+const canon=o=>Array.isArray(o)?o.map(canon):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canon(o[k])])):o,key=o=>JSON.stringify(canon(clean(o)));// compared after clean(), so a field that is only missing never counts as a change
 let S,undo=[],lastKey='',charts={},R;
 let base=null,seen=[],had=false;
-try{const v=JSON.parse(localStorage.getItem('dra-planner')||'null');had=!!v;S=clean(v||example());base=localStorage.getItem('dra-planner-base')}catch(e){S=example()}
+try{const v=JSON.parse(localStorage.getItem('dra-planner')||'null');had=!!v;S=clean(v||example());base=localStorage.getItem('dra-planner-base');if(base)base=key(JSON.parse(base))}catch(e){S=example()}
 const setBase=o=>{base=key(o);seen=[base,...seen].slice(0,8);try{localStorage.setItem('dra-planner-base',base)}catch(e){}};
 const stat=t=>{$('stat').textContent=t};
 let stop=null,ref=null,answered=false,dirty=had&&(base!=null?key(S)!==base:!S.example),saving=false,again=false,blocked=false,tm,other=null;
@@ -464,7 +464,7 @@ async function connect(){
     const d=clean(s.data()),k=key(d);if(k===key(S)){setBase(d);dirty=false;if(!saving)stat('Saved');return}
     if(saving)return;
     if(k===base||seen.includes(k)){if(dirty)push();return}
-    if(dirty||(!first&&root.activeElement&&root.activeElement.matches('input,select'))){other=d;$('conf').hidden=false;stat('Not saved yet');return}
+    if(dirty){other=d;$('conf').hidden=false;stat('Not saved yet');return}
     adopt(d);stat('Saved');
   },()=>{clearTimeout(t);$('main').inert=false;ref=null;stat('Saved on this device only')});
 }
@@ -569,10 +569,15 @@ new MutationObserver(()=>draw()).observe(document.documentElement,{attributes:tr
 /* ---------- events ---------- */
 const obj=(t,r)=>t==='f'?S.set:(t==='p'?S.periods:S.ships).find(x=>x.id===r);
 const val=e=>e.type==='number'?(e.value===''?'':Math.max(0,+e.value)):e.value;
-root.addEventListener('input',e=>{const d=e.target.dataset;if(!d||!d.t)return;const o=obj(d.t,d.r);if(!o)return;change(e.target.id,()=>{o[d.k]=val(e.target)})});
+root.addEventListener('input',e=>{const d=e.target.dataset;if(!d||!d.t)return;const o=obj(d.t,d.r);if(!o)return;change(e.target.id,()=>{o[d.k]=val(e.target);if(d.t==='s'&&d.k==='po')etaFromPo(o)})});
+// a new PO date moves the expected arrival: PO date + lead time (the first row uses the first-PO lead time)
+function etaFromPo(x){const po=dn(x.po),L=num(S.set[S.ships.indexOf(x)?'lead':'lead1']);if(x.status==='Delivered'||L==null||!isFinite(po)||po<10957)return;
+  x.eta=iso(po+Math.round(pos(L)));const e=$(`s-${x.id}-eta`);if(e)e.value=x.eta}
+// leaving the app within a second of an edit: send it now
+const flush=()=>{if(document.visibilityState==='hidden'&&dirty){clearTimeout(tm);push()}};document.addEventListener('visibilitychange',flush);
 const nextP=()=>{const e=Math.max(...S.periods.map(p=>dn(p.to)).filter(isFinite),-Infinity),a=isFinite(e)?e+1:isFinite(dn(S.set.date))?dn(S.set.date):today(),d=new Date(a*DAY);return[iso(a),iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)/DAY),MON[d.getUTCMonth()]+' '+d.getUTCFullYear()]};
 $('addP').onclick=()=>{const [a,b,n]=nextP(),p=period(n,a,b,S.periods[S.periods.length-1]);change('',()=>S.periods.push(p),true);$(`p-${p.id}-name`).focus()};
-$('addS').onclick=()=>{const x={id:uid(),po:'',eta:'',qty:'',status:'Expected',ref:''};change('',()=>S.ships.push(x),true);$(`s-${x.id}-ref`).focus()};
+$('addS').onclick=()=>{const x=blank('s');change('',()=>S.ships.push(x),true);$(`s-${x.id}-ref`).focus()};
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.delp)change('',()=>{S.periods=S.periods.filter(x=>x.id!==d.delp)},true);
   if(d.dels)change('',()=>{S.ships=S.ships.filter(x=>x.id!==d.dels)},true);
@@ -635,5 +640,5 @@ $('jFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(
 render();connect();
 
 if(!window.Chart){const c=document.createElement('script');c.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';c.onload=()=>draw();document.head.append(c)}
-return()=>{dead=true;clearTimeout(tm);if(typeof stop==='function')stop();Object.values(charts).forEach(c=>c.destroy());root.replaceChildren()};
+return()=>{dead=true;document.removeEventListener('visibilitychange',flush);clearTimeout(tm);if(typeof stop==='function')stop();Object.values(charts).forEach(c=>c.destroy());root.replaceChildren()};
 };
