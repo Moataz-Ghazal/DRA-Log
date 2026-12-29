@@ -20,7 +20,7 @@ create policy "correct own entries" on public.dra_entries for update to authenti
 
 revoke all on public.dra_entries, public.dra_config, public.dra_plan, public.dra_owner, public.dra_members from anon;
 
-update public.dra_entries e set data = jsonb_set(e.data, '{by}', '"Trial owner"')
+update public.dra_entries e set data = jsonb_set(e.data, '{by}', '"App Admin"')
   from public.dra_owner o join auth.users u on u.id = o.user_id
   where lower(e.data->>'by') = lower(u.email);
 
