@@ -1,0 +1,1320 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DRA Log">
+<meta name="theme-color" content="#0f3d56">
+<title>DRA Trial Log</title>
+<meta name="claude:search" content="A field log for a drag-reducing agent trial on a crude oil pipeline. Operators record date, flow, DRA dose and pressures along the line; the page plots pressure profiles and works out drag reduction per section. People with full access also get results, a DRA inventory tab with tank level and totalizer readings imported from Excel, and set-up; the owner also has a DRA inventory planner for stock, operating plan and shipments, and a test plan tab for the trial's test sequence, modes, hours and dosages. Clean industrial look with tabs, charts and tables.">
+<meta name="description" content="A field log for a drag-reducing agent trial on a crude oil pipeline. Operators press New entry to record date, time, flow, DRA dose and pressures at thirteen points along the line; the page numbers each entry, plots the pressure profile against the baseline and works out pressure drop and drag reduction per section. Clean industrial look with a pressure profile chart, entry form and result tables, with an Excel download.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#15181c,#eceef0);--mute:light-dark(#5d6670,#9aa3ad);--line:light-dark(#d8d8d4,#30353b);--plane:light-dark(#efefec,#1b1e22);--deep:light-dark(#0f3d56,#0b2b3d);--acc:#ffd400;--base:light-dark(#7a8794,#8d99a5);--dra:light-dark(#0a7ea8,#41b6e6);--bad:light-dark(#b42318,#ff7a6e);--m1:light-dark(#3b5b78,#9fb9d1);--m2:light-dark(#d9762b,#f3a35f);--dra2:light-dark(#9b2c6f,#e07bb5);--earth:light-dark(#cdbb94,#4d4434)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;margin:0;font-weight:800}h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:28px 0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#15181c}.sec{background:var(--plane);color:var(--ink);border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{white-space:normal;font-size:12px;line-height:1.2;vertical-align:bottom}
+td.w{white-space:normal;text-align:left;min-width:90px}
+@media(max-width:1100px){table{font-size:11.5px}th{font-size:10.5px}th,td{padding:5px 3px}td{white-space:normal}td.w{min-width:60px}}
+@media(max-width:800px){#logT{font-size:10.5px}#logT th{font-size:10px}#logT th,#logT td{padding:4px 2px}#logT td.w{min-width:40px}}
+th{font-weight:700;color:var(--mute);background:var(--plane);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+.note{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* tabs */
+#tabs{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+#tabs .wrap{display:flex;gap:4px}
+#tabs button{background:none;border-radius:0;min-height:48px;padding:0 16px;color:var(--mute);border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px}
+#tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+#tabs svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pane{display:none}.pane.on{display:block}
+#fab{display:none}
+.cards{display:none}
+/* entry form as a window */
+body.modal{overflow:hidden}
+section#formSec{position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);overflow:auto;padding:40px 16px 0;border:0}
+#formSec>.wrap{margin-bottom:40px}
+#formSec>.wrap{background:var(--plane);border-radius:14px;max-width:820px;padding:24px 24px 0;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#formSec .row.bar{position:sticky;bottom:0;background:var(--plane);padding:14px 0 calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);margin:0 -24px;padding-left:24px;padding-right:24px}
+.fhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.fhead h2{margin:0}
+.x{background:none;font-size:28px;line-height:1;padding:0 8px;color:var(--mute)}
+#formSec .grid.req{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+/* cards (phone) */
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.card .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;font-size:17px}
+.card .t small{font-weight:500;color:var(--mute);font-size:13px;white-space:nowrap}
+.card .m{color:var(--mute);font-size:13.5px;margin:2px 0 8px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;font-size:13px}
+.kv div{display:flex;flex-direction:column}.kv span{color:var(--mute);font-size:11.5px}.kv b{font-variant-numeric:tabular-nums;font-size:14px}
+.pp{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
+.pp div{background:var(--plane);border-radius:6px;padding:3px 4px;text-align:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.pp span{display:block;color:var(--mute);font-size:10px}
+.big{font-size:30px;font-weight:800;color:var(--dra);line-height:1.1}
+.sg{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.sg span{color:var(--mute)}.sg b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.tap{cursor:pointer}.card.sel{border-color:var(--dra);box-shadow:0 0 0 1px var(--dra)}
+
+@media (max-width:819px), (orientation:landscape) and (max-height:500px){
+  .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  header{padding-bottom:16px}
+  header h1{font-size:28px}header p{font-size:13.5px;margin-top:4px}
+  header .wrap{gap:10px;align-items:center}
+  #newBtn{display:none}
+  header .acts{width:100%;justify-content:space-between;align-items:center}
+  header .acts .sec{min-height:38px;padding:0 14px;font-size:14px}
+  section{padding:20px 0}
+  h2{font-size:20px}
+  .kpi{padding:12px 14px}.kpi b{font-size:24px}.kpi span{font-size:12.5px;line-height:1.3;display:block}
+  .kpis{grid-template-columns:1fr 1fr}
+  /* bottom tab bar */
+  #tabs{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg)}
+  #tabs .wrap{padding:0}
+  #tabs button{flex:1;flex-direction:column;gap:2px;font-size:11px;min-height:56px;padding:6px 0 4px;border-bottom:0;border-top:3px solid transparent}
+  #tabs button.on{border-top-color:var(--acc);border-bottom:0}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  #fab{display:flex;position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;width:58px;height:58px;border-radius:50%;background:var(--acc);color:#15181c;font-size:32px;font-weight:600;align-items:center;justify-content:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+  /* full-screen form */
+  section#formSec{padding:0;background:var(--plane)}
+  #formSec>.wrap{margin-bottom:0}
+  #formSec>.wrap{border-radius:0;box-shadow:none;max-width:none;padding:calc(14px + env(safe-area-inset-top)) 16px 0;min-height:100%}
+  #formSec .row.bar{margin:0 -16px;padding-left:16px;padding-right:16px}
+  #formSec .row.bar button{flex:1}
+  .grid,#formSec .grid.req{grid-template-columns:1fr 1fr;gap:10px}
+  .wide{grid-column:1/-1}
+  label{font-size:13px}
+  #pGrid{grid-template-columns:1fr 1fr}
+  #pGrid label{font-size:12px;line-height:1.25}
+  fieldset{padding:10px}
+  /* tables become cards */
+  .tbl{display:none}.cards{display:block}
+  .leg{font-size:12.5px;gap:4px 12px;margin-bottom:14px}
+  .ct{font-size:15px}
+  div.mh{font-size:15px;display:block}div.mh i{margin-right:8px;vertical-align:-1px}div.mh span{font-size:12.5px;display:block;margin-top:2px}
+  body:not(.t-log) #fab{display:none}
+}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:56px;height:56px;border-radius:13px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+#auth .logo,#noacc .logo{width:52px;height:52px;box-shadow:none}
+.vo{display:none}
+.applink{display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;text-decoration:none;font-size:16px}
+header .applink{background:transparent;color:#fff;border:1px solid #4d7a92}
+@media (max-width:819px){header .applink{min-height:38px;padding:0 14px;font-size:14px}}
+header span.vo{font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;align-self:center}
+body.viewer .vo,body.entry .vo{display:inline-flex;align-items:center}
+body:not(.owner) #memSec{display:none}
+body.viewer #newBtn,body.viewer #fab,body.viewer #tabs button[data-t=results],body.viewer #tabs button[data-t=setup],body.viewer #xlBtn,body.viewer .kpi.hot,body.viewer .kpi.vq,body.viewer .pane[data-tab=results],body.viewer .pane[data-tab=setup],body.entry #tabs button[data-t=results],body.entry #tabs button[data-t=setup],body.entry #xlBtn,body.entry .kpi.hot,body.entry .kpi.vq,body.entry .pane[data-tab=results],body.entry .pane[data-tab=setup],body:not(.planacc) #tabs button[data-t=planner],body:not(.planacc) .pane[data-tab=planner],body:not(.planacc) #tabs button[data-t=testplan],body:not(.planacc) .pane[data-tab=testplan]{display:none!important}
+body.viewer #tabs button[data-t=inventory],body.viewer .pane[data-tab=inventory],body.entry #tabs button[data-t=inventory],body.entry .pane[data-tab=inventory]{display:none!important}
+.pane[data-tab=testplan]{padding-top:18px}.pane[data-tab=testplan] .wrap{max-width:1560px}#tpBox{min-height:60vh}
+.pane[data-tab=planner]{padding-top:18px}.pane[data-tab=planner] .wrap{max-width:1560px}#planBox{min-height:60vh}
+#noacc{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
+#noacc .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
+body.noaccess #noacc{display:block}
+.mem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);max-width:520px}
+.mem button{min-height:36px;padding:0 12px;font-size:14px}.mem>span{flex:1;overflow-wrap:anywhere}.mem select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+@media (max-width:819px), (orientation:landscape) and (max-height:500px){.logo{width:44px;height:44px;border-radius:10px}.brand{gap:12px}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border-bottom:0;padding:14px 0 4px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--plane)}
+.kpi span{display:block;font-size:12px;line-height:1.25;color:var(--mute)}
+.kpi b{font-size:22px;margin-top:3px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi.hot{background:light-dark(#e6f4fa,#0e2a36);border-color:var(--dra)}
+@media (max-width:819px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 0 2px}.kpi{padding:8px 10px;border-radius:10px}.kpi span{font-size:11px}.kpi b{font-size:17px;line-height:1.15}}
+@media (orientation:landscape) and (max-height:500px){
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 0 2px}.kpi{padding:6px 10px}.kpi span{font-size:10.5px}.kpi b{font-size:16px}
+  header{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px}header h1{font-size:22px}header p{font-size:12.5px}
+  .logo{width:36px;height:36px}
+  .grid,#formSec .grid.req{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #pGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .chart{max-height:62vh}
+  #tabs button{min-height:46px;flex-direction:row;gap:6px;font-size:12px}
+  body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+  #fab{bottom:calc(60px + env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right))}
+}
+.psub{font-weight:800;font-size:14px;margin:12px 0 6px;color:var(--ink)}
+.prow{border-top:1px dashed var(--line);padding:6px 0 2px}.prow:first-child{border-top:0}
+.pname{font-weight:700;font-size:13px;color:var(--ink);margin-bottom:4px}
+#pumpSet .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pmx{margin-top:8px;display:grid;gap:3px;font-size:12.5px}
+.pmx div{display:flex;justify-content:space-between;gap:8px;background:var(--plane);border-radius:6px;padding:3px 8px}
+.pmx span{color:var(--mute)}.pmx b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:819px){#pumpSet .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#pumpSet label{font-size:11.5px}}
+#fInj::placeholder,#fInj2::placeholder{color:var(--mute);opacity:.6}
+.tlc{margin:6px 0 8px}.tll{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.tll select,.tll input{width:auto;min-height:40px;padding:4px 8px}
+.tln{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;margin:4px 0}.tln span{font-weight:500;color:var(--mute);font-size:14px}
+.tlbar{position:relative;padding-top:11px;margin:0 0 6px}#tlTicks{position:absolute;left:9px;right:9px;top:0;height:9px}#tlTicks i{position:absolute;top:0;width:2px;height:9px;border-radius:1px;transform:translateX(-1px)}
+#tlR{width:100%;min-height:32px;padding:0;border:0;background:none;accent-color:var(--dra)}
+.tlkv{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:2px 0 10px}
+.rfl{margin:0 0 10px}.tll.rfl select{max-width:100%}@media (max-width:819px){.rfl{display:flex}.tll.rfl select{flex:1;width:100%}}
+.cvg{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:819px){.cvg{grid-template-columns:1fr;gap:6px}}
+.cvchk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin:0 0 8px}.cvchk input{width:22px;min-height:22px;height:22px;accent-color:var(--dra)}
+.leg svg.mk{width:13px;height:13px;margin-right:6px;vertical-align:-2px;display:inline-block}#cv0,#cv1{cursor:pointer}
+.leg i.pt{width:11px;height:11px;border-radius:50%}
+th.ck,td.ck{width:30px;text-align:center}#logT th:nth-child(2),#logT td:nth-child(2){text-align:left}input.chk{width:22px;height:22px;min-height:22px;padding:0;margin:0;accent-color:var(--dra);vertical-align:middle;cursor:pointer}.card .t input.chk{margin-right:8px;vertical-align:-3px}
+.ptn{display:block;font-weight:500;font-size:10px;color:var(--mute);line-height:1.15;margin-top:1px}.pp .ptn{font-size:9px;white-space:normal}.pp{grid-template-columns:repeat(4,1fr)}
+#ctip{position:fixed;z-index:60;display:none;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:8px 10px;font-size:12.5px;line-height:1.45;max-width:290px;font-variant-numeric:tabular-nums}#ctip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}#ctip .h{font-weight:700}#ctip .m{color:var(--mute)}.hvl{stroke:var(--mute);stroke-dasharray:3 3;pointer-events:none}
+small.g{display:block;font-size:11px;font-weight:500;color:var(--mute);line-height:1.2}.kpi b small.g{font-size:12px;margin-top:1px}#ctip small.g{display:inline;font-size:11px;margin-left:4px}
+body:not(.owner) .own{display:none!important}
+.eid{font:500 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);letter-spacing:.02em;white-space:nowrap}
+.card .t .eid{display:block;margin-top:1px}#formTitle .eid{font-size:12px;vertical-align:middle;margin-left:6px}
+.pane[data-tab=results] .scroll.tbl{max-height:72vh;overflow:auto}
+.pane[data-tab=results] .scroll.tbl th{z-index:2;box-shadow:inset 0 -1px 0 var(--line)}
+table.srt thead [data-k]{cursor:pointer;user-select:none}table.srt thead [data-k]:hover,table.srt thead .sa,table.srt thead .sd{color:var(--ink)}
+table.srt thead .sa::after{content:" ▲";font-size:9px}table.srt thead .sd::after{content:" ▼";font-size:9px}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 0 22px}
+.wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+body{padding-bottom:env(safe-area-inset-bottom)}
+#sync{font-size:13px;color:#bcd3df;align-self:center}
+#sync.warn{color:var(--acc)}
+#auth{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:none;padding:calc(40px + env(safe-area-inset-top)) 0 40px}
+#auth .box{max-width:420px;margin:0 auto;padding:0 20px;display:grid;gap:14px}
+#auth h1{font-size:34px}
+#authMsg{min-height:1.5em;color:var(--bad);font-size:14px}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#bcd3df}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+header .sec{background:transparent;color:#fff;border-color:#4d7a92}
+#msg{background:var(--acc);color:#15181c;padding:10px 20px;font-weight:600;display:none}
+</style>
+<header><div class="wrap">
+  <div class="brand"><img src="icons/icon-192.png" alt="" class="logo" width="56" height="56"><div><h1>DRA Trial Log</h1><p id="sub">SUMED pipeline · Ain Sukhna → Sidi Kerir · LP100</p></div></div>
+  <div class="acts"><button class="pri" id="newBtn">+ New entry</button><a class="sec applink" href="https://moataz-ghazal.github.io/DRA-Log/" target="_blank" rel="noopener">Open the app ↗</a><button class="sec" id="xlBtn">Download Excel</button><span class="vo" id="voBadge">View only</span><span id="sync"></span></div>
+</div></header>
+<div id="msg" role="status"></div>
+<nav id="tabs" aria-label="Sections"><div class="wrap">
+  <button data-t="log" class="on"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
+  <button data-t="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Charts</button>
+  <button data-t="results"><svg viewBox="0 0 24 24"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>Results</button>
+  <button data-t="inventory"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="2.5"/><path d="M5 5v14c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg>Inventory</button>
+  <button data-t="planner"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21v-8h10v8M7 17h10"/></svg>DRA Planner</button>
+  <button data-t="testplan"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg>Test Plan</button>
+  <button data-t="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Set-up</button>
+</div></nav>
+<button id="fab" aria-label="New entry">+</button>
+<style>#lnBar{padding-top:14px}#lnBar .seg{margin:0}#lnBar small{font-weight:500;opacity:.8;margin-left:6px}body.t-planner #lnBar,body.t-testplan #lnBar,body.t-setup #lnBar,body.t-inventory #lnBar{display:none}[data-ln] small{font-weight:500;opacity:.8;margin-left:6px}
+.stn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.loc{margin-bottom:22px}.lch{font-size:19px;font-weight:800;margin:0 0 8px;display:flex;align-items:center;gap:8px}.lch i{width:14px;height:14px;border-radius:3px}.stt{border:1px solid var(--line);border-radius:14px;background:var(--plane);padding:14px 16px;margin-top:10px}.stt h3{margin:0 0 8px;font-size:16px;font-weight:800}.gt .stt{border:2px solid var(--ink)}.stg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 16px}.stg span{display:block;font-size:12.5px;line-height:1.3;color:var(--mute)}.stg b{display:block;font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}.stt .stb>div{background:var(--bg)}@media(max-width:819px){.stg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stc{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 18px;border:1px solid var(--line);border-radius:14px;padding:16px;align-content:start}.stc h3{grid-column:1/-1;margin:0;font-size:18px;font-weight:800}.stc svg{width:104px;height:172px}.stc svg text{font-size:12px;fill:var(--mute);font-family:inherit}.stc .q{font-size:32px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.stc .q small{font-size:14px;font-weight:500;color:var(--mute)}
+.stc dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;margin:10px 0 0;font-size:13.5px}.stc dt{color:var(--mute)}.stc dt b{color:var(--ink)}.stc dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.stw,.stb{grid-column:1/-1;font-size:13.5px;margin:8px 0 0}.stw{background:light-dark(#fff6cc,#332b08);border-radius:8px;padding:8px 10px}.stb span{color:var(--mute)}.stb>div{height:8px;border-radius:4px;background:var(--plane);margin-top:6px;overflow:hidden}.stb i{display:block;height:100%}
+#tkF{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:0 0 14px}#tkF label{flex:0 1 200px}
+@media(max-width:819px){.stn{grid-template-columns:minmax(0,1fr)}}@media(max-width:400px){.stc{grid-template-columns:84px minmax(0,1fr);gap:4px 12px;padding:12px}.stc svg{width:84px;height:139px}.stc .q{font-size:27px}}
+#sumT{min-width:0}#sumT td:nth-child(2),#sumT th:nth-child(2){text-align:left}#sumT tr.tot td{font-weight:800;background:var(--plane)}#sumT tr.all td{border-top:2px solid var(--ink)}</style>
+<div class="wrap" id="lnBar"><div class="seg" role="group" aria-label="Pipeline shown"><button type="button" data-ln="1">Line 1<small></small></button><button type="button" data-ln="2">Line 2<small></small></button></div></div>
+
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-bottom:1px solid var(--line)}
+.kpi{padding:16px 20px;border-right:1px solid var(--line)}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi.hot b{color:var(--dra)}
+</style>
+<div class="pane on" data-tab="log"><div class="wrap"><div class="kpis">
+  <div class="kpi"><span>Entries logged</span><b id="kN">–</b></div>
+  <div class="kpi"><span>Latest entry</span><b id="kId">–</b></div>
+  <div class="kpi hot"><span>Latest drag reduction, whole line</span><b id="kDr">–</b></div>
+  <div class="kpi vq"><span>Latest flow vs Baseline</span><b id="kQ">–</b></div>
+</div></div></div>
+
+<style>
+#formSec{display:none;background:var(--plane);border-block:1px solid var(--line)}
+form{display:grid;gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+.req label{color:var(--ink);font-weight:700}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0}
+legend{font-weight:700;padding:0 6px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#delWrap{margin-left:auto}
+.hint{font-size:13px;color:var(--mute)}
+#pSet{border:2px solid var(--acc);background:light-dark(#fffbe6,#1f1c0e)}#pSet legend{font-size:17px}#pCount{font-weight:600;color:var(--mute);font-size:14px}
+#pGrid label.pin{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 6px;color:var(--ink);font-weight:500;font-size:13px}
+.pin .pl{grid-column:1/-1;line-height:1.25}.pin .pk{grid-column:1/-1;color:var(--mute);font-size:11.5px;margin-top:-2px}
+.pin .pw{grid-column:1/-1;position:relative;display:block}
+.pin input{font-size:20px;font-weight:700;min-height:50px;padding-right:52px;border:2px solid var(--line);background:var(--bg);font-variant-numeric:tabular-nums}
+.pin input::placeholder{color:var(--mute);opacity:.45;font-weight:500}
+.pin input:focus{border-color:var(--dra);outline:none;box-shadow:0 0 0 3px light-dark(#cdeaf6,#123848)}
+.pin .pw i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+.pin.done input{border-color:light-dark(#2f8f5b,#4fc488)}
+#f label.locked{opacity:.55}#f label.locked select,#f label.locked input{background:var(--plane);cursor:not-allowed}
+</style>
+<section id="formSec" role="dialog" aria-modal="true" aria-labelledby="formTitle"><div class="wrap">
+  <div class="fhead"><h2 id="formTitle">New entry</h2><button type="button" class="x" id="xBtn" aria-label="Close">×</button></div>
+  <form id="f" novalidate>
+    <div class="grid req">
+      <label class="wide">Run ID <span class="hint" style="font-weight:500">(type a name to rename this entry; leave as shown for automatic numbering)</span><input id="fId" disabled></label>
+      <label class="wide">Pipeline<select id="fLine"><option value="1">Line 1</option><option value="2">Line 2</option></select></label>
+      <label class="wide">Entry type<select id="fKind"><option value="baseline">Baseline (no DRA)</option><option value="dra">DRA injection</option></select></label>
+      <label class="wide">SUMED mode<select id="fMode"></select></label>
+      <label class="wide">Data source<select id="fSrc"><option value="measured">Measured (field reading)</option><option value="simulated">Simulated data</option></select></label>
+      <label id="refWrap" class="wide">Compare with baseline <span class="hint" style="font-weight:500">(same-mode baselines and comparison logs dated before this entry)</span><select id="fRef"></select></label>
+      <p class="hint wide" id="lockHint" style="margin:0;grid-column:1/-1"></p><button type="button" class="sec wide" id="unlockBtn" style="grid-column:1/-1;display:none">Change entry type, mode or data source</button>
+      <label>Date<input type="date" id="fDate" required></label>
+      <label>Time<input type="time" id="fTime" required></label>
+      <label class="wide">Reading status<select id="fStat"><option value="steady">Steady – line full of DRA</option><option value="transient">Transient – DRA filling</option></select></label>
+      <label>Flow rate (m³/h)<input type="number" step="any" inputmode="decimal" id="fQ"></label>
+      <label>DRA @ Ain Sukhna (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm"></label>
+      <label>Injection rate unit<select id="fIU"><option value="L">L/h</option><option value="gal">gal/h</option></select></label>
+      <label>AS injection (<span class="iu">L/h</span>)<input type="number" step="any" inputmode="decimal" id="fInj"></label>
+      <label class="dh">DRA @ Dahshour (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm2"></label>
+      <label class="dh">Dahshour injection (<span class="iu">L/h</span>)<input type="number" step="any" inputmode="decimal" id="fInj2"></label>
+    </div>
+    <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">A new entry starts with the last logged pressures, in barg. Tap a box to type over it; boxes you change turn green.</p><div class="grid" id="pGrid"></div></fieldset>
+    <fieldset id="pumpSet"><legend>Pump stations &amp; crude temperature</legend>
+      <p class="hint" id="pmHint" style="margin:0 0 6px"></p>
+      <div class="psub">Ain Sukhna booster station</div>
+      <div class="grid"><label>Suction (barg)<input type="number" step="any" inputmode="decimal" id="bS"></label><label>Discharge (barg)<input type="number" step="any" inputmode="decimal" id="bD"></label></div>
+      <div class="psub">Ain Sukhna main pumping station</div>
+      <div class="grid"><label>Suction (barg)<input type="number" step="any" inputmode="decimal" id="mS"></label><label>Discharge (barg)<input type="number" step="any" inputmode="decimal" id="mD"></label><label id="vfdW">VFD speed (rpm)<input type="number" step="any" inputmode="numeric" id="mR"></label></div>
+      <div id="dhW"><div class="psub">Dahshour GT</div>
+      <div class="grid"><label>Suction (barg)<input type="number" step="any" inputmode="decimal" id="gS"></label><label>Discharge (barg)<input type="number" step="any" inputmode="decimal" id="gD"></label><label>Speed (rpm)<input type="number" step="any" inputmode="numeric" id="gR"></label></div></div>
+      <div class="psub">Crude temperature</div>
+      <div class="grid"><label>Ain Sukhna pipeline (°C)<input type="number" step="any" inputmode="decimal" id="tA"></label><label>Delivery at Sidi Kerir (°C)<input type="number" step="any" inputmode="decimal" id="tS"></label></div>
+    </fieldset>
+    <details><summary>Crude in line (fill only if changed)</summary>
+      <div class="grid">
+        <label>Crude in line<select id="fCrude"></select></label>
+      </div>
+    </details>
+    <label>Notes<textarea id="fNote" rows="2"></textarea></label>
+    <div class="row bar">
+      <button class="pri" type="submit" id="saveBtn">Save entry</button>
+      <button class="sec" type="button" id="cancelBtn">Cancel</button>
+      <span id="delWrap"></span>
+    </div>
+  </form>
+</div></section>
+
+<style>
+.chart{width:100%;display:block}
+.chart text{font-size:12px;fill:var(--mute);font-family:inherit}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0 18px}
+.leg i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+.leg i.d{height:0;border-top:2px dashed}
+.ct{font-weight:700;margin:4px 0 2px}
+.sim{font-size:10px;font-weight:700;background:var(--acc);color:#15181c;border-radius:3px;padding:1px 4px;margin-left:4px;white-space:nowrap}
+.mh{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:800;margin:18px 0 8px}.mh i{width:14px;height:14px;border-radius:3px;display:inline-block}.mh span{font-weight:500;color:var(--mute);font-size:14px}
+</style>
+<section class="pane" data-tab="charts"><div class="wrap">
+  <h2>Pipeline pressure and hydraulic gradient</h2>
+  <style>.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 12px;background:var(--plane)}.seg button{border-radius:0;min-height:40px;padding:0 16px;background:none;color:var(--mute);font-size:15px}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--deep);color:#fff}@media (max-width:819px){.seg{display:flex}.seg button{flex:1;padding:0 8px;font-size:14px}}</style>
+  <div class="seg" id="cmode" role="group" aria-label="Modes shown on the charts"><button type="button" data-m="both">Both modes</button><button type="button" data-m="1">Mode 1</button><button type="button" data-m="2">Mode 2</button></div>
+  <style>#cview{margin-left:8px}#cbox{touch-action:pan-y}.cv{animation:cvIn .25s ease}@keyframes cvIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}@media (max-width:819px){#cview{margin-left:0}}</style>
+  <div class="seg" id="cview" role="group" aria-label="Chart shown"><button type="button" data-v="h">Hydraulic gradient</button><button type="button" data-v="p">Pressure profile</button></div>
+  <div id="cbox"><div class="cv" data-v="p">
+  <p class="ct">Pressure profile along the line (barg)</p>
+  <svg id="chart" class="chart" style="height:360px" role="img" aria-label="Pressure against kilometre point"></svg>
+  <div class="leg"><span><i class="d" style="border-color:var(--bad)"></i>MAOP</span><span data-lm="1"><i style="background:var(--m1)"></i><span id="lg1">Baseline Mode 1</span></span><span data-lm="2"><i style="background:var(--m2)"></i><span id="lg2">Baseline Mode 2</span></span><span id="ld1W"><i style="background:var(--dra)"></i><span id="ld1"></span></span><span id="ld2W"><i style="background:var(--dra2)"></i><span id="ld2"></span></span><span><i style="background:var(--dra);height:10px;opacity:.5"></i>DRA now from Ain Sukhna (ppm, right)</span><span><i style="background:var(--dra2);height:10px;opacity:.5"></i>DRA now from Dahshour</span><span id="lgT" style="display:contents"></span><span id="lgsW"><i style="background:var(--ink)"></i><span id="lgs">Selected entry</span></span></div>
+  </div><div class="cv" data-v="h">
+  <p class="ct">Pipeline profile and hydraulic gradient (m)</p>
+  <svg id="hgl" class="chart" style="height:340px" role="img" aria-label="Ground elevation and hydraulic gradient against kilometre point"></svg>
+  <div class="leg"><span><i style="background:var(--earth);height:10px"></i>Pipeline elevation</span><span><i class="d" style="border-color:var(--bad)"></i>MAOP head limit</span><span data-lm="1"><i style="background:var(--m1)"></i>HGL baseline Mode 1</span><span data-lm="2"><i style="background:var(--m2)"></i>HGL baseline Mode 2</span><span id="lh1W"><i style="background:var(--dra)"></i><span id="lh1"></span></span><span id="lh2W"><i style="background:var(--dra2)"></i><span id="lh2"></span></span><span><i style="background:var(--dra);height:10px;opacity:.5"></i>DRA now from Ain Sukhna (ppm, right)</span><span><i style="background:var(--dra2);height:10px;opacity:.5"></i>DRA now from Dahshour</span><span id="lhT" style="display:contents"></span><span id="lghW"><i style="background:var(--ink)"></i><span id="lgh">HGL selected entry</span></span></div>
+  </div></div>
+  <p class="ct" style="margin-top:2px">DRA in the line now</p><div id="cnowT" class="tln" role="status"></div><div id="cnowO" class="kv tlkv"></div>
+</div></section>
+
+<section class="pane on" data-tab="log"><div class="wrap">
+  <h2>Log, <span class="lnN"></span></h2>
+  <div class="scroll tbl"><table id="logT"></table></div><div class="cards" id="logC"></div>
+  <p class="note">BL = baseline, M1/M2 = SUMED mode, AS = Ain Sukhna, DH = Dahshour; pressures in barg by SCADA PT tag and point name. Each line has its own log, baselines and run numbers; switch lines above.</p><p class="note cards">Tap an entry to show it on the charts and edit it.</p>
+  <p class="note" id="empty"></p>
+</div></section>
+
+<section class="pane" data-tab="results"><div class="wrap">
+  <h2>Results by section</h2>
+  <label class="tll rfl">Show<select class="rfsel" data-rf="res" aria-label="Runs shown in the results by section"></select></label>
+  <div id="resG"></div>
+  <p class="note">Pressure drop is corrected for elevation with the entry's crude density. Drag reduction compares each DRA entry with its baseline (the latest baseline of the same SUMED mode, or the one chosen in the entry), corrected to the same flow with ΔP ∝ Qⁿ. Predicted values use the SUMED simulator's DRA curves.</p>
+</div></section>
+
+<section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
+  <h2>Drag reduction by segment</h2>
+  <label class="tll rfl">Show<select class="rfsel" data-rf="seg" aria-label="Runs shown in drag reduction by segment"></select></label>
+  <div id="segG"></div>
+</div></section>
+
+<section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
+  <h2>DRA concentration along the line – time-lapse</h2>
+  <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow. At Dahshour (km 138.8): with a GT running (Mode 2 or 3) the Ain Sukhna DRA is sheared, so only Dahshour's injection carries on downstream; with Dahshour bypassed (Mode 1) the Ain Sukhna DRA carries on.</p>
+  <div class="row tlc"><button class="pri" type="button" id="tlPlay">▶ Play</button><label class="tll">Speed<select id="tlSpd"><option value="1">1 h per second</option><option value="3" selected>3 h per second</option><option value="8">8 h per second</option></select></label><label class="tll">Entries<select id="tlSrc"><option value="measured">Measured</option><option value="simulated">Simulated</option><option value="all">All</option></select></label></div>
+  <div class="row tlc"><label class="tll">Start<input type="datetime-local" id="tlFrom"></label><label class="tll">End<input type="datetime-local" id="tlTo"></label><button class="sec" type="button" id="tlAll">Full range</button><span class="note" id="tlRng"></span></div>
+  <div id="tlNow" class="tln" role="status"></div>
+  <div class="tlbar"><div id="tlTicks"></div><input type="range" id="tlR" min="0" max="1000" value="1000" aria-label="Time in the time-lapse"></div>
+  <svg id="tl" class="chart" style="height:300px" role="img" aria-label="DRA concentration against kilometre point at the chosen time"></svg>
+  <div class="leg"><span><i style="background:var(--dra);height:10px"></i>DRA injected at Ain Sukhna</span><span><i style="background:var(--dra2);height:10px"></i>DRA injected at Dahshour</span><span>Ticks above the slider are logged entries</span></div>
+  <div id="tlOut" class="kv tlkv"></div>
+  <div id="frW" style="display:none"><p class="ct" style="margin-top:14px">New dose front: arrival at the end of the section</p>
+  <div class="scroll tbl"><table id="frT"></table></div><div class="cards" id="frC"></div>
+  <p class="note">One item for each new dose, latest first. Changes in injection rate or ppm smaller than <span id="frP">10</span>% of the last dose are ignored (set the limit in Set-up); starting or stopping injection always counts. The front moves with the logged flow, including later flow changes; expected arrivals hold the last logged flow. An Ain Sukhna dose is followed to Dahshour, and on to Sidi Kerir if Dahshour is not injecting when the front gets there.</p></div>
+  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (DRA-3 unless changed); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
+</div></section>
+<section class="pane" data-tab="inventory"><div class="wrap">
+  <div class="skh"><h2>DRA stock and skid tanks</h2><button class="pri" type="button" id="tkGo">Record tank level</button></div>
+  <form id="tkF" novalidate style="display:none"><label>Skid tank<select id="tkS"><option value="as1">Ain Sukhna, Line 1</option><option value="as">Ain Sukhna, Line 2</option><option value="dh1">Dahshour, Line 1</option><option value="dh">Dahshour, Line 2</option></select></label><label>Date and time<input type="datetime-local" id="tkT"></label><label>Level read (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkL"></label><button class="pri" type="submit">Save level</button></form>
+  <div id="invSt"></div>
+  <p class="ct" style="margin-top:18px">Stock left at each location (litres left, gallons right)</p>
+  <svg id="stC" class="chart" style="height:240px" role="img" aria-label="DRA stock left at Ain Sukhna and Dahshour over time"></svg>
+  <div class="leg"><span><i style="background:var(--dra)"></i>Ain Sukhna</span><span><i style="background:var(--dra2)"></i>Dahshour</span></div>
+  <h2 style="margin-top:26px">Consumption by pipeline and location</h2>
+  <div class="scroll"><table id="sumT"></table></div>
+  <p class="note" style="margin:8px 0 26px">The stock at each location is shared: both lines draw from it. Consumption comes from each line's own log and rate changes. Each line has its own skid tank at each location; its estimated level is the last reading less what that line has injected there since.</p>
+  <div class="skh"><h2><span class="lnN"></span> consumption by run</h2><div class="seg" role="group" aria-label="Pipeline shown" style="margin:0"><button type="button" data-ln="1">Line 1<small></small></button><button type="button" data-ln="2">Line 2<small></small></button></div></div>
+  <div class="kpis" id="invK"></div>
+  <p class="ct" id="invCT" style="margin-top:14px"></p>
+  <svg id="invC" class="chart" style="height:240px" role="img" aria-label="DRA consumption over time"></svg>
+  <div class="leg"><span><i style="background:var(--dra)"></i>Ain Sukhna</span><span><i style="background:var(--dra2)"></i>Dahshour</span></div>
+  <label class="tll rfl">Show<select class="rfsel" data-rf="inv" aria-label="Runs shown in the DRA inventory table"></select></label>
+  <div class="scroll tbl"><table id="invT" class="srt" data-sk="inv"></table></div><div class="cards" id="invCards"></div>
+  <p class="note" id="invN"></p>
+  <style>#rtF{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0 4px}#rtF label{flex:0 1 200px}</style>
+  <p class="ct" style="margin-top:18px">Injection rate changes, <span class="lnN"></span></p>
+  <p class="note" style="margin:0 0 6px">Use this when a rate changed and no log entry was made. It drives the stock, the DRA front and the time-lapse from that time until the next log entry or change; the flow stays as last logged.</p>
+  <div id="rtL"></div>
+  <form id="rtF" novalidate><label>From<input type="datetime-local" id="rtT"></label><label>Ain Sukhna (L/h)<input type="number" step="any" min="0" inputmode="decimal" id="rtA"></label><label>Dahshour (L/h)<input type="number" step="any" min="0" inputmode="decimal" id="rtD"></label><button class="sec" type="submit">Add rate change</button></form>
+</div></section>
+<style>
+.skm{display:none;position:fixed;inset:0;z-index:40;background:rgba(10,20,28,.55);overflow:auto;padding:40px 16px}
+.skm>div{background:var(--bg);border-radius:14px;max-width:720px;margin:0 auto;padding:22px 24px calc(22px + env(safe-area-inset-bottom));box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.skr{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-top:8px}.skr label{flex:0 1 190px}.skr .m{margin:0 0 4px}
+.skw{color:var(--ink);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.skh{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.skh h2{margin:0}
+.skb{display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;font-size:16px;cursor:pointer;position:relative}.skb input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.skb:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+@media(min-width:820px){#skK{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#skT td:not(.w){white-space:nowrap}
+@media(max-width:819px){.skm{padding:calc(12px + env(safe-area-inset-top)) 10px 12px}.skm>div{padding:16px}#skT th,#skT td{padding:5px 3px}}
+</style>
+<section class="pane" data-tab="inventory" style="padding-top:0"><div class="wrap">
+  <div class="skh"><h2>Tank level and totalizer readings, <span class="lnN"></span></h2><label class="pri skb">Import Excel readings<input type="file" id="skIn" multiple accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div>
+  <p class="note" id="skEmpty">No readings for this line yet. Import the daily DRA Trial workbooks (Sokhna and Dahshour sheets) and choose the line for each file. You can choose several at once and check the dates before anything is saved.</p>
+  <div id="skBody" style="display:none">
+  <div class="kpis" id="skK"></div>
+  <p class="ct" style="margin-top:14px">Tank level (L)</p>
+  <svg id="skL" class="chart" style="height:220px" role="img" aria-label="DRA tank level over time at Ain Sukhna and Dahshour"></svg>
+  <p class="ct" style="margin-top:14px">Injection rate from the totalizer (L/h)</p>
+  <svg id="skQ" class="chart" style="height:220px" role="img" aria-label="DRA injection rate over time at Ain Sukhna and Dahshour"></svg>
+  <div class="leg"><span><i style="background:var(--dra)"></i>Ain Sukhna</span><span><i style="background:var(--dra2)"></i>Dahshour</span><span><svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="var(--bad)" stroke-width="2"/></svg>Reading left out (doesn't fit its neighbours)</span></div>
+  <div class="row" style="margin-bottom:10px"><label class="tll">Show<select id="skD" aria-label="Day shown in the readings table"></select></label><button class="sec" type="button" id="skDel" style="color:var(--bad)">Delete this day's readings</button></div>
+  <div class="scroll"><table id="skT"></table></div>
+  <p class="note">Injection rate = totalizer change ÷ hours since the reading before. These readings are kept beside the log: they don't change the logged entries or the stock figures above, which follow the log and the injection rate changes.</p>
+  </div>
+</div></section>
+<div class="skm" id="skM" role="dialog" aria-modal="true" aria-labelledby="skTi"><div>
+  <div class="fhead"><h2 id="skTi">Check the readings before import</h2><button type="button" class="x" id="skX" aria-label="Close">×</button></div>
+  <p class="note" style="margin:0 0 12px">Each file starts on the date shown; readings after midnight go to the next day.</p>
+  <div id="skList"></div><div id="skSum"></div>
+  <div class="row" style="margin-top:14px"><button class="pri" type="button" id="skGo">Import</button><button class="sec" type="button" id="skNo">Cancel</button></div>
+</div></div>
+<section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
+  <h2>LP100 drag reduction curve vs logged readings</h2>
+  <label class="tll rfl">Show<select id="cvSt" aria-label="Readings shown on the drag reduction curve"><option value="all">All logged runs</option><option value="steady">All steady runs</option><option value="transient">All transient runs</option></select></label>
+  <label class="tll rfl">Highlight<select id="cvHi" aria-label="Run highlighted on the drag reduction curve"><option value="">No run</option></select></label>
+  <label class="cvchk"><input type="checkbox" id="cvSeg">Also plot each segment between pressure points</label>
+  <div class="cvg"><div><p class="ct" id="cvT0"></p><svg id="cv0" class="chart" style="height:380px" role="img" aria-label="Drag reduction against DRA concentration, Ain Sukhna to Dahshour"></svg><p class="note" id="cvS0"></p></div><div><p class="ct" id="cvT1"></p><svg id="cv1" class="chart" style="height:380px" role="img" aria-label="Drag reduction against DRA concentration, Dahshour to Sidi Kerir"></svg><p class="note" id="cvS1"></p></div></div>
+  <div class="leg"><span><i style="background:var(--ink)"></i>LP100 simulator curve</span><span><svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="var(--dra)"/></svg><b>Steady</b> (filled)</span><span><svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3.6" fill="var(--bg)" stroke="var(--m2)" stroke-width="1.8"/></svg><b>Transient</b>, DRA filling (hollow)</span><span>Shape:</span><span><svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5L10.5 10H1.5Z" fill="none" stroke="var(--mute)" stroke-width="1.6"/></svg>Mode 1</span><span><svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="var(--mute)" stroke-width="1.6"/></svg>Mode 2</span><span><svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" fill="none" stroke="var(--mute)" stroke-width="1.6"/></svg>Mode 3</span><span><svg class="mk" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" fill="none" stroke="var(--mute)" stroke-width="1.6"/></svg>Simulated data</span></div>
+  <p class="note">Curves are the SUMED simulator's LP100 curves: DR = 85.6% × ppm ÷ (9.9 + ppm) from Ain Sukhna to Dahshour, and DR = 85.7% × ppm ÷ (10.7 + ppm) from Dahshour to Sidi Kerir. Each point is a DRA entry at its ppm and its measured drag reduction, flow-corrected against its baseline as in the tables above. Where no ppm is logged, it is worked out from the injection rate and flow. Downstream of Dahshour the Dahshour ppm is used; if Dahshour is not injecting, the Ain Sukhna ppm carries on in Mode 1 (Dahshour bypassed), but in Mode 2 or 3 the running GT shears it, so the point sits at 0 ppm. Runs logged at almost the same ppm and drag reduction are set slightly side by side so that they can be told apart; the details show the exact ppm, and a highlighted run is drawn exactly at it. Hover a point for its details; click or tap it to highlight that run on both curves.</p>
+</div></section>
+
+<style>
+#setSec{background:var(--plane);border-top:1px solid var(--line)}
+</style>
+<section class="pane" data-tab="planner"><div class="wrap"><div id="planBox"></div></div></section>
+<section class="pane" data-tab="testplan"><div class="wrap"><div id="tpBox"></div></div></section>
+
+<section id="setSec" class="pane" data-tab="setup"><div class="wrap">
+  <h2>Trial set-up</h2>
+  <form id="cf" novalidate>
+    <div class="grid" id="cGrid"></div>
+    <div class="row"><button class="sec" type="submit">Save set-up</button><span class="note" id="cMsg"></span></div>
+  </form>
+  <div id="memSec">
+  <h2 style="margin-top:28px">Accounts access</h2>
+  <p class="note">Access follows how this artifact is shared with each person (Share, top right):<br><b>Full</b> – share as <b>Editor</b>: everything, including Results, Set-up and Excel. The Planner tab is for the owner only.<br><b>Entry</b> – share as <b>Contributor</b>: Log and Charts, and can add new entries.<br><b>View only</b> – share as <b>Viewer</b> or <b>Commenter</b>: Log and Charts, read-only.</p>
+  </div>
+  <h2 style="margin-top:24px">Backup</h2>
+  <p class="note">Export saves the set-up, every entry and the injection rate changes and imported tank and totalizer readings as one .json file. Import loads such a file, or a backup from the DRA-Log app, whose skid readings, tank levels and planner are read too. Entries with the same ID are overwritten; others are kept.</p>
+  <div class="row"><button class="sec" type="button" id="expBtn">Export backup (.json)</button><label class="sec" style="display:inline-flex;align-items:center;border-radius:8px;min-height:44px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--ink)">Import backup<input type="file" id="impIn" accept=".json,application/json" style="display:none"></label><span class="note" id="bMsg"></span></div>
+  <div class="row own" style="margin-top:14px"><button class="sec" type="button" id="clrBtn" style="color:var(--bad);border-color:var(--bad)">Delete all entries…</button><button class="sec" type="button" id="clrNo" style="display:none">Cancel</button><span class="note" id="clrMsg">Removes every logged entry of both lines. The set-up is kept. Export a backup first.</span></div>
+  <form style="display:none">
+  </form>
+</div></section>
+
+<style>
+/* compact KPI tiles and phone sizing (last, so they win) */
+.kpis .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--plane)}
+.kpis .kpi.hot{background:light-dark(#e6f4fa,#0e2a36);border-color:var(--dra)}
+.kpis .kpi span{display:block;font-size:12px;line-height:1.25}
+.kpis .kpi b{font-size:22px;margin-top:3px}
+@media (max-width:819px){.kpis .kpi{padding:7px 10px;border-radius:10px}.kpis .kpi span{font-size:11px}.kpis .kpi b{font-size:17px;line-height:1.15}}
+@media (orientation:landscape) and (max-height:500px){
+  body header{padding:calc(8px + env(safe-area-inset-top)) 0 8px}
+  body header .wrap{flex-wrap:nowrap;align-items:center;gap:12px}
+  body header h1{font-size:20px}body header p{font-size:12px;margin-top:2px}
+  body header .logo{width:32px;height:32px;border-radius:8px}
+  body header .acts{width:auto;flex-wrap:nowrap;gap:8px}
+  body header .acts .sec,body header .acts a{min-height:34px;padding:0 12px;font-size:13px}
+  .kpis .kpi{padding:5px 10px}.kpis .kpi span{font-size:10.5px}.kpis .kpi b{font-size:15px}
+  section{padding:12px 0}h2{font-size:18px;margin-bottom:8px}
+  .seg{display:inline-flex}.seg button{min-height:34px}
+}
+</style>
+<script>
+{
+const PTS=[["PT1/PT2","Ain Sukhna outlet",0,9.3,97.1],["PT3","Valve 2",40.585,248.95,66.1],["PT4","Valve 3",83.145,315.5,57.3],["PT5/PT6","East Nile bank",106.088,20.8,70.5],["PT7/PT8","West Nile bank",107.458,21.1,70.5],["PT9/PT10","Dahshour inlet",138.77,149.44,97.1],["PT11/PT12","Dahshour outlet",138.9,151.22,97.1],["PT13","Valve 9",167.347,123.05,88.2],["PT14","Valve 11",205.261,24.15,70.5],["PT15","Valve 12",226.396,17,61.8],["PT16","Valve 13",286.804,30.6,52.9],["PT17/PT18","Sidi Kerir inlet",318.98,6.3,52.9]];
+const CRUDES={"Arab Light":852.4,"Belayim Land":920.8,"Basrah Medium":884,"Belayim Marine":885.3,"Murban":822.5,"Qarun":847.7,"Ras Gharib":931.6,"Upper Zakum":859.3,"Albacora":935.4,"Arab Heavy":893.9,"B22":929.1,"Eastern Desert":864.3,"Es Sider":837.8,"Geyisum":913.9,"Iracima":863.2,"Ras Badran":916.7,"Garib Light":900,"Syrian Heavy":906.8,"Sinai Blend":912,"Syrian Light":863,"Suez Mix":866.4,"Zafarana":926.4,"Kuwait Export (KU)":868.1};
+const MODES=["Mode 1 – 2 fixed mains, Dahshour bypassed","Mode 2 – 2 fixed + VS mains, 1 GT at Dahshour","Mode 3 – 3 fixed + VS mains, 2 GTs at Dahshour"];
+const PUMPS={"Mode 1":{m:["Fixed 1","Fixed 2"],d:0},"Mode 2":{m:["Fixed 1","Fixed 2","Variable speed"],d:1},"Mode 3":{m:["Fixed 1","Fixed 2","Fixed 3","Variable speed"],d:2}};
+const isVS=n=>/variable/i.test(n);
+const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11]];
+const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart1","Line 1: DRA filling plots and stock start at Run ID (blank = first entry)","text"],["tlstart","Line 2: DRA filling plots and stock start at Run ID (blank = DRA-3)","text"],["chg","Ignore injection changes smaller than (%, blank = 10)","number"],["stockASg","DRA stock at Ain Sukhna at start, shared by both lines (gal)","number"],["stockDHg","DRA stock at Dahshour at start, shared by both lines (gal)","number"],["skcap","Skid tank full level (L, blank = highest level read)","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
+const $=id=>document.getElementById(id);
+let HOV={},DNP=null;
+const TAGS={1:["PT1/PT2","PT3","PT4","PT5/PT6","PT7/PT8","PT9/PT10","PT11/PT12","PT13","PT14","PT15","PT16","PT17/PT18"],2:["PT19/PT20","PT21","PT22","PT23/PT24","PT25/PT26","PT27/PT28","PT29/PT30","PT31","PT32","PT33","PT34","PT35/PT36"]};
+const fixP=e=>{if(e&&Array.isArray(e.p)&&e.p.length===13)e.p=e.p.slice(0,3).concat(e.p.slice(4));return e};
+function applyTags(){const t=TAGS[LN];PTS.forEach((p,i)=>{p[0]=t[i];const el=$("p"+i);if(el){const b=el.closest("label").querySelector(".pl b");if(b)b.textContent=p[0];el.setAttribute("aria-label",p[0]+" "+p[1]+" pressure in barg")}})}
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>v===""||v==null||isNaN(+v)?null:+v;
+const f1=(v,d=1)=>v==null||!isFinite(v)?"":(+v).toFixed(d);
+const pct=v=>v==null||!isFinite(v)?"":(v*100).toFixed(1)+"%";
+let db=null,entries=[],cfg={n:1.8},editing=null,selId=null;
+// two pipelines: ALLE and RALL hold everything, entries and RATES only the line shown (LN). Records without a line were logged for Line 2.
+let ALLE=[],RALL=[],RATES=[],LN="2";try{if(localStorage.getItem("dra.ln")==="1")LN="1"}catch(e){}
+const lineOf=x=>String(x&&x.line)==="1"?"1":"2";
+const setView=()=>{entries=ALLE.filter(e=>lineOf(e)===LN);RATES=RALL.filter(x=>lineOf(x)===LN)};
+const withLine=(l,fn)=>{const k=LN;if(l===k)return fn();const go=x=>{LN=x;setView();applyTags();relabel()};go(l);try{return fn()}finally{go(k)}};
+const tlStart=()=>String(LN==="1"?cfg.tlstart1||"":cfg.tlstart||"DRA-3").trim();
+function setLine(l){if(l!==LN){LN=l;selId=null;TL.auto=true;stopTL();skDis();try{localStorage.setItem("dra.ln",l)}catch(e){}}setView();drawRates();render()}
+var role=(()=>{try{const r=JSON.parse(localStorage.getItem("dra.role"));return r==="viewer"?"view":r}catch(e){return null}})();
+const canPlan=()=>role==="owner";
+const canEdit=()=>role==="owner"||role==="full", canEnter=()=>canEdit()||role==="entry";
+let myId=null;
+const mine=e=>!!(e&&myId&&e.uid===myId), canModify=e=>canEdit()||(role==="entry"&&mine(e));
+
+// ---------- form scaffolding
+$("pGrid").innerHTML=PTS.map((p,i)=>`<label class="pin"><span class="pl"><b>${p[0]}</b> ${esc(p[1])}</span><span class="pk">KP ${p[2]}</span><span class="pw"><input type="number" step="any" inputmode="decimal" enterkeyhint="next" id="p${i}" aria-label="${p[0]} ${esc(p[1])} pressure in barg"><i>barg</i></span></label>`).join("");
+const pCount=()=>{const n=PTS.filter((p,i)=>$("p"+i).value!=="").length;const isC=i=>$("p"+i).closest("label").classList.contains("carry"),k=PTS.filter((p,i)=>isC(i)).length;$("pCount").textContent=`· ${n} of ${PTS.length} filled${k?`, ${k} from the last log`:""}`;PTS.forEach((p,i)=>$("p"+i).closest("label").classList.toggle("done",$("p"+i).value!==""&&!isC(i)))};
+$("pGrid").addEventListener("input",ev=>{const l=ev.target.closest("label");if(l)l.classList.remove("carry");pCount()});
+$("pGrid").addEventListener("focusin",ev=>{if(ev.target.select)ev.target.select()});
+$("pGrid").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id&&ev.target.id[0]==="p"){ev.preventDefault();const k=+ev.target.id.slice(1);const nx=$("p"+(k+1));if(nx)nx.focus();else ev.target.blur()}});
+$("fMode").innerHTML='<option value="">Same as previous entry</option>'+MODES.map(m=>`<option>${esc(m)}</option>`).join("");
+$("fCrude").innerHTML='<option value="">Same as before</option>'+Object.keys(CRUDES).map(c=>`<option>${esc(c)}</option>`).join("");
+$("cGrid").innerHTML=CFG.map(([k,l,t])=>`<label${k==="name"||k==="notes"?' class="wide"':""}>${l}<input type="${t}" ${t=="number"?'step="any"':""} id="c_${k}"></label>`).join("");
+
+const flash=t=>{const m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(flash.t);flash.t=setTimeout(()=>m.style.display="none",5000)};
+const pad=n=>String(n).padStart(2,"0");
+const nowLocal=()=>{const d=new Date();return[`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,`${pad(d.getHours())}:${pad(d.getMinutes())}`]};
+
+// ---------- calculations
+const sorted=()=>entries.slice().sort((a,b)=>a.n-b.n);
+const kindOf=e=>e.kind||(e.n===0?"baseline":"dra");
+const before=e=>sorted().filter(x=>x.n<=e.n);
+function modeOf(e){let m="";for(const x of before(e))if(x.mode)m=x.mode;return e.mode||m}
+const mShort=m=>m?m.slice(0,6):"";
+function rho(e){let c="";for(const x of before(e))if(x.crude)c=x.crude;if(!(e.crude||c)){const f=sorted().find(x=>x.crude&&CRUDES[x.crude]!=null);c=f?f.crude:""}return CRUDES[e.crude||c]??null}
+let LBL={};
+let AUTO={},NEXTD=1;
+function relabel(){LBL={};AUTO={};let d=0;const cnt={};for(const e of sorted()){const lb=(e.label&&String(e.label).trim())||"";if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;AUTO[e.id]=lb?"":"Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else if(lb){const mm=/^DRA-(\d+)$/i.exec(lb);if(mm)d=Math.max(d,+mm[1]);AUTO[e.id]=""}else{d++;AUTO[e.id]="DRA-"+d}LBL[e.id]=lb||AUTO[e.id]}NEXTD=d+1}
+const rid=e=>e?LBL[e.id]||e.lbl||"":"";
+function refOf(e){
+  if(!e||kindOf(e)==="baseline")return null;
+  if(e.ref){const r=entries.find(x=>x.id===e.ref&&x.id!==e.id);if(r)return r}
+  const m=mShort(modeOf(e));let same=null,any=null;
+  for(const x of before(e))if(kindOf(x)==="baseline"){any=x;if(mShort(modeOf(x))===m)same=x}
+  return same||any;
+}
+function dp(e,a,b){const p=e.p||[],r=rho(e);if(p[a]==null||p[b]==null||r==null)return null;return p[a]-p[b]+r*9.80665*(PTS[a][3]-PTS[b][3])/1e5}
+function calc(e){const s1=dp(e,0,5),s2=dp(e,6,11);return{s1,s2,w:s1!=null&&s2!=null?s1+s2:null,seg:SEGS.map(([a,b])=>dp(e,a,b))}}
+function drAll(e){const r=refOf(e);if(!r)return null;const c=calc(e),cr=calc(r);const k=(r.q&&e.q)?Math.pow(e.q/r.q,+cfg.n||1.8):1;const f=(x,xb)=>x==null||xb==null||!xb?null:1-x/(xb*k);return{r,s1:f(c.s1,cr.s1),s2:f(c.s2,cr.s2),w:f(c.w,cr.w),seg:c.seg.map((v,i)=>f(v,cr.seg[i])),dq:r.q&&e.q?e.q/r.q-1:null}}
+const predAS=c=>c>0?.856*c/(9.9+c):null;
+// ppm: logged value, or worked out from injection rate and flow when blank
+const ppmAS=e=>e.ppm>0?e.ppm:(gph(e)>0&&e.q>0?gph(e)*GAL*1000/e.q:e.ppm);
+const ppmDH=e=>e.ppm2>0?e.ppm2:(gph2(e)>0&&e.q>0?gph2(e)*GAL*1000/e.q:e.ppm2);
+// downstream of Dahshour: a running GT (Mode 2/3) shears the Ain Sukhna DRA
+const shearDH=e=>/^Mode [23]/.test(mShort(modeOf(e)));
+const ppmDS=e=>{const d=ppmDH(e);return d>0?d:(shearDH(e)?0:ppmAS(e))};
+const predDH=e=>{const c=ppmDS(e);return c>0?.857*c/(10.7+c):null};
+const GAL=3.78541;const gph=e=>e.injg!=null?e.injg:(e.inj!=null?e.inj/GAL:null);const gph2=e=>e.injg2!=null?e.injg2:(e.inj2!=null?e.inj2/GAL:null);
+let IU="L";try{IU=localStorage.getItem("dra.iu")||"L"}catch(e){}if(IU!=="gal")IU="L";
+const iuL=()=>IU==="gal"?"gal/h":"L/h",toU=g=>g==null?null:(IU==="gal"?g:g*GAL),fromU=v=>v==null?null:(IU==="gal"?v:v/GAL);
+const simTag=e=>e&&e.src==="simulated"?' <span class="sim">Simulated</span>':"";const simTxt=e=>e&&e.src==="simulated"?" – simulated":"";
+const stat=e=>e.status==="transient"?"Transient":"Steady";
+let WHO={},UU=null;const whoOf=e=>e.by||(e.uid&&WHO[e.uid])||"";
+async function resolveWho(){if(!UU)return;const ids=[...new Set(ALLE.map(e=>e.uid).filter(x=>x&&!(x in WHO)))];if(!ids.length)return;ids.forEach(id=>WHO[id]="");try{const ps=await UU.profiles(ids);ids.forEach(id=>{const q=ps&&ps[id];WHO[id]=(q&&(q.email||q.name))||""});render()}catch(e){}}
+
+// ---------- pumps
+const pv=v=>v==null||!isFinite(v)?"–":(+v).toFixed(1);
+const PF=[["pbs","bS"],["pbd","bD"],["pms","mS"],["pmd","mD"],["vfd","mR"],["dhs","gS"],["dhd","gD"],["dhr","gR"],["tas","tA"],["tsk","tS"]];
+function stn(e){// station values, with older per-pump entries mapped across
+  const o={};PF.forEach(([k])=>o[k]=e&&e[k]!=null?e[k]:null);if(!e)return o;
+  const pm=e.pm||[],pd=e.pd||[],f=(a,k,fn)=>{const v=a.map(x=>x[k]).filter(x=>x!=null);return v.length?fn(...v):null};
+  if(o.pms==null)o.pms=f(pm,"s",Math.min);if(o.pmd==null)o.pmd=f(pm,"d",Math.max);if(o.vfd==null)o.vfd=f(pm,"rpm",Math.max);
+  if(o.dhs==null)o.dhs=f(pd,"s",Math.min);if(o.dhd==null)o.dhd=f(pd,"d",Math.max);if(o.dhr==null)o.dhr=f(pd,"rpm",Math.max);
+  return o}
+const hasStn=e=>{const o=stn(e);return PF.some(([k])=>o[k]!=null)};
+function pumpRows(e){const o=stn(e),r=[];
+  if(o.pbs!=null||o.pbd!=null)r.push(["AS boosters",o.pbs,o.pbd,null]);
+  if(o.pms!=null||o.pmd!=null||o.vfd!=null)r.push(["AS mains",o.pms,o.pmd,o.vfd]);
+  if(o.dhs!=null||o.dhd!=null||o.dhr!=null)r.push(["Dahshour GT",o.dhs,o.dhd,o.dhr]);return r}
+const tTxt=e=>{const o=stn(e);return o.tas==null&&o.tsk==null?"":`${pv(o.tas)} → ${pv(o.tsk)} °C`};
+function pumpHtml(e){const r=pumpRows(e),t=tTxt(e);return r.length||t?`<div class="pmx">${r.map(x=>`<div><span>${esc(x[0])}</span><b>${pv(x[1])} → ${pv(x[2])} barg${x[3]!=null?" · "+(+x[3]).toFixed(0)+" rpm":""}</b></div>`).join("")}${t?`<div><span>Temp AS → SK</span><b>${t}</b></div>`:""}</div>`:""}
+function pumpShort(e){const o=stn(e),a=[];if(o.pmd!=null)a.push("M "+pv(o.pmd));if(o.vfd!=null)a.push((+o.vfd).toFixed(0)+" rpm");if(o.dhd!=null)a.push("DH "+pv(o.dhd));if(o.tas!=null)a.push(pv(o.tas)+"°C");return a.join(" · ")}
+function pumpTxt(e){const t=tTxt(e);return pumpRows(e).map(x=>`${x[0]}: ${pv(x[1])} → ${pv(x[2])} barg${x[3]!=null?", "+(+x[3]).toFixed(0)+" rpm":""}`).concat(t?["Temperature AS → SK: "+t]:[]).join("\n")}
+function formMode(){const s=sorted();return $("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""))}
+function pumpVals(){const o={};PF.forEach(([k,id])=>o[k]=$(id).closest("[style*='display: none']")?null:num($(id).value));return o}
+function renderPumps(src){
+  if(src!==undefined){const o=stn(src);PF.forEach(([k,id])=>$(id).value=o[k]==null?"":o[k])}
+  const m=mShort(formMode()),c=PUMPS[m],dh=!c||c.d>0,vs=!c||c.m.some(isVS);
+  $("dhW").style.display=dh?"":"none";$("vfdW").style.display=vs?"":"none";
+  $("pmHint").textContent=(c?`${m}: ${vs?"main pumps with VFD":"fixed-speed main pumps"}, ${dh?"Dahshour GT running":"Dahshour bypassed"}. `:"")+"Filled in from the last log; change what's different.";
+}
+
+// ---------- render
+function render(){
+  applyTags();relabel();
+  document.querySelectorAll(".lnN").forEach(x=>x.textContent="Line "+LN);
+  document.querySelectorAll("button[data-ln]").forEach(b=>{const on=b.dataset.ln===LN,n=ALLE.filter(e=>lineOf(e)===b.dataset.ln).length;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.querySelector("small").textContent=n===1?"1 entry":n+" entries"});
+  const s=sorted(),dtv=e=>{const t=Date.parse((e.date||"")+"T"+(e.time||"00:00"));return isNaN(t)?0:t},sd=s.slice().sort((a,b)=>dtv(a)-dtv(b)||a.n-b.n);
+  $("sub").textContent=`SUMED pipeline · Line ${LN} · Ain Sukhna → Sidi Kerir · ${cfg.product||"LP100"}${cfg.supplier?" ("+cfg.supplier+")":""}`;
+  $("kN").textContent=s.length;
+  const last=s[s.length-1];
+  $("kId").textContent=last?rid(last):"–";
+  const lastDr=[...s].reverse().map(e=>drAll(e)).find(d=>d&&d.w!=null);
+  $("kDr").textContent=lastDr?pct(lastDr.w):"–";
+  const ld=last?drAll(last):null;
+  $("kQ").textContent=ld&&ld.dq!=null?(ld.dq>=0?"+":"")+pct(ld.dq):"–";
+  $("empty").textContent=s.length?"":(db?`No Line ${LN} entries yet. Press New entry to log its Baseline first.`:"Loading entries…");
+  const dshort=d=>{if(!d)return"";const p=d.split("-");return p.length==3?`${+p[2]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]}`:d};
+  const allOn=s.length>0&&s.every(onChart);
+  $("logT").innerHTML=`<thead><tr><th class="ck"><input type="checkbox" class="chk" data-all="1" aria-label="Chart all entries"${allOn?" checked":""}></th><th>Run ID</th><th>Date time</th><th>Mode</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>AS ${iuL()}</th><th>DH ppm</th><th>DH ${iuL()}</th>${PTS.map(p=>`<th title="${esc(p[1])} · km ${p[2]}">${p[0]}<span class="ptn">${esc(p[1])}</span></th>`).join("")}<th title="B = AS boosters, M = AS main pumps, DH = Dahshour pumps running">Pumps</th><th style="text-align:left">Notes</th></tr></thead><tbody>${[...sd].reverse().map(e=>`<tr data-id="${esc(e.id)}" style="cursor:pointer${e.id===selId?";background:var(--plane)":""}"><td class="ck"><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}></td><td><b>${esc(rid(e).replace("Baseline ","BL "))}</b>${simTag(e)}${whoOf(e)?`<div class="eid">${esc(whoOf(e))}</div>`:""}</td><td>${esc(dshort(e.date))} ${esc(e.time)}</td><td>${esc(mShort(modeOf(e)).replace("Mode ","M"))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(toU(gph(e)))}</td><td>${f1(e.ppm2)}</td><td>${f1(toU(gph2(e)))}</td>${PTS.map((p,i)=>`<td>${f1((e.p||[])[i],1)}</td>`).join("")}<td title="${esc(pumpTxt(e))}" style="text-align:left">${esc(pumpShort(e))}</td><td class="w">${esc(e.note)}</td></tr>`).join("")}</tbody>`;
+  const kv=(l,v)=>v===""||v==null?"":`<div><span>${l}</span><b>${v}</b></div>`;
+  $("logC").innerHTML=[...sd].reverse().map(e=>`<div class="card tap${e.id===selId?" sel":""}" data-id="${esc(e.id)}"><div class="t"><span><input type="checkbox" class="chk" data-ck="${esc(e.id)}" aria-label="Chart ${esc(rid(e))}"${onChart(e)?" checked":""}>${esc(rid(e))}${simTag(e)}${whoOf(e)?`<span class="eid">${esc(whoOf(e))}</span>`:""}</span><small>${esc(dshort(e.date))} ${esc(e.time)}</small></div><div class="m">${esc(mShort(modeOf(e)))} · ${stat(e)}</div><div class="kv">${kv("Flow m³/h",f1(e.q,0))}${kv("AS ppm",f1(e.ppm))}${kv("AS "+iuL(),f1(toU(gph(e))))}${kv("DH ppm",f1(e.ppm2))}${kv("DH "+iuL(),f1(toU(gph2(e))))}</div><div class="pp">${PTS.map((p,i)=>`<div><span>${p[0]}</span><span class="ptn">${esc(p[1])}</span>${f1((e.p||[])[i],1)||"–"}</div>`).join("")}</div>${pumpHtml(e)}${e.note?`<div class="m" style="margin:8px 0 0">${esc(e.note)}</div>`:""}</div>`).join("");
+  const resCard=e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<div class="card"><div class="t"><span>${esc(rid(e))} <span class="eid" style="display:inline">${esc(dshort(e.date))} ${esc(e.time)}</span>${simTag(e)}</span><small>${isB?"Baseline":"vs "+esc(d.r?rid(d.r):"–")}</small></div><div class="m">${stat(e)} · ${f1(e.q,0)} m³/h${isB?"":" · AS "+f1(e.ppm)+" ppm"+(e.ppm2!=null?" · DH "+f1(e.ppm2)+" ppm":"")}</div>${isB?"":`<div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:8px"><div><span class="note" style="font-size:12px">DR whole line</span><div class="big">${pct(d.w)||"–"}</div></div><div style="text-align:right"><span class="note" style="font-size:12px">Flow vs baseline</span><div style="font-weight:800;font-size:18px">${pct(d.dq)||"–"}</div></div></div>`}<div class="kv">${isB?"":kv("DR AS→DH",pct(d.s1))+kv("DR DH→SK",pct(d.s2))+kv("Pred. AS→DH",pct(predAS(ppmAS(e))))+kv("Pred. DH→SK",pct(predDH(e)))}${kv("ΔP AS→DH bar",f1(c.s1,2))}${kv("ΔP DH→SK bar",f1(c.s2,2))}${kv("ΔP whole bar",f1(c.w,2))}</div></div>`};
+  const segCard=e=>{const d=drAll(e)||{seg:[]};return`<div class="card"><div class="t"><span>${esc(rid(e))} <span class="eid" style="display:inline">${esc(dshort(e.date))} ${esc(e.time)}</span>${simTag(e)}</span><small>vs ${esc(d.r?rid(d.r):"–")}</small></div><div class="sg"><span>Flow rate</span><b>${e.q!=null?f1(e.q,0)+" m³/h":"–"}</b></div>${SEGS.map(([a,bb],i)=>`<div class="sg"><span>${esc(PTS[a][1])} → ${esc(PTS[bb][1])} · ${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span><b>${pct(d.seg[i])||"–"}</b></div>`).join("")}</div>`};
+  const grpMode=e=>{const r=kindOf(e)==="baseline"?e:(refOf(e)||e);return modeOf(r)||"Mode not set"};
+  const mkG=list=>{const gs=[];for(const e of list){const m=grpMode(e);let g=gs.find(x=>x.m===m);if(!g)gs.push(g={m,es:[]});g.es.push(e)}gs.sort((a,b)=>a.m.localeCompare(b.m));return gs};
+  rfSel("res");rfSel("seg");const rfR=rfIds("res"),rfS=rfIds("seg"),inR=(st,e)=>!st||st.has(e.id),groups=mkG(sd.filter(e=>inR(rfR,e))),groupsS=mkG(sd.filter(e=>inR(rfS,e)));
+  const col=m=>mShort(m)==="Mode 1"?"var(--m1)":mShort(m)==="Mode 2"?"var(--m2)":"var(--mute)";
+  const head=g=>{const bs=g.es.filter(e=>kindOf(e)==="baseline"),ds=g.es.filter(e=>kindOf(e)==="dra");const best=ds.map(e=>(drAll(e)||{}).w).filter(v=>v!=null);return`<div class="mh"><i style="background:${col(g.m)}"></i>${esc(g.m)}<span>${bs.length} baseline${bs.length==1?"":"s"} · ${ds.length} DRA entr${ds.length==1?"y":"ies"}${best.length?" · best DR whole line "+pct(Math.max(...best)):""}</span></div>`};
+  $("resG").innerHTML=groups.map(g=>head(g)+`<div class="scroll tbl"><table class="srt" data-sk="res"><thead><tr><th>Run ID</th><th>Compared with</th><th>Status</th><th>Flow m³/h</th><th>AS ppm</th><th>DH ppm</th><th>ΔP AS→DH bar</th><th>ΔP DH→SK bar</th><th>ΔP whole bar</th><th>DR AS→DH</th><th>DR DH→SK</th><th>DR whole</th><th>Pred. DR AS→DH</th><th>Pred. DR DH→SK</th><th>Flow vs baseline</th></tr></thead><tbody>${g.es.map(e=>{const c=calc(e),d=drAll(e)||{},isB=kindOf(e)==="baseline";return`<tr data-id="${esc(rid(e))}" data-t="${tOf(e)||0}"${isB?' style="background:var(--plane)"':""}><td><b>${esc(rid(e))}</b> <span class="eid" style="display:inline">${esc(dshort(e.date))} ${esc(e.time)}</span>${simTag(e)}</td><td>${esc(d.r?rid(d.r):(isB?"—":""))}</td><td>${stat(e)}</td><td>${f1(e.q,0)}</td><td>${f1(e.ppm)}</td><td>${f1(e.ppm2)}</td><td>${f1(c.s1,2)}</td><td>${f1(c.s2,2)}</td><td>${f1(c.w,2)}</td><td>${pct(d.s1)}</td><td>${pct(d.s2)}</td><td><b>${pct(d.w)}</b></td><td>${isB?"":pct(predAS(ppmAS(e)))}</td><td>${isB?"":pct(predDH(e))}</td><td>${pct(d.dq)}</td></tr>`}).join("")}</tbody></table></div><div class="cards">${g.es.map(resCard).join("")}</div>`).join("")||'<p class="note">No entries yet.</p>';
+  $("segG").innerHTML=groupsS.filter(g=>g.es.some(e=>kindOf(e)==="dra")).map(g=>head(g)+`<div class="scroll tbl"><table class="srt" data-sk="seg2"><thead><tr><th>Run ID</th><th>Compared with</th><th>Flow m³/h</th>${SEGS.map(([a,bb])=>`<th>${esc(PTS[a][1])} →<br>${esc(PTS[bb][1])}<br><span style="font-weight:400">${(PTS[bb][2]-PTS[a][2]).toFixed(1)} km</span></th>`).join("")}</tr></thead><tbody>${g.es.filter(e=>kindOf(e)==="dra").map(e=>{const d=drAll(e)||{seg:[]};return`<tr data-id="${esc(rid(e))}" data-t="${tOf(e)||0}"><td><b>${esc(rid(e))}</b> <span class="eid" style="display:inline">${esc(dshort(e.date))} ${esc(e.time)}</span>${simTag(e)}</td><td>${esc(d.r?rid(d.r):"")}</td><td>${f1(e.q,0)}</td>${SEGS.map((x,i)=>`<td>${pct(d.seg[i])}</td>`).join("")}</tr>`}).join("")}</tbody></table></div><div class="cards">${g.es.filter(e=>kindOf(e)==="dra").map(segCard).join("")}</div>`).join("")||'<p class="note">No DRA entries yet.</p>';
+  draw();
+}
+$("logC").addEventListener("click",ev=>{if(ev.target.closest(".chk"))return;const c=ev.target.closest(".card[data-id]");if(!c)return;selId=c.dataset.id;openForm(entries.find(e=>e.id===selId));render()});
+// which runs each results table shows (default: last entered run + its baseline)
+const RF={};["res","seg","inv"].forEach(k=>{let v="last";try{v=localStorage.getItem("dra.rf."+k)||"last"}catch(e){}RF[k]=v});
+function rfIds(k){const s=sorted(),v=RF[k]||"last";if(v==="all")return null;const ds=s.filter(e=>kindOf(e)==="dra"),out=new Set(),add=e=>{if(!e)return;out.add(e.id);const r=refOf(e);if(r)out.add(r.id)};
+  if(v.startsWith("id:")){const e=entries.find(x=>x.id===v.slice(3));if(e){add(e);return out}}
+  if(v==="last5"){ds.slice(-5).forEach(add);if(out.size)return out}
+  add(ds[ds.length-1]||s[s.length-1]);return out}
+function rfSel(k){const el=document.querySelector('.rfsel[data-rf="'+k+'"]');if(!el||el===document.activeElement)return;const s=sorted();
+  el.innerHTML='<option value="last">Last entered run + its baseline</option><option value="last5">Last 5 runs + their baselines</option><option value="all">All runs</option><optgroup label="One run + its baseline">'+[...s].reverse().map(e=>`<option value="id:${esc(e.id)}">${esc(rid(e))}${e.date?" · "+esc(e.date):""}${e.src==="simulated"?" · simulated":""}</option>`).join("")+'</optgroup>';
+  el.value=RF[k];if(el.value!==RF[k])el.value="last"}
+document.addEventListener("change",ev=>{const el=ev.target.closest(".rfsel");if(!el)return;RF[el.dataset.rf]=el.value;try{localStorage.setItem("dra.rf."+el.dataset.rf,el.value)}catch(e){}el.blur();render()});
+// ---------- results tables: rows sortable from the headers (default: date of entry)
+let SORT={};try{SORT=JSON.parse(localStorage.getItem("dra.sort"))||{}}catch(e){}
+const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:"base"});
+function cellVal(tr,k){if(k==="t")return +tr.dataset.t||0;if(k==="id")return tr.dataset.id||"";const td=tr.cells[+k];if(!td)return null;if(td.dataset.v!=null)return +td.dataset.v;const tx=td.textContent.trim(),c=tx.replace(/,/g,""),n=parseFloat(c);return /^[-+]?\d/.test(c)&&isFinite(n)?n:(tx&&tx!=="–"&&tx!=="—"?tx:null)}
+function applySort(){document.querySelectorAll("table.srt").forEach(tb=>{const key=tb.dataset.sk,st=SORT[key]||{k:"t",d:1},hr=tb.tHead&&tb.tHead.rows[0],bd=tb.tBodies[0];if(!hr||!bd)return;
+  [...hr.cells].forEach((th,i)=>{if(i===0){if(!th.querySelector("[data-k]"))th.innerHTML='<span data-k="id" title="Sort by Run ID">Run ID</span> · <span data-k="t" title="Sort by date of entry">Date</span>'}else{th.dataset.k=i;th.title="Sort by this column"}});
+  hr.querySelectorAll("[data-k]").forEach(el=>{const on=String(el.dataset.k)===String(st.k);el.classList.toggle("sa",on&&st.d>0);el.classList.toggle("sd",on&&st.d<0);el.setAttribute("aria-sort",on?(st.d>0?"ascending":"descending"):"none")});
+  const rows=[...bd.rows];rows.sort((a,b)=>{const x=cellVal(a,String(st.k)),y=cellVal(b,String(st.k));if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;const c=typeof x==="number"&&typeof y==="number"?x-y:natCmp(x,y);return c*st.d||(+a.dataset.t||0)-(+b.dataset.t||0)});rows.forEach(r=>bd.appendChild(r))})}
+document.addEventListener("click",ev=>{const h=ev.target.closest("table.srt thead [data-k]");if(!h)return;const key=h.closest("table").dataset.sk,k=String(h.dataset.k),st=SORT[key]||{k:"t",d:1};SORT[key]={k,d:String(st.k)===k?-st.d:1};try{localStorage.setItem("dra.sort",JSON.stringify(SORT))}catch(e){}applySort()});
+const CHK={};// ticks last for this visit; by default only the last entry is ticked
+function onChart(e){if(e.id in CHK)return!!CHK[e.id];const l=sorted().slice(-1)[0];return!!l&&e.id===l.id}
+["logT","logC"].forEach(id=>$(id).addEventListener("change",ev=>{const c=ev.target.closest(".chk");if(!c)return;if(c.dataset.all)sorted().forEach(e=>CHK[e.id]=c.checked);else CHK[c.dataset.ck]=c.checked;render()}));
+$("logT").addEventListener("click",ev=>{if(ev.target.closest(".chk"))return;const tr=ev.target.closest("tr[data-id]");if(!tr)return;selId=tr.dataset.id;openForm(entries.find(e=>e.id===selId));render()});
+
+// ---------- chart
+const PROF=[0.11, 8.6, 0.51, 11, 0.6, 12, 1.1, 19.3, 1.34, 21.0, 1.67, 19, 1.8, 18, 2.21, 26.3, 2.4, 27, 2.97, 35, 3.15, 35.7, 3.58, 41, 3.68, 42, 4.18, 45, 4.26, 46, 4.76, 50.5, 4.82, 51, 5.36, 59, 5.42, 60, 5.87, 65, 6, 65.5, 6.56, 69.1, 6.69, 69.2, 6.89, 70.3, 7.58, 66.8, 7.77, 70, 7.95, 75.5, 8.09, 71.4, 8.46, 76, 8.9, 79.2, 9.01, 79, 9.5, 96, 9.62, 92, 10.16, 104, 10.26, 97, 10.74, 114, 10.8, 114.8, 11.3, 99, 11.5, 103, 11.86, 110, 12, 107.1, 12.39, 113.6, 12.75, 110.2, 12.83, 107, 13.2, 107.4, 13.76, 116, 13.84, 114.4, 14.39, 117.6, 14.88, 118.1, 14.93, 115.2, 15, 116, 15.52, 120.7, 15.62, 120.8, 16.19, 131.2, 16.25, 132.6, 16.43, 129.1, 16.92, 138.2, 17.06, 127.6, 17.43, 132.3, 17.75, 128.6, 18.21, 133.2, 18.47, 129.7, 18.66, 129.3, 19.1, 126.4, 19.23, 127.9, 19.56, 123.8, 19.82, 123.8, 20.37, 125.4, 20.44, 125.8, 20.69, 130, 21.01, 128.5, 21.59, 131.4, 21.65, 132.2, 22.16, 137.6, 22.22, 138.5, 22.71, 143.2, 22.83, 144.8, 23.34, 148.1, 23.41, 148.3, 23.91, 156.6, 24, 159, 24.53, 165.0, 24.62, 166.0, 25.17, 177, 25.52, 175.8, 25.76, 178.7, 25.86, 180.5, 26.2, 190.8, 26.4, 186.8, 26.66, 183.8, 27.07, 186.1, 27.43, 189.5, 27.92, 191.7, 28.14, 187.6, 28.39, 187.3, 28.71, 193.4, 29.11, 191.0, 29.3, 187.2, 29.43, 188.1, 29.68, 195.4, 30.03, 196.2, 30.25, 190.7, 30.77, 192.4, 31.02, 195.6, 31.2, 195.3, 31.48, 198.6, 31.91, 198.3, 32.36, 202.2, 32.58, 200.1, 32.94, 202.5, 33.06, 202.8, 33.47, 206.0, 33.6, 207.5, 34.1, 211.3, 34.23, 212.8, 34.72, 214.1, 34.83, 214.7, 35.36, 217.9, 35.42, 218.5, 35.87, 221.1, 36, 221.9, 36.43, 223.8, 36.6, 222.5, 37.13, 224.7, 37.3, 225.1, 37.75, 230.3, 37.84, 231.5, 38.21, 239.4, 38.4, 239.4, 38.99, 248.7, 39.05, 251.3, 39.34, 242.9, 39.61, 242.9, 40, 251, 40.33, 245.2, 40.65, 249.5, 40.89, 247.6, 41.25, 261.4, 41.44, 252.2, 41.78, 260.3, 42, 257.7, 42.48, 265, 42.67, 269.8, 42.86, 260.2, 43.22, 263.0, 43.33, 261.4, 43.86, 265.5, 44.37, 269.9, 44.72, 272.1, 44.89, 266.2, 45.06, 269.0, 45.59, 271.4, 45.66, 271.9, 46.16, 282.8, 46.4, 284.3, 46.76, 280.1, 46.8, 280.2, 47.15, 292.4, 47.89, 299.5, 47.93, 292, 48.08, 293.1, 48.55, 306.6, 48.63, 306.1, 49.11, 311.1, 49.4, 310.5, 49.69, 316.4, 50.1, 328, 50.33, 314.8, 50.42, 322, 50.91, 329, 51.02, 330.4, 51.46, 334, 51.83, 328.0, 52.06, 339.3, 52.25, 334.1, 52.78, 350.6, 52.85, 353.2, 53.35, 363.5, 53.66, 371.2, 53.96, 352.9, 54, 351.8, 54.57, 342.1, 54.92, 344.3, 55, 341.7, 55.21, 344.5, 55.28, 356.8, 55.85, 356.6, 56.35, 376, 56.43, 378.3, 56.71, 387, 57.11, 378.2, 57.53, 384.7, 57.7, 387.4, 58.02, 372.0, 58.3, 375.5, 58.4, 382.7, 58.84, 380.6, 59.29, 388.3, 59.55, 388.5, 59.98, 395.1, 60.44, 388.0, 60.57, 398.2, 60.91, 394.4, 61.19, 402.9, 61.41, 401.2, 61.52, 406.2, 61.87, 406.2, 62.15, 409.3, 62.59, 409.8, 62.92, 406.0, 63.17, 407.7, 63.48, 404.8, 64, 406.0, 64.16, 405.0, 64.31, 404.6, 64.76, 402.3, 64.81, 401.7, 65.35, 397.9, 65.4, 397.7, 65.95, 394.0, 66, 393.5, 66.55, 390.9, 66.7, 393.0, 67.15, 387.1, 67.2, 386.6, 67.75, 378.9, 67.95, 378.5, 68.2, 373.5, 68.43, 373.0, 68.93, 367.6, 69.03, 368.0, 69.58, 362.4, 69.73, 359.4, 70.18, 362.6, 70.33, 363.5, 70.71, 355.9, 71.06, 348.4, 71.38, 361.4, 71.56, 353.6, 71.95, 366.7, 72.09, 364.0, 72.31, 368.4, 72.6, 368.6, 72.76, 376.9, 73.21, 369.8, 73.76, 358.9, 73.81, 357.6, 74.31, 351.0, 74.56, 354.5, 74.97, 347.3, 75.02, 346.6, 75.57, 336.2, 76.03, 335.3, 76.18, 331.7, 76.23, 330.9, 76.76, 326.7, 77.18, 320.5, 77.28, 326.4, 77.43, 321.9, 77.65, 314.2, 78.05, 309.2, 78.55, 302.8, 78.75, 307.6, 79.18, 295.5, 79.23, 294.8, 79.78, 289.7, 79.94, 290.9, 80.36, 284, 80.41, 284, 80.89, 279.5, 81.08, 276.5, 81.52, 273.9, 81.62, 281.4, 82.12, 341.5, 82.24, 338.5, 82.78, 318.2, 82.8, 319.2, 83.39, 306, 83.45, 305, 83.92, 285.1, 84.04, 283.5, 84.52, 274, 84.6, 270, 85.18, 257.3, 85.39, 255.3, 85.53, 262, 85.88, 254.3, 86.16, 240.3, 86.41, 242.9, 86.83, 225, 87.01, 225.3, 87.52, 217, 87.61, 216.3, 88.17, 203, 88.23, 202.4, 88.75, 186.2, 88.85, 183.4, 89.39, 170, 89.42, 169, 89.96, 150.3, 90, 150, 90.58, 137, 90.74, 136.3, 91.18, 127, 91.28, 125.0, 91.75, 117.5, 92.19, 109.8, 92.39, 125.8, 92.46, 135.5, 92.91, 175.5, 93.06, 166.4, 93.54, 149.8, 93.65, 145.8, 94.11, 133, 94.22, 130.7, 94.75, 116.1, 94.82, 115.5, 95.36, 107.1, 95.4, 107, 95.92, 104, 96.02, 102.9, 96.57, 96.2, 96.65, 96.2, 97.16, 93.6, 97.31, 95.0, 97.79, 81, 97.81, 80.1, 98.35, 65, 98.4, 64, 98.62, 60.1, 99.04, 68.8, 99.39, 74.0, 99.65, 70.2, 100.19, 65.3, 100.22, 65, 100.79, 60.9, 100.83, 63.7, 101.39, 55.8, 101.79, 57.9, 101.93, 55.0, 102.04, 52.7, 102.21, 48.2, 102.64, 47.5, 103.13, 41.1, 103.32, 42.4, 103.79, 25.8, 104.03, 25.6, 104.36, 21.6, 104.63, 29.6, 104.94, 20.9, 105.11, 20.4, 105.46, 21.3, 105.99, 23.1, 106.11, 20.4, 106.21, 19.1, 106.45, 16.4, 107.03, 16.4, 107.07, 22.8, 107.52, 21.7, 107.99, 19.8, 108.23, 19.1, 108.36, 31.3, 108.91, 20, 109.16, 24.7, 109.2, 22.9, 109.41, 19.5, 109.81, 20, 110.32, 21.3, 110.48, 20.9, 110.98, 19.8, 111.16, 20.1, 111.57, 19.5, 111.99, 22.1, 112.01, 15.8, 112.56, 18.6, 112.57, 21.1, 112.82, 21.4, 113.34, 19.5, 113.42, 20.3, 113.86, 41.7, 114.09, 45.4, 114.54, 48.0, 114.62, 49.5, 115.05, 53.5, 115.2, 54.5, 115.79, 60.1, 116.07, 59.6, 116.22, 64.8, 116.44, 60.7, 116.99, 74.2, 117.06, 75.3, 117.45, 90.2, 117.62, 90.1, 118.14, 86.7, 118.25, 84.5, 118.66, 80.8, 118.84, 81.7, 119.18, 78.6, 119.43, 79.4, 119.95, 74.2, 120, 73.8, 120.34, 69, 120.6, 69, 120.74, 66.7, 121.23, 68.2, 121.38, 65.8, 121.88, 66.4, 122.3, 68.5, 122.42, 69.7, 122.94, 75.0, 123.05, 75.3, 123.58, 83.5, 123.89, 92.3, 123.96, 88.2, 124.25, 94.9, 124.67, 107, 124.93, 114.7, 125.3, 106.1, 125.64, 110.8, 125.88, 108.6, 126.06, 108.1, 126.55, 111.5, 126.84, 110.9, 127.15, 107.1, 127.22, 108, 127.75, 105.6, 127.82, 103.5, 128.18, 107.9, 128.69, 100.6, 128.92, 101.8, 129.21, 105.1, 129.46, 103.3, 129.63, 103.3, 129.77, 106.3, 130.48, 109, 130.64, 105.1, 130.93, 105.3, 131.33, 108.0, 131.59, 108.2, 131.81, 111.3, 132, 109, 132.57, 113.4, 132.72, 114.3, 133.13, 117.9, 133.31, 118.7, 133.75, 121.5, 133.84, 122.2, 134.26, 124.8, 134.4, 124.9, 134.87, 127.7, 135.13, 126.7, 135.55, 129.2, 135.63, 128.7, 136.13, 133.4, 136.32, 131.6, 136.74, 135.9, 136.89, 136.8, 137.04, 139.5, 137.8, 140.6, 137.92, 138.9, 138.03, 139.2, 138.57, 147.3, 138.68, 148.6, 139, 152.8, 139.2, 155.2, 139.71, 162.9, 139.94, 164.6, 140.3, 169.3, 140.45, 172.6, 140.68, 179, 141.1, 182.3, 141.53, 192, 141.63, 193, 142.07, 195.4, 142.39, 193.0, 142.69, 202.3, 142.96, 206.2, 143.38, 196.2, 143.62, 194.4, 143.95, 195.9, 144, 196.4, 144.38, 208.2, 144.61, 206.2, 145.11, 201.6, 145.21, 199.4, 145.78, 182.7, 145.87, 181.3, 146.33, 177.2, 146.41, 176.6, 146.97, 172.6, 147.14, 173.4, 147.54, 169.4, 147.69, 167.8, 148.09, 165.3, 148.25, 164.1, 148.76, 160.0, 148.88, 159.2, 149.3, 155.7, 149.44, 154.5, 149.86, 150.8, 150.21, 149.4, 150.59, 161.1, 150.79, 166.3, 151.17, 161.7, 151.26, 160.6, 151.76, 163.4, 151.85, 163.5, 152.08, 167.8, 152.6, 169.9, 152.82, 167.6, 153.14, 169.8, 153.56, 161.8, 153.67, 163.0, 153.91, 163.9, 154.2, 164.8, 154.74, 158.8, 154.87, 159.6, 155.27, 153.8, 155.63, 152.7, 155.8, 155.5, 156, 154.2, 156.53, 151.9, 156.63, 150.9, 157.17, 144.3, 157.38, 141.9, 157.76, 137.7, 157.82, 137.0, 158.33, 132.6, 158.44, 132.6, 158.97, 128.6, 159.28, 127.6, 159.57, 132.1, 159.71, 129.9, 160.13, 120.8, 160.25, 123.0, 160.56, 117.6, 160.84, 119.2, 161.17, 122.6, 161.61, 121.9, 161.99, 116.7, 162.14, 116.6, 162.31, 115.2, 162.67, 115.3, 163.01, 119.1, 163.51, 118, 163.73, 110.6, 163.86, 108.3, 164.34, 106.3, 164.42, 107.5, 164.66, 114.3, 165.06, 109.4, 165.58, 104.8, 165.73, 104.7, 166.15, 111.8, 166.26, 114, 166.78, 123.9, 166.9, 121.3, 167.23, 125.1, 167.51, 125.5, 167.95, 117.9, 168, 116.7, 168.33, 112.9, 168.77, 114.4, 168.91, 110.0, 169.24, 109, 169.62, 105.1, 169.84, 108.7, 170.3, 98.3, 170.56, 99.7, 170.69, 97.2, 171.23, 100.0, 171.49, 97.8, 171.65, 97.4, 172.18, 93.8, 172.36, 94.3, 172.71, 92.3, 172.89, 92.5, 173.24, 91.4, 173.53, 93.2, 173.9, 86.8, 174.15, 86.2, 174.39, 84.9, 174.83, 85.0, 175.09, 82.6, 175.36, 82.9, 175.7, 86.9, 176, 90.3, 176.3, 94.0, 176.41, 91.8, 176.93, 77.1, 177.31, 75.9, 177.46, 70.1, 177.98, 67.8, 178.18, 69.9, 178.28, 69.7, 178.67, 55.5, 178.82, 61.8, 179.29, 57.3, 179.44, 57.5, 179.91, 59.7, 180.09, 57.3, 180.49, 62.6, 180.61, 64.5, 181.14, 80.2, 181.4, 92.3, 181.79, 90.9, 181.94, 89.7, 182.36, 86.5, 182.54, 85.2, 182.91, 83.1, 183.07, 82.5, 183.55, 85.7, 183.65, 86.2, 184.19, 92.5, 184.28, 94.7, 184.66, 109.3, 184.81, 107.9, 185.33, 100.8, 185.43, 99.9, 185.88, 96.2, 186.16, 95.7, 186.58, 93, 186.72, 92.2, 187.1, 88.6, 187.25, 86.3, 187.45, 83.0, 187.83, 83.0, 188.11, 79.8, 188.5, 79.9, 188.89, 81.3, 189.2, 81.7, 189.56, 78.7, 189.75, 77.6, 190.15, 75.1, 190.33, 76.1, 190.5, 78.1, 190.88, 79.4, 191.35, 75, 191.63, 76.1, 191.71, 75.3, 192.25, 77.3, 192.53, 73.6, 192.68, 72.7, 193.15, 69.3, 193.33, 69.2, 193.78, 66.6, 193.86, 66.5, 194.27, 65.6, 194.4, 64.9, 194.94, 61.6, 195.2, 61.4, 195.54, 66.4, 195.62, 66.9, 196.02, 68.9, 196.22, 70.7, 196.71, 62.5, 196.85, 62.8, 197.22, 67.6, 197.48, 63.2, 197.83, 60.6, 198.13, 61.9, 198.51, 57.8, 198.7, 54.4, 198.96, 59.6, 199.59, 56.8, 199.77, 58.7, 200.05, 59.3, 200.3, 57.5, 200.41, 56.9, 200.73, 55.5, 201.23, 53.7, 201.54, 56.5, 201.65, 56.9, 201.79, 51.0, 202.27, 51.4, 202.7, 38.2, 202.91, 36.7, 203.33, 27.6, 203.54, 26.4, 203.78, 23.7, 204.14, 25.1, 204.27, 22.6, 204.6, 25.5, 204.72, 21.8, 205.68, 27.3, 205.75, 23.3, 205.93, 23.3, 206.32, 29.3, 206.42, 34.7, 206.95, 51.0, 207, 52.8, 207.43, 49.9, 207.75, 49.3, 207.91, 46.6, 208.22, 47.7, 208.72, 43.5, 208.82, 43.4, 209.34, 40.8, 209.8, 38.8, 209.99, 41.4, 210.1, 40.3, 210.27, 38.5, 210.7, 38.0, 211.1, 39.4, 211.24, 36.7, 211.75, 34.1, 211.89, 32.9, 212.25, 35.0, 212.65, 36.8, 212.99, 34.2, 213.11, 35.0, 213.53, 38.1, 213.64, 38.9, 214.12, 42, 214.44, 43.7, 214.77, 41.6, 214.8, 41.6, 215.31, 43, 215.44, 41.5, 215.97, 43.8, 216, 43.9, 216.46, 46.3, 216.73, 45.1, 217.08, 47.1, 217.23, 47.6, 217.67, 49.6, 217.83, 50.1, 218.16, 48.9, 218.6, 50.8, 218.94, 46.4, 219.11, 46.7, 219.37, 44.8, 219.65, 44.4, 220, 41.4, 220.25, 44.3, 220.61, 49.9, 220.82, 49.1, 221.36, 52.1, 221.77, 53.2, 221.97, 48.7, 222.04, 49.2, 222.57, 43.4, 222.67, 39, 223.17, 34, 223.47, 34.0, 223.79, 29.0, 223.85, 28, 224.3, 22, 224.65, 18.2, 224.99, 20.3, 225.26, 20.8, 225.48, 19.1, 225.72, 19.9, 226.15, 18.1, 226.37, 16.8, 226.68, 19, 226.96, 17.3, 227.18, 19.8, 227.44, 18.6, 227.94, 19.8, 228.23, 18.4, 228.59, 20.4, 228.62, 20.5, 229.1, 22.3, 229.2, 22.8, 229.76, 28, 229.82, 29, 230.39, 41.7, 230.44, 43, 230.86, 42.2, 231.12, 42.9, 231.21, 41.7, 231.63, 43.1, 232.13, 41.2, 232.23, 41.7, 232.7, 40.0, 232.93, 41.1, 233.16, 39.1, 233.51, 38.5, 233.7, 38, 234.36, 38.4, 234.51, 37.8, 234.75, 38.5, 235.05, 38.2, 235.55, 38.6, 235.76, 37.1, 236, 37.4, 236.31, 41.6, 236.41, 43.0, 236.67, 40, 237.34, 38.9, 237.46, 48.8, 237.71, 45.9, 238.08, 38.5, 238.2, 44, 238.63, 36.5, 238.8, 40, 239.05, 35.3, 239.42, 38.6, 239.61, 42, 240.19, 37.6, 240.44, 42.1, 240.76, 41.8, 241.15, 38.1, 241.25, 38.7, 241.79, 44, 241.87, 45.5, 242.23, 40.1, 242.48, 42.9, 242.99, 37.1, 243.32, 37.4, 243.56, 34.9, 243.65, 35.0, 244, 37.2, 244.38, 37.4, 244.76, 34.7, 244.82, 35, 245.18, 33.1, 245.52, 32.3, 245.86, 34, 246.1, 36.5, 246.49, 33.6, 246.71, 34.1, 246.98, 32.6, 247.22, 33.4, 247.73, 29.9, 247.94, 30.0, 248.37, 32.5, 248.67, 34.4, 248.9, 32.1, 249.16, 31.8, 249.37, 34.2, 249.77, 31.7, 250.13, 33, 250.43, 35.5, 250.62, 31.8, 250.87, 33.8, 251.3, 31.8, 251.65, 34.4, 251.94, 32.4, 252.02, 32.5, 252.44, 29.2, 252.89, 30.7, 253, 33.5, 253.24, 32.3, 253.34, 30, 254.02, 29.8, 254.37, 31.4, 254.55, 30.4, 254.95, 32.1, 255.09, 29.2, 255.32, 31.3, 255.79, 31.0, 256.18, 28.8, 256.27, 27.8, 256.49, 32.8, 256.99, 29.1, 257.25, 27.5, 257.55, 28.0, 257.93, 29.8, 258.16, 30.3, 258.46, 28.1, 258.9, 29.4, 259.18, 32.4, 259.27, 31.5, 259.36, 33, 259.9, 29, 260.36, 31.3, 260.62, 30.1, 260.86, 32.4, 261.1, 31.0, 261.5, 34.7, 261.65, 33.7, 262.05, 31.5, 262.29, 31.9, 262.74, 34, 262.8, 35, 263.1, 31.8, 263.65, 33.7, 263.84, 32.6, 264.22, 31.4, 264.54, 33.4, 264.62, 33.3, 265.19, 31.2, 265.46, 33.9, 265.79, 31.9, 266.04, 33.6, 266.39, 31.9, 266.56, 30.3, 266.95, 31.8, 267.18, 30, 267.22, 33.7, 267.82, 30.7, 267.85, 29.6, 268.29, 29.8, 268.46, 28, 268.98, 30.2, 269.39, 27, 269.5, 26.9, 269.87, 28.4, 270.12, 29.1, 270.56, 25.9, 270.66, 26.6, 270.97, 27.7, 271.47, 26.9, 271.77, 29.3, 271.82, 29.1, 272.37, 26.5, 272.85, 25.7, 272.94, 26.9, 273.12, 28.0, 273.5, 26.0, 273.6, 25.6, 274.09, 27.0, 274.38, 27.9, 274.78, 25.6, 274.82, 25.7, 275.26, 24.3, 275.66, 25.6, 275.83, 24.6, 276.13, 24.7, 276.23, 25.1, 276.79, 25.5, 276.9, 24.7, 277.26, 24.8, 277.69, 24.2, 278.03, 24.3, 278.31, 24.9, 278.74, 25.1, 278.9, 24.7, 279.02, 24.9, 279.24, 26.1, 279.93, 25.8, 280.07, 25.5, 280.25, 25.5, 280.77, 26.8, 280.92, 26.6, 281.28, 27.3, 281.51, 27.2, 281.66, 28.0, 282.01, 27.5, 282.59, 29.5, 282.66, 29.5, 283.15, 32.6, 283.24, 33, 283.79, 37.1, 283.87, 37.6, 284.39, 42.2, 284.52, 43.8, 284.7, 46.7, 285.03, 43.9, 285.52, 41.2, 285.63, 40.4, 286.09, 36.0, 286.21, 35.1, 286.73, 31.5, 286.8, 30.6, 287.39, 26.9, 287.57, 27.2, 287.97, 25.4, 288.01, 25.5, 288.55, 24.0, 288.61, 23.6, 289, 22, 289.25, 22, 289.75, 23.6, 289.96, 24.2, 290.23, 21.4, 290.44, 22.9, 290.98, 21.9, 291.49, 21.7, 291.54, 22.9, 291.85, 22.2, 292.02, 21.4, 292.24, 21.8, 292.78, 19.9, 292.86, 21.4, 293.31, 22.8, 293.4, 22.2, 293.68, 20.5, 294.17, 21.2, 294.47, 22.6, 294.75, 21.8, 295.02, 24.1, 295.21, 22.4, 295.73, 21.0, 295.9, 21.7, 296.15, 20.5, 296.42, 20.8, 296.84, 21.7, 297.08, 21.7, 297.48, 19.5, 297.84, 21.6, 298.18, 21.1, 298.31, 21.8, 298.6, 21.0, 298.92, 21.1, 299.33, 19.9, 299.44, 20.3, 299.97, 18.8, 300, 17.6, 300.2, 18.3, 301.04, 18.9, 301.17, 15.8, 301.33, 16.4, 301.66, 19.3, 301.87, 16.5, 302.05, 15.8, 302.5, 16.2, 302.85, 17.3, 303.01, 15.9, 303.2, 17.2, 303.64, 16.4, 303.65, 16.7, 304.25, 17.7, 304.72, 20.8, 304.88, 20.4, 305.18, 19.8, 305.4, 19.4, 305.97, 26.4, 306.25, 24.5, 306.58, 26.3, 306.68, 26.3, 307.09, 30.6, 307.2, 31, 307.78, 44.3, 307.87, 45.6, 308.3, 27.7, 308.43, 25.1, 308.83, 20.9, 309.07, 21.5, 309.48, 24.1, 309.61, 26.7, 310.15, 31.2, 310.28, 32.3, 310.44, 35.5, 311.49, 31.4, 312, 26.2, 312.47, 27.5, 313.19, 5.4, 313.45, 1.2, 313.97, 0, 314.23, -1.1, 314.71, -1.8, 314.99, -1.4, 315.11, -1.2, 315.37, -0.6, 315.94, -1.7, 316.34, -1.9, 316.44, -2.0, 316.83, -1.5, 317.23, 11.2, 317.73, 27.0, 317.92, 14, 318.07, 12, 318.48, 1.7, 318.9, 6.1, 318.98, 6.3, 318.98, 6.3];const MAOPS=[[0, 97.1], [5.027, 88.2], [17.061, 79.3], [31.914, 70.5], [38.066, 66.1], [46.083, 61.8], [53.027, 57.3], [57.114, 52.9], [64.002, 61.8], [82.006, 57.3], [88.633, 66.1], [92.392, 70.5], [107.026, 107], [107.217, 70.5], [115.204, 66.1], [125.08, 61.8], [132.845, 97.1], [142.004, 88.2], [168.573, 79.3], [186.916, 70.5], [206.955, 66.1], [214.924, 61.8], [230.324, 57.3], [235.131, 52.9]];
+const maopAt=k=>{let m=MAOPS[0][1];for(const w of MAOPS){if(w[0]<=k)m=w[1];else break}return m};
+const svg=$("chart"),svh=$("hgl");
+let CM="both";try{CM=localStorage.getItem("dra.cm")||"both"}catch(e){}
+const cmUI=()=>{document.querySelectorAll("#cmode button").forEach(b=>{b.classList.toggle("on",b.dataset.m===CM);b.setAttribute("aria-pressed",b.dataset.m===CM)});document.querySelectorAll("[data-lm]").forEach(el=>el.style.display=CM==="both"||el.dataset.lm===CM?"":"none")};
+$("cmode").addEventListener("click",ev=>{const b=ev.target.closest("button[data-m]");if(!b)return;CM=b.dataset.m;try{localStorage.setItem("dra.cm",CM)}catch(e){}cmUI();draw()});
+cmUI();
+let CV="h";try{CV=localStorage.getItem("dra.cv2")||"h"}catch(e){}if(CV!=="p")CV="h";
+const cvUI=()=>{document.querySelectorAll("#cview button").forEach(b=>{b.classList.toggle("on",b.dataset.v===CV);b.setAttribute("aria-pressed",b.dataset.v===CV)});document.querySelectorAll("#cbox .cv").forEach(d=>d.style.display=d.dataset.v===CV?"":"none")};
+const setCV=v=>{if(v===CV)return;CV=v;try{localStorage.setItem("dra.cv2",v)}catch(e){}cvUI();draw()};
+$("cview").addEventListener("click",ev=>{const b=ev.target.closest("button[data-v]");if(b)setCV(b.dataset.v)});
+{let sx=null,sy=null;const bx=$("cbox");bx.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});bx.addEventListener("touchend",e=>{if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)setCV(dx<0?"p":"h")},{passive:true})}
+cvUI();
+function latestBase(m){let r=null;for(const e of sorted())if(kindOf(e)==="baseline"&&mShort(modeOf(e))===m&&(e.p||[]).some(v=>v!=null))r=e;return r}
+function draw(){
+  const ck=sorted().filter(onChart),hasP=e=>!!e&&(e.p||[]).some(v=>v!=null);
+  const cmpBase=m=>{let r=null;for(const e of ck){const b=kindOf(e)==="baseline"?null:refOf(e);if(hasP(b)&&mShort(modeOf(b))===m)r=b}return r};
+  const b1=CM==="2"?null:(ck.length?cmpBase("Mode 1"):latestBase("Mode 1")),b2=CM==="1"?null:(ck.length?cmpBase("Mode 2"):latestBase("Mode 2"));
+  const latestDra=m=>[...sorted()].reverse().find(e=>kindOf(e)==="dra"&&mShort(modeOf(refOf(e)||e))===m&&(e.p||[]).some(v=>v!=null))||null;
+  const d1=null,d2=null,PAL=["var(--dra)","var(--dra2)","#2f8f5b","#7b5cd6","#c0392b","#b8860b","#3a86c8","#d4589a"],modeOk=e=>CM==="both"||mShort(modeOf(refOf(e)||e))==="Mode "+CM;
+  const tk=sorted().filter(e=>onChart(e)&&e!==b1&&e!==b2&&modeOk(e)&&(e.p||[]).some(v=>v!=null));let ci=0;
+  const tks=tk.map(e=>{const m=mShort(modeOf(e));return kindOf(e)==="baseline"?[e,m==="Mode 1"?"var(--m1)":m==="Mode 2"?"var(--m2)":"var(--mute)",2]:[e,PAL[ci++%PAL.length],2.6]});
+  let sel=entries.find(e=>e.id===selId);if(sel===b1||sel===b2||tk.includes(sel))sel=null;
+  document.querySelectorAll('[data-lm="1"]').forEach(el=>el.style.display=b1?"":"none");document.querySelectorAll('[data-lm="2"]').forEach(el=>el.style.display=b2?"":"none");
+  $("lg1").textContent=b1?rid(b1)+" ("+b1.date+")"+simTxt(b1):"Baseline Mode 1 – not logged";$("lg2").textContent=b2?rid(b2)+" ("+b2.date+")"+simTxt(b2):"Baseline Mode 2 – not logged";
+  $("lgs").textContent=sel?rid(sel)+simTxt(sel):"";$("lgh").textContent=sel?"HGL "+rid(sel):"";$("lgsW").style.display=$("lghW").style.display=sel?"":"none";for(const [k,d] of [["1",d1],["2",d2]]){$("ld"+k).textContent=d?"Latest DRA Mode "+k+": "+rid(d)+simTxt(d):"";$("lh"+k).textContent=d?"HGL "+rid(d):"";$("ld"+k+"W").style.display=$("lh"+k+"W").style.display=d?"":"none"}
+  $("lgT").innerHTML=tks.map(([e,c])=>`<span><i style="background:${c}"></i>${esc(rid(e))}${simTxt(e)}</span>`).join("");$("lhT").innerHTML=tks.map(([e,c])=>`<span><i style="background:${c}"></i>HGL ${esc(rid(e))}</span>`).join("");
+  const series=[[b1,"var(--m1)",2.5],[b2,"var(--m2)",2.5],...tks,[sel,"var(--ink)",3]].filter(a=>a[0]);
+  const W=svg.clientWidth||svh.clientWidth||800,L=50,R=46,T=12,B=30;
+  const X=k=>L+(W-L-R)*k/320;
+  const grid=(H,y,max,step)=>{let g="";for(let v=0;v<=max;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;const st=W<560?80:40;for(let k=0;k<=320;k+=st)g+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle">${k}${W<560&&k?"":" km"}</text>`;g+=`<line x1="${X(138.8)}" x2="${X(138.8)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(138.8)+4}" y="${T+12}">Dahshour</text>`;return g};
+  const pl=(pts,col,w,dash)=>pts.length?`<polyline fill="none" stroke="${col}" stroke-width="${w}"${dash?' stroke-dasharray="6 5"':""} points="${pts.map(a=>(+a[0]).toFixed(1)+","+(+a[1]).toFixed(1)).join(" ")}"/>`:"";
+  const dots=(pts,col)=>pts.map(a=>`<circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="3.5" fill="${col}"/>`).join("");
+  {const H=360,ZK=[];for(let i=0;i<PROF.length;i+=2)ZK.push([PROF[i],PROF[i+1]]);
+   const zAt=k=>{if(k<=ZK[0][0])return ZK[0][1];for(let i=1;i<ZK.length;i++)if(ZK[i][0]>=k){const a=ZK[i-1],b=ZK[i];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(k-a[0])/(b[0]-a[0])}return ZK[ZK.length-1][1]};
+   const rhoRef=(b1&&rho(b1))||(b2&&rho(b2))||860,KEND=PTS[PTS.length-1][2];
+   const XS=[...new Set([...ZK.map(a=>a[0]),...PTS.map(p=>p[2])])].filter(x=>x<=KEND).sort((a,b)=>a-b);
+   const prof=e=>{const r=rho(e)||rhoRef,g9=r*9.80665/1e5,pt=PTS.map((p,i)=>(e.p||[])[i]==null?null:{n:p[0]+" "+p[1],k:p[2],p:e.p[i],h:zAt(p[2])+e.p[i]/g9}).filter(Boolean),out=[];
+     for(let j=0;j<pt.length-1;j++){const a=pt[j],b=pt[j+1];out.push([a.k,a.p]);for(const x of XS)if(x>a.k&&x<b.k){const h=a.h+(b.h-a.h)*(x-a.k)/(b.k-a.k);out.push([x,Math.max(0,(h-zAt(x))*g9)])}}
+     if(pt.length)out.push([pt[pt.length-1].k,pt[pt.length-1].p]);return{out,pt}};
+   const lines=series.map(([e,c,w])=>[prof(e),c,w]);
+   const max=Math.ceil(Math.max(...MAOPS.map(m=>m[1]),...lines.flatMap(([l])=>l.out.map(a=>a[1])))/20)*20,y=v=>T+(H-T-B)*(1-v/max);
+   let g=grid(H,y,max,20);
+   const mp=[];MAOPS.forEach((m,i)=>{const nx=i+1<MAOPS.length?MAOPS[i+1][0]:320;mp.push([X(m[0]),y(m[1])],[X(nx),y(m[1])])});
+   g+=pl(mp,"var(--bad)",2,1);
+   for(const [l,c,w] of lines){g+=pl(l.out.map(a=>[X(a[0]),y(a[1])]),c,w)+l.pt.map(q=>`<circle cx="${X(q.k).toFixed(1)}" cy="${y(q.p).toFixed(1)}" r="3.5" fill="${c}"><title>${esc(q.n)}: ${(+q.p).toFixed(1)} barg (measured)</title></circle>`).join("")}
+   if(!series.length)g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">Pressure profiles appear once baseline pressures are logged</text>`;
+   HOV.chart={W,H,L,R,T,B,f:x=>{const km=(x-L)/(W-L-R)*320;let i=0;PTS.forEach((q,j)=>{if(Math.abs(q[2]-km)<Math.abs(PTS[i][2]-km))i=j});const q=PTS[i],rows=series.map(([e,c])=>[e,c,(e.p||[])[i]]).filter(a=>a[2]!=null);
+     return{gx:X(q[2]),html:`<div class="h">${esc(q[0])} · ${esc(q[1])}</div><div class="m">km ${q[2]}</div>`+(rows.length?rows.map(([e,c,v])=>`<div><i style="background:${c}"></i>${esc(rid(e))}: <b>${(+v).toFixed(2)} barg</b></div>`).join(""):'<div class="m">No reading here</div>')+dnTip(q[2])}}};
+   g=dnLayer(W,H,X,T,B,R)+g;
+   svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g}
+  {const H=340,rhoRef=(b1&&rho(b1))||(b2&&rho(b2))||860,hd=(p,r)=>p*1e5/(r*9.80665);
+   const heads=series.map(([e,c,w])=>{const r=rho(e)||rhoRef;return[PTS.map((p,i)=>(e.p||[])[i]==null?null:[p[2],p[3]+hd(e.p[i],r)]).filter(Boolean),c,w]});
+   const lim=[];for(let i=0;i<PROF.length;i+=8){const k=PROF[i],z=PROF[i+1];lim.push([k,z+hd(maopAt(k),rhoRef)])}
+   const vals=[...heads.flatMap(h=>h[0].map(a=>a[1])),...lim.map(a=>a[1]),410];
+   const max=Math.ceil(Math.max(...vals)/200)*200,y=v=>T+(H-T-B)*(1-v/max);
+   let g=grid(H,y,max,max>1200?400:200);
+   let area=`M${X(0)},${y(0)}`;for(let i=0;i<PROF.length;i+=2)area+=`L${X(PROF[i]).toFixed(1)},${y(PROF[i+1]).toFixed(1)}`;area+=`L${X(PROF[PROF.length-2])},${y(0)}Z`;
+   g+=`<path d="${area}" fill="var(--earth)" stroke="none"/>`;
+   g+=pl(lim.map(a=>[X(a[0]),y(a[1])]),"var(--bad)",1.6,1);
+   for(const [pts,c,w] of heads){const sp=pts.map(a=>[X(a[0]),y(a[1])]);g+=pl(sp,c,w)+dots(sp,c)}
+   g+=`<text x="${X(62.6)}" y="${y(409.8)-6}" text-anchor="middle">410 m</text>`;
+   g=g.replace(`<path d="${area}" fill="var(--earth)" stroke="none"/>`,m=>m+dnLayer(W,H,X,T,B,R));
+   HOV.hgl={W,H,L,R,T,B,f:x=>{const km=(x-L)/(W-L-R)*320;let i=0;PTS.forEach((q,j)=>{if(Math.abs(q[2]-km)<Math.abs(PTS[i][2]-km))i=j});const q=PTS[i],rows=series.map(([e,c])=>[e,c,(e.p||[])[i],rho(e)||rhoRef]).filter(a=>a[2]!=null);
+     return{gx:X(q[2]),html:`<div class="h">${esc(q[0])} · ${esc(q[1])}</div><div class="m">km ${q[2]} · elevation ${q[3]} m</div>`+(rows.length?rows.map(([e,c,v,r])=>`<div><i style="background:${c}"></i>${esc(rid(e))}: <b>${(q[3]+hd(v,r)).toFixed(0)} m</b> <span class="m">(${(+v).toFixed(2)} barg)</span></div>`).join(""):'<div class="m">No reading here</div>')+dnTip(q[2])}}};
+   svh.setAttribute("viewBox",`0 0 ${W} ${H}`);svh.innerHTML=g}
+  drawTL();drawFronts();drawCurves();drawNow();drawInv();drawSkid();applySort();
+}
+// ---------- DRA time-lapse along the line
+const KM_DH=138.8,KM_END=PTS[PTS.length-1][2],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const tOf=e=>{if(!e.date)return null;const d=new Date(e.date+"T"+(e.time||"00:00"));return isNaN(d)?null:d.getTime()};
+const pipeD=()=>+cfg.pid>0?+cfg.pid:1041,areaM2=()=>Math.PI*Math.pow(pipeD()/1000,2)/4;
+const tFmt=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const TL={t:null,t0:0,t1:0,play:false,last:0,auto:true};
+try{const v=localStorage.getItem("dra.tlsrc");if(v)$("tlSrc").value=v}catch(e){}
+function tlEvents(){
+  const src=$("tlSrc").value;
+  const stL=tlStart(),stE=stL?(entries.find(e=>rid(e)===stL)||entries.find(e=>AUTO[e.id]===stL)):null,stT=stE?tOf(stE):null;
+  const es=entries.filter(e=>src==="all"||(src==="simulated")===(e.src==="simulated")).map(e=>({e,t:tOf(e)})).filter(x=>x.t!=null&&(stT==null||x.t>=stT)).sort((a,b)=>a.t-b.t||a.e.n-b.e.n);
+  if(src!=="simulated"&&es.length){for(const x of RATES){const t=new Date(x.at).getTime();if(isNaN(t)||t<es[0].t)continue;const b=es.filter(y=>y.t<=t&&!y.e.rate).pop();es.push({t,e:{id:"rate-"+x.at,rate:1,n:1e9,kind:"dra",src:"measured",mode:b?modeOf(b.e):"",lbl:"Rate change "+skDT(t),q:null,ppm:null,ppm2:null,injg:x.as==null?null:x.as/GAL,injg2:x.dh==null?null:x.dh/GAL}})}es.sort((a,b)=>a.t-b.t||a.e.n-b.e.n)}
+  const ev=[];let q=null,pa=0,pd=0;
+  for(const {e,t} of es){
+    if(e.q>0)q=e.q;if(!q)continue;
+    const b=kindOf(e)==="baseline",dhOn=!b&&mShort(modeOf(e))!=="Mode 1",ia=gph(e),id=gph2(e);
+    const ca=b?0:ia!=null?ia*GAL*1000/q:e.ppm!=null?e.ppm:pa;
+    const cd=b||!dhOn?0:id!=null?id*GAL*1000/q:e.ppm2!=null?e.ppm2:pd;
+    pa=ca;pd=cd;const mm=mShort(modeOf(e));ev.push({t,q,ca,cd,e,gt:mm==="Mode 2"||mm==="Mode 3"})}
+  let V=0;ev.forEach((x,i)=>{if(i)V+=ev[i-1].q*(x.t-ev[i-1].t)/3.6e6;x.V=V});
+  return ev}
+const evAt=(ev,t)=>{let r=null;for(const x of ev){if(x.t<=t)r=x;else break}return r};
+const volAt=(ev,t)=>{const x=evAt(ev,t);return x?x.V+x.q*(t-x.t)/3.6e6:null};
+const evVol=(ev,W)=>{if(W<0)return null;let r=null;for(const x of ev){if(x.V<=W)r=x;else break}return r};
+function tlProfile(ev,T){
+  const VT=volAt(ev,T),A=areaM2(),out=[],at=km=>{const a=VT==null?null:evVol(ev,VT-A*km*1000),d=VT!=null&&km>=KM_DH?evVol(ev,VT-A*(km-KM_DH)*1000):null;return d&&d.gt?[km,0,d.cd]:[km,a?a.ca:0,d?d.cd:0]};
+  for(let k=0;k<KM_END;k+=0.5)out.push(at(k));out.push(at(KM_END));return out}
+const kj=(l,c,q)=>`<div><span>${l}</span><b>${f1(toU((c||0)*(q||0)/1000/GAL))} ${iuL()}</b><span>${f1(c||0)} ppm at ${f1(q,0)||"–"} m³/h</span></div>`;
+function stopTL(){TL.play=false;$("tlPlay").textContent="▶ Play"}
+function stepTL(ts){if(!TL.play)return;const dt=Math.min(ts-TL.last,100);TL.last=ts;TL.t+=dt/1000*(+$("tlSpd").value)*3.6e6;if(TL.t>=TL.t1){TL.t=TL.t1;stopTL()}drawTL();if(TL.play)requestAnimationFrame(stepTL)}
+$("tlPlay").onclick=()=>{if(TL.play){stopTL();return}if(TL.auto||TL.t==null||TL.t>=TL.t1-6e4)TL.t=TL.t0;TL.auto=false;TL.play=true;$("tlPlay").textContent="❚❚ Pause";TL.last=performance.now();requestAnimationFrame(stepTL)};
+$("tlR").addEventListener("input",()=>{TL.auto=false;TL.t=TL.t0+(+$("tlR").value)/1000*(TL.t1-TL.t0);drawTL()});
+try{$("tlFrom").value=localStorage.getItem("dra.tlfrom")||"";$("tlTo").value=localStorage.getItem("dra.tlto")||""}catch(e){}
+const tlRange=()=>{try{localStorage.setItem("dra.tlfrom",$("tlFrom").value);localStorage.setItem("dra.tlto",$("tlTo").value)}catch(e){}stopTL();TL.auto=false;TL.t=null;drawTL();TL.t=TL.t0;drawTL()};
+$("tlFrom").addEventListener("change",tlRange);$("tlTo").addEventListener("change",tlRange);$("tlAll").onclick=()=>{$("tlFrom").value=$("tlTo").value="";tlRange()};
+$("tlSrc").addEventListener("change",()=>{try{localStorage.setItem("dra.tlsrc",$("tlSrc").value)}catch(e){}TL.auto=true;stopTL();drawTL();drawFronts()});
+function drawTL(){
+  const svg=$("tl");$("tlD").textContent=pipeD();
+  const ev=tlEvents(),W=svg.clientWidth||800,H=300,L=50,R=20,T=14,B=30,X=k=>L+(W-L-R)*k/320;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  if(!ev.some(x=>x.ca>0||x.cd>0)){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:15px">The time-lapse appears once DRA entries with flow, date and time are logged</text>`;$("tlNow").textContent="";$("tlOut").innerHTML="";$("tlTicks").innerHTML="";HOV.tl=null;if(TL.play)stopTL();return}
+  const lst=ev[ev.length-1];const a0=ev[0].t,a1=Math.max(lst.t+areaM2()*KM_END*1000/lst.q*3.6e6,a0+6e4),rd=id=>{const v=$(id).value,d=v?new Date(v).getTime():NaN;return isNaN(d)?null:d},f=rd("tlFrom"),to=rd("tlTo");
+  TL.t0=f??a0;TL.t1=to??a1;const bad=TL.t1<=TL.t0;if(bad)TL.t1=TL.t0+36e5;
+  $("tlRng").textContent=bad?"End must be after start.":(f==null&&to==null?"Showing the full range: ":"Full range: ")+tFmt(a0)+" – "+tFmt(a1);
+  if(TL.t==null||TL.auto)TL.t=Date.now();TL.t=Math.min(Math.max(TL.t,TL.t0),TL.t1);
+  const span=TL.t1-TL.t0;$("tlR").value=Math.round((TL.t-TL.t0)/span*1000);
+  $("tlTicks").innerHTML=ev.filter(x=>x.t>=TL.t0&&x.t<=TL.t1).map(x=>`<i style="left:${((x.t-TL.t0)/span*100).toFixed(2)}%;background:${x.ca>0||x.cd>0?"var(--dra)":"var(--base)"}" title="${esc(rid(x.e))} · ${tFmt(x.t)}"></i>`).join("");
+  const prof=tlProfile(ev,TL.t),cmax=Math.max(1,...ev.map(x=>x.ca+x.cd)),st=cmax<=8?1:cmax<=20?2:cmax<=50?5:10,ym=Math.ceil(cmax*1.15/st)*st,y=v=>T+(H-T-B)*(1-v/ym);
+  let g="";for(let v=0;v<=ym;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}${v===ym?" ppm":""}</text>`;
+  const xs=W<560?80:40;for(let k=0;k<=320;k+=xs)g+=`<text x="${X(k)}" y="${H-10}" text-anchor="middle">${k}${W<560&&k?"":" km"}</text>`;
+  let a=`M${X(0)},${y(0)}`;prof.forEach(p=>a+=`L${X(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`);a+=`L${X(KM_END)},${y(0)}Z`;
+  const dh=prof.filter(p=>p[0]>=KM_DH);let d="";if(dh.some(p=>p[2]>0)){d=`M${X(dh[0][0]).toFixed(1)},${y(dh[0][1]).toFixed(1)}`;dh.forEach(p=>d+=`L${X(p[0]).toFixed(1)},${y(p[1]+p[2]).toFixed(1)}`);[...dh].reverse().forEach(p=>d+=`L${X(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`);d+="Z"}
+  g+=`<path d="${a}" fill="var(--dra)" opacity=".85"/>`+(d?`<path d="${d}" fill="var(--dra2)" opacity=".85"/>`:"");
+  g+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.4" points="${prof.map(p=>X(p[0]).toFixed(1)+","+y(p[1]+p[2]).toFixed(1)).join(" ")}"/>`;
+  g+=`<line x1="${X(KM_DH)}" x2="${X(KM_DH)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(KM_DH)+4}" y="${T+12}">Dahshour</text>`;
+  g+=PTS.map(p=>`<circle cx="${X(p[2]).toFixed(1)}" cy="${y(0)}" r="3" fill="var(--bg)" stroke="var(--mute)" stroke-width="1.5"><title>${p[0]} ${esc(p[1])} · km ${p[2]}</title></circle>`).join("");
+  HOV.tl={W,H,L,R,T,B,f:x=>{const km=Math.max(0,Math.min(KM_END,(x-L)/(W-L-R)*320));let q=prof[0];for(const r of prof)if(Math.abs(r[0]-km)<Math.abs(q[0]-km))q=r;
+    return{gx:X(q[0]),html:`<div class="h">km ${q[0].toFixed(1)}</div><div><i style="background:var(--dra)"></i>From Ain Sukhna: <b>${q[1].toFixed(1)} ppm</b></div>`+(q[0]>=KM_DH?`<div><i style="background:var(--dra2)"></i>From Dahshour: <b>${q[2].toFixed(1)} ppm</b></div>`:"")+`<div class="m">Total ${(q[1]+q[2]).toFixed(1)} ppm</div>`}}};
+  svg.innerHTML=g;
+  const cur=evAt(ev,TL.t),on=prof.filter(p=>p[1]+p[2]>0),front=on.length?on[on.length-1][0]:null,full=on.length/prof.length;
+  const toSK=front!=null&&front<KM_END&&cur?areaM2()*(KM_END-front)*1000/cur.q:null;
+  $("tlNow").innerHTML=`${tFmt(TL.t)} <span>${!cur?"before the first entry":TL.t>lst.t?"after the last entry":"since "+esc(rid(cur.e))}</span>`;
+  const kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  const cu=cur||{};$("tlOut").innerHTML=kv("Flow m³/h",f1(cu.q,0)||"–")+kj("Injecting at AS",cu.ca,cu.q)+kj("Injecting at DH",cu.cd,cu.q)+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(full*100)+"%");
+}
+// ---------- arrival of each new dose at the end of its section
+const timeAtVol=(ev,V)=>{const x=evVol(ev,V);return x&&x.q>0?x.t+(V-x.V)/x.q*3.6e6:null};
+const chgPct=()=>{const v=num(cfg.chg);return v==null||v<0?10:v};
+function doseFronts(ev){// one item per injection change; legs = [section, start, arrival, note]
+  const A=areaM2()*1000,V1=A*KM_DH,V2=A*(KM_END-KM_DH),out=[],lim=Math.max(chgPct()/100,0.005),rel=(a,b)=>!(a>0)&&!(b>0)?0:!(a>0)||!(b>0)?9:Math.abs(b-a)/a;
+  // compared with the last dose that counted, so small steps add up; a change of rate only or ppm only just follows the flow
+  const A0={c:0,q:0},D0={c:0,q:0},ch=(o,c,q)=>{const r=rel(o.c*o.q,c*q)>=lim-1e-9,m=rel(o.c,c)>=lim-1e-9,old={...o};if(r||m){o.c=c;o.q=q}return r&&m?old:null};
+  ev.forEach((x,i)=>{
+    if(i+1<ev.length&&ev[i+1].t===x.t)return;// replaced by another entry at the same time
+    const oa=ch(A0,x.ca,x.q),od=ch(D0,x.cd,x.q);
+    if(oa){
+      const t1=timeAtVol(ev,x.V+V1),d=evAt(ev,t1),legs=[["Ain Sukhna → Dahshour",x.t,t1,""]];
+      if(!(d.cd>0))legs.push(["Dahshour → Sidi Kerir",t1,timeAtVol(ev,x.V+V1+V2),d.gt?"Dahshour GT running: the Ain Sukhna DRA is sheared there, so this is the oil arriving, without active DRA":"Dahshour not injecting: the Ain Sukhna dose carries on"]);
+      out.push({x,st:"Ain Sukhna",c0:oa.c,q0:oa.q,c1:x.ca,legs})}
+    if(od)out.push({x,st:"Dahshour",c0:od.c,q0:od.q,c1:x.cd,legs:[["Dahshour → Sidi Kerir",x.t,timeAtVol(ev,x.V+V2),""]]})});
+  return out.reverse()}
+function drawFronts(){
+  const ev=tlEvents(),fr=doseFronts(ev),now=Date.now();$("frP").textContent=chgPct();
+  $("frW").style.display=fr.length?"":"none";if(!fr.length){$("frT").innerHTML=$("frC").innerHTML="";return}
+  const dose=(c,q)=>c>0?`${(c*q/1000).toFixed(1)} L/h<small class="g">${(c*q/1000/GAL).toFixed(1)} gal/h · ${c.toFixed(1)} ppm</small>`:"0",
+    dur=ms=>{const h=ms/3.6e6;return h.toFixed(1)+" h"+(h>=24?`<small class="g">${(h/24).toFixed(1)} days</small>`:"")},
+    arr=t=>`${tFmt(t)}<small class="g">${t<=now?"arrived":"expected, in "+((t-now)/3.6e6).toFixed(1)+" h"}</small>`,
+    note=n=>n?`<small class="g" style="white-space:normal;max-width:34ch">${n}</small>`:"";
+  $("frT").innerHTML=`<thead><tr><th>Run ID</th><th>Changed at</th><th>Station</th><th>Old rate</th><th>New rate</th><th style="text-align:left">Section</th><th>Front reaches end</th><th>Time in section</th><th>Time since change</th></tr></thead><tbody>${fr.map(f=>f.legs.map((l,i)=>`<tr>${i?'<td></td><td></td><td></td><td></td><td></td>':`<td><b>${esc(rid(f.x.e))}</b></td><td>${tFmt(f.x.t)}</td><td>${f.st}</td><td>${dose(f.c0,f.q0)}</td><td>${dose(f.c1,f.x.q)}</td>`}<td style="text-align:left">${l[0]}${note(l[3])}</td><td><b>${arr(l[2])}</b></td><td>${dur(l[2]-l[1])}</td><td>${dur(l[2]-f.x.t)}</td></tr>`).join("")).join("")}</tbody>`;
+  $("frC").innerHTML=fr.map(f=>`<div class="card"><div class="t"><span>${esc(rid(f.x.e))} · ${f.st}</span><small>${tFmt(f.x.t)}</small></div><div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><span>Old rate</span><b>${dose(f.c0,f.q0)}</b></div><div><span>New rate</span><b>${dose(f.c1,f.x.q)}</b></div></div>${f.legs.map((l,i)=>`<div class="m" style="margin:10px 0 2px"><b>${l[0]}</b>${note(l[3])}</div><div class="kv" style="grid-template-columns:repeat(2,1fr)"><div><span>Front reaches end</span><b>${arr(l[2])}</b></div><div><span>Time in section</span><b>${dur(l[2]-l[1])}</b></div>${i?`<div><span>Time since change</span><b>${dur(l[2]-f.x.t)}</b></div>`:""}</div>`).join("")}</div>`).join("");
+}
+function dnTip(km){if(!DNP)return"";let q=DNP[0];for(const r of DNP)if(Math.abs(r[0]-km)<Math.abs(q[0]-km))q=r;return`<div class="m" style="margin-top:3px">DRA now: ${q[1].toFixed(1)} ppm from AS${q[0]>=KM_DH?` + ${q[2].toFixed(1)} from DH`:""}</div>`}
+function dnLayer(W,H,X,T,B,R){
+  const ev=tlEvents();if(!ev.some(x=>x.ca>0||x.cd>0)){DNP=null;return""}
+  const T0=Math.max(Date.now(),ev[0].t),prof=tlProfile(ev,T0),cmax=Math.max(1,...ev.map(x=>x.ca+x.cd)),st=cmax<=8?2:cmax<=20?5:cmax<=50?10:20,ym=Math.ceil(cmax*1.1/st)*st,hh=(H-T-B)*.38,yc=v=>H-B-hh*v/ym;
+  DNP=prof;
+  let a=`M${X(0)},${yc(0)}`;prof.forEach(p=>a+=`L${X(p[0]).toFixed(1)},${yc(p[1]).toFixed(1)}`);a+=`L${X(KM_END)},${yc(0)}Z`;
+  const dh=prof.filter(p=>p[0]>=KM_DH);let d="";if(dh.some(p=>p[2]>0)){d=`M${X(dh[0][0]).toFixed(1)},${yc(dh[0][1]).toFixed(1)}`;dh.forEach(p=>d+=`L${X(p[0]).toFixed(1)},${yc(p[1]+p[2]).toFixed(1)}`);[...dh].reverse().forEach(p=>d+=`L${X(p[0]).toFixed(1)},${yc(p[1]).toFixed(1)}`);d+="Z"}
+  let g=`<path d="${a}" fill="var(--dra)" opacity=".28"/>`+(d?`<path d="${d}" fill="var(--dra2)" opacity=".3"/>`:"");
+  g+=`<polyline fill="none" stroke="var(--dra)" stroke-width="1.2" stroke-dasharray="4 3" points="${prof.map(p=>X(p[0]).toFixed(1)+","+yc(p[1]+p[2]).toFixed(1)).join(" ")}"/>`;
+  for(let v=0;v<=ym;v+=st)g+=`<text x="${W-R+6}" y="${yc(v)+4}" style="fill:var(--dra)">${v}</text>`;g+=`<text x="${W-R+6}" y="${yc(ym)-12}" style="fill:var(--dra)">ppm</text>`;
+  return g}
+function drawNow(){
+  const ev=tlEvents(),now=Date.now();
+  if(!ev.some(x=>x.ca>0||x.cd>0)){$("cnowT").textContent="Shown on the charts once DRA entries with flow, date and time are logged.";$("cnowO").innerHTML="";return}
+  const T0=Math.max(now,ev[0].t),prof=tlProfile(ev,T0),lst=ev[ev.length-1],cur=evAt(ev,T0)||{},on=prof.filter(p=>p[1]+p[2]>0),front=on.length?on[on.length-1][0]:null;
+  const toSK=front!=null&&front<KM_END&&cur.q?areaM2()*(KM_END-front)*1000/cur.q:null;
+  $("cnowT").innerHTML=`${tFmt(T0)} <span>${now>lst.t?"last values held (since "+esc(rid(lst.e))+")":"since "+esc(rid(cur.e))}</span>`;
+  const kv=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  $("cnowO").innerHTML=kv("Flow m³/h",f1(cur.q,0)||"–")+kj("Injecting at AS",cur.ca,cur.q)+kj("Injecting at DH",cur.cd,cur.q)+kv("DRA front",front==null?"–":"km "+f1(front,0))+kv("Front to Sidi Kerir",toSK==null?(front!=null?"arrived":"–"):f1(toSK,1)+" h")+kv("Line carrying DRA",Math.round(on.length/prof.length*100)+"%");
+}
+setInterval(()=>{if(document.querySelector('.pane[data-tab=charts].on'))draw()},60000);
+// stock is one figure per location; both lines draw from it. Use is kept per line, then per location.
+const stockTot=st=>{const g=num(cfg["stock"+st+"g"]);return g!=null?g*GAL:num(cfg["stock"+st])};
+const STN={AS:"Ain Sukhna",DH:"Dahshour"},ST2=["AS","DH"];
+// one line's use: P = [[time, litres used so far]] per location, r = rate now
+function lineUse(l,now){return withLine(l,()=>{const ev=tlEvents(),o={P:{AS:[],DH:[]},r:{AS:0,DH:0},ppm:{AS:0,DH:0}};let a=0,d=0;
+  ev.forEach((x,i)=>{const t1=i+1<ev.length?ev[i+1].t:Math.max(now,x.t),h=Math.max(0,(t1-x.t)/3.6e6);if(!i){o.P.AS.push([x.t,0]);o.P.DH.push([x.t,0])}a+=x.ca*x.q/1000*h;d+=x.cd*x.q/1000*h;o.P.AS.push([t1,a]);o.P.DH.push([t1,d]);o.r={AS:x.ca*x.q/1000,DH:x.cd*x.q/1000};o.ppm={AS:x.ca,DH:x.cd}});return o})}
+const cumAt=(P,t)=>{if(!P.length||t<=P[0][0])return 0;for(let i=1;i<P.length;i++)if(P[i][0]>=t){const a=P[i-1],b=P[i];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return P[P.length-1][1]};
+const LG=v=>[Math.round(v),Math.round(v/GAL)],plus=(a,b)=>a.map((v,i)=>v+b[i]);
+function stations(){// whole litres and whole gallons each add up exactly: Line 1 + Line 2 = used, start - used = left
+  const now=Date.now(),U={1:lineUse("1",now),2:lineUse("2",now)};
+  return{now,U,D:ST2.map(st=>{const k=st.toLowerCase(),at=t=>cumAt(U[1].P[st],t)+cumAt(U[2].P[st],t),u=l=>LG(cumAt(U[l].P[st],now)),h=l=>LG(cumAt(U[l].P[st],now)-cumAt(U[l].P[st],now-DAY)),T=stockTot(st),open=T==null?null:LG(T),u1=u(1),u2=u(2),used=plus(u1,u2),left=open?open.map((v,i)=>v-used[i]):null,rate=U[1].r[st]+U[2].r[st];
+    const tk={};for(const l of [1,2]){const rd=skSeries(k+(l===1?"1":"")).a.filter(r=>r.l!=null&&!r.bl),an=rd[rd.length-1]||null,P=U[l].P[st],since=an?cumAt(P,now)-cumAt(P,an.at):0,est=an?an.l-since:null,old=!!an&&est<=0&&since>0;tk[l]={an,since,est,old,v:an?(old?an.l:est):null,hi:Math.max(0,...rd.map(r=>r.l)),r:U[l].r[st],ppm:U[l].ppm[st]}}
+    const full=num(cfg.skcap)>0?num(cfg.skcap):Math.max(tk[1].hi,tk[2].hi);
+    return{st,k,at,tk,full,u:{1:u1,2:u2},h:{1:h(1),2:h(2)},used,open,left,rate,T}})}}
+const two=(a,s="")=>a?`${a[0].toLocaleString("en-US")} L<small class="g">${a[1].toLocaleString("en-US")} gal${s}</small>`:"–",rt=v=>v>0?`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`:"0";
+function drawSt(){
+  const X=stations(),{U,D,now}=X,nL=v=>Math.round(v).toLocaleString("en-US"),MIN=.35,row=(l,x)=>`<dt>${l}</dt><dd>${x}</dd>`;
+  const skid=(d,l)=>{const t=d.tk[l],has=t.v!=null&&d.full>0,p=has?Math.max(0,Math.min(1,t.v/d.full)):0,y=q=>12+148*(1-q),id="tk"+d.st+l,mn=d.full*MIN,ly=Math.min(Math.max(y(p)+4,22),160),py=has&&Math.abs(ly-y(MIN)-4)<14?y(MIN)+(p>=MIN?-10:18):ly,nm=`${STN[d.st]}, Line ${l}`;
+    return`<div class="stc"><h3>Line ${l} skid</h3><svg viewBox="0 0 104 172" role="img" aria-label="${nm} skid tank: ${has?Math.round(p*100)+"% full":"no level recorded"}"><defs><clipPath id="${id}"><rect x="3" y="12" width="66" height="148" rx="12"/></clipPath></defs><rect x="3" y="12" width="66" height="148" rx="12" fill="var(--plane)"/>${has?`<rect x="0" y="${y(p).toFixed(1)}" width="72" height="${(148*p+2).toFixed(1)}" fill="${SKC[d.k]}"${t.old?' opacity=".4"':""} clip-path="url(#${id})"/>`:""}<rect x="3" y="12" width="66" height="148" rx="12" fill="none" stroke="var(--mute)" stroke-width="1.5"${has?"":' stroke-dasharray="5 4"'}/>${has?`<line x1="3" x2="74" y1="${y(MIN)}" y2="${y(MIN)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/><text x="77" y="${y(MIN)+4}">35%</text><text x="77" y="${py.toFixed(1)}" style="fill:var(--ink);font-weight:700">${Math.round(p*100)}%</text>`:""}</svg>
+    <div><span class="note">${!t.an?"Tank level":t.old?"Level at the last reading":"Level now, estimated"}</span><div class="q">${t.v==null?"No reading":`${nL(t.v)} L <small>${nL(t.v/GAL)} gal</small>`}</div><span class="note">${!t.an?"Record a level or import readings":t.old?"read "+skDT(t.an.at):`last read ${nL(t.an.l)} L, ${skDT(t.an.at)}`}</span>
+    <dl>${t.an?row("Refill by (35% level)",t.old?"needs a new reading":t.est<=mn?"now":t.r>0?skDT(now+(t.est-mn)/t.r*36e5):"not injecting"):""}${row("Injection rate now",rt(t.r)+(t.r>0?`<small class="g">${t.ppm.toFixed(1)} ppm</small>`:""))}${row("Used in the last 24 h",two(d.h[l]))}${row("Used to date",two(d.u[l]))}</dl></div>
+    ${t.old?`<p class="stw">By the logged rate, about ${nL(t.since)} L has been injected since that reading, more than the tank held. It has been refilled or the rate has changed. Record a new level.</p>`:""}</div>`};
+  // totals: tank levels add the figures shown on the cards
+  const tank=ts=>{const g=ts.filter(t=>t.v!=null);return g.length?{v:g.map(t=>LG(t.v)).reduce(plus),n:[g.length<ts.length?`${g.length} of ${ts.length} skids read`:"",g.some(t=>t.old)?"at last readings":""].filter(Boolean).join(", ")}:null};
+  const sum=(name,ts,rate,h,u,left,open,col,days)=>{const k=tank(ts),c=(l,v,n)=>`<div><span>${l}</span><b>${v}</b>${n?`<span>${n}</span>`:""}</div>`;
+    return`<div class="stt"><h3>${name}</h3><div class="stg">${c("In the skid tanks",k?two(k.v):"–",k?k.n:"no level recorded")}${c("Injection rate now",rt(rate))}${c("Used in the last 24 h",two(h))}${c("Used to date",two(u))}${c("Stock left, tanks included",left?two(left):"Set stock",left?`of ${nL(open[0])} L at the start${days!=null?`; about ${days.toFixed(1)} days`:""}`:"")}</div>${left?`<div class="stb"><div><i style="width:${Math.max(0,Math.min(100,left[0]/(open[0]||1)*100)).toFixed(1)}%;background:${col}"></i></div></div>`:""}</div>`};
+  const all=f=>D.map(f).every(Boolean)?plus(f(D[0]),f(D[1])):null;
+  $("invSt").innerHTML=D.map(d=>`<div class="loc"><h3 class="lch"><i style="background:${SKC[d.k]}"></i>${STN[d.st]}</h3><div class="stn">${skid(d,1)}${skid(d,2)}</div>${sum(`Total, ${STN[d.st]}`,[d.tk[1],d.tk[2]],d.rate,plus(d.h[1],d.h[2]),d.used,d.left,d.open,SKC[d.k],d.left&&d.rate>0&&d.left[0]>0?d.left[0]/d.rate/24:null)}</div>`).join("")
+    +`<div class="loc gt">${sum("Total, both locations and both lines",D.flatMap(d=>[d.tk[1],d.tk[2]]),D[0].rate+D[1].rate,plus(plus(D[0].h[1],D[0].h[2]),plus(D[1].h[1],D[1].h[2])),plus(D[0].used,D[1].used),all(d=>d.left),all(d=>d.open),"var(--ink)",null)}</div>`;
+  const g=[["Line 1",d=>d.u[1],d=>d.h[1],d=>U[1].r[d.st]],["Line 2",d=>d.u[2],d=>d.h[2],d=>U[2].r[d.st]],["Both lines",d=>d.used,d=>plus(d.h[1],d.h[2]),d=>d.rate]];
+  $("sumT").innerHTML=`<thead><tr><th>Pipeline</th><th>Location</th><th>Used to date</th><th>Used in the last 24 h</th><th>Injecting now</th></tr></thead><tbody>${g.map(([n,u,h,r],i)=>D.map((d,j)=>`<tr class="${i===2&&!j?"all":""}"><td>${j?"":`<b>${n}</b>`}</td><td>${STN[d.st]}</td><td>${two(u(d))}</td><td>${two(h(d))}</td><td>${rt(r(d))}</td></tr>`).join("")+`<tr class="tot"><td></td><td>Total</td><td>${two(plus(u(D[0]),u(D[1])))}</td><td>${two(plus(h(D[0]),h(D[1])))}</td><td>${rt(r(D[0])+r(D[1]))}</td></tr>`).join("")}</tbody>`;
+  const svg=$("stC"),ts=[...new Set(["1","2"].flatMap(l=>U[l].P.AS.map(q=>q[0])))].sort((a,b)=>a-b),W=svg.clientWidth||800,H=240,L=64,R=64,T=12,B=28;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const S=D.filter(d=>d.T!=null);if(!ts.length||!S.length){HOV.stC=null;svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:14px">${S.length?"Appears once DRA entries are logged":"Set the opening stocks in Set-up"}</text>`;return}
+  const t0=ts[0],t1=Math.max(ts[ts.length-1],t0+36e5),mx=Math.max(1,...S.map(d=>d.T)),mn=Math.min(0,...S.map(d=>d.T-d.at(t1))),st=mx>50000?20000:mx>25000?10000:mx>10000?5000:mx>4000?2000:500,top=Math.ceil(mx/st)*st,bot=Math.floor(mn/st)*st,Xx=t=>L+(W-L-R)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-(v-bot)/(top-bot));
+  let s="";for(let v=bot;v<=top;v+=st)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${nL(v)}</text><text x="${W-R+6}" y="${Y(v)+4}">${nL(v/GAL)}</text>`;
+  const nT=W<420?1:W<560?2:5;for(let k=0;k<=nT;k++){const t=t0+(t1-t0)*k/nT;s+=`<text x="${Xx(t)}" y="${H-8}" text-anchor="${k==0?"start":k==nT?"end":"middle"}">${skDT(t)}</text>`}
+  for(const d of S)s+=`<polyline fill="none" stroke="${SKC[d.k]}" stroke-width="2.5" points="${ts.map(t=>Xx(t).toFixed(1)+","+Y(d.T-d.at(t)).toFixed(1)).join(" ")}"/>`;
+  svg.innerHTML=s;HOV.stC={W,H,L,R,T,B,f:x=>{const t=Math.min(t1,Math.max(t0,t0+(x-L)/(W-L-R)*(t1-t0)));return{gx:Xx(t),html:`<div class="h">${skDT(t)}</div>`+S.map(d=>`<div><i style="background:${SKC[d.k]}"></i>${STN[d.st]} left <b>${two(LG(d.T-d.at(t)))}</b></div><div class="m">used: Line 1 ${nL(cumAt(U[1].P[d.st],t))} L, Line 2 ${nL(cumAt(U[2].P[d.st],t))} L</div>`).join("")}}}}
+function invSheet(){const {U,D}=stations(),N=[null,null],r2=v=>+v.toFixed(2),r=[["Stock by location (shared by both lines)"],["Location","Stock at start L","Stock at start gal","Used by Line 1 L","Used by Line 1 gal","Used by Line 2 L","Used by Line 2 gal","Used, both lines L","Used, both lines gal","Stock left L","Stock left gal"],...D.map(d=>[STN[d.st],...(d.open||N),...d.u[1],...d.u[2],...d.used,...(d.left||N)])];
+  if(D.every(d=>d.open))r.push(["Total",...["open","1","2","used","left"].flatMap(k=>k==="1"||k==="2"?plus(D[0].u[k],D[1].u[k]):plus(D[0][k],D[1][k]))]);
+  r.push([],["Consumption by pipeline and location"],["Pipeline","Location","Used to date L","Used to date gal","Used in the last 24 h L","Injecting now L/h","Last tank reading L","Read at","Tank level now, estimated L"]);
+  const T3=t=>[t.an?t.an.l:null,t.an?t.an.d+" "+t.an.k.slice(0,2)+":"+t.an.k.slice(2):"",t.an?(t.old?"needs a new reading":Math.round(t.est)):null];
+  for(const l of [1,2]){D.forEach(d=>r.push(["Line "+l,STN[d.st],...d.u[l],d.h[l][0],r2(U[l].r[d.st]),...T3(d.tk[l])]));r.push(["Line "+l,"Total",...plus(D[0].u[l],D[1].u[l]),D[0].h[l][0]+D[1].h[l][0],r2(U[l].r.AS+U[l].r.DH)])}
+  D.forEach(d=>r.push(["Both lines",STN[d.st],...d.used,d.h[1][0]+d.h[2][0],r2(d.rate)]));r.push(["Both lines","Total",...plus(D[0].used,D[1].used),D[0].h[1][0]+D[0].h[2][0]+D[1].h[1][0]+D[1].h[2][0],r2(D[0].rate+D[1].rate)]);return r}
+$("tkGo").onclick=()=>{const f=$("tkF"),on=f.style.display==="none";f.style.display=on?"flex":"none";if(on){$("tkT").value=nowLocal().join("T");$("tkL").focus()}};
+$("tkF").addEventListener("submit",async ev=>{ev.preventDefault();if(!db||!canEdit())return;const st=$("tkS").value,at=$("tkT").value,l=num($("tkL").value);if(!at||l==null||l<0){flash("Give the date and time and the level read, in litres.");return}
+  const d=at.slice(0,10),k=at.slice(11,13)+at.slice(14,16);
+  try{const rf=db.doc("config/skid-"+d),s=await rf.get(),o=s.exists?JSON.parse(JSON.stringify(s.data())):{};const m={...(o[st]||{})};m[k]={...(m[k]||{}),l};await rf.set({...skE(),...o,date:d,[st]:m,at:Date.now(),uid:myId||""});$("tkL").value="";$("tkF").style.display="none";flash(`${skNL(st)}: tank level saved`)}catch(e){flash("Could not save: "+(e.code||e.message))}});
+function drawInv(){
+  const svg=$("invC");if(!svg)return;
+  rfSel("inv");const ev=tlEvents(),now=Date.now(),u=1,ul="L",fv=v=>v==null||!isFinite(v)?"–":`${Math.round(v).toLocaleString("en-US")} L<small class="g">${Math.round(v/GAL).toLocaleString("en-US")} gal</small>`,fr=v=>v==null||!isFinite(v)?"–":`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`;
+  const sA=null,sD=null;drawSt();
+  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry or rate change runs to now), using the same entries as the DRA filling plots (Line ${LN}, from ${tlStart()||"its first entry"} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow. Opening stocks are set in Set-up, in gallons.`;
+  if(!ev.length){$("invK").innerHTML="";$("invT").innerHTML="";$("invCards").innerHTML="";svg.innerHTML="";$("invCT").textContent="";HOV.invC=null;$("invN").textContent=`Appears once Line ${LN} DRA entries with flow, date and time are logged.`;return}
+  let cA=0,cD=0;const rows=[];
+  ev.forEach((x,i)=>{const t1=i+1<ev.length?ev[i+1].t:Math.max(now,x.t),h=Math.max(0,(t1-x.t)/3.6e6),rA=x.ca*x.q/1000,rD=x.cd*x.q/1000,a0=cA,d0=cD;cA+=rA*h;cD+=rD*h;rows.push({x,t1,h,rA,rD,a0,d0,cA,cD,open:i+1>=ev.length})});
+  const last=rows[rows.length-1],rem=(st,c)=>st==null?null:st-c,days=(st,c,r)=>st==null||!(r>0)?null:Math.max(0,(st-c)/r/24);
+  const kp=(l,v,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${sub?`<span>${sub}</span>`:""}</div>`;
+  const dA=days(sA,cA,last.rA),dD=days(sD,cD,last.rD);
+  $("invK").innerHTML=kp("Injecting now at Ain Sukhna",fr(last.rA))+kp("Used to date, Ain Sukhna",fv(cA))
+    +kp("Injecting now at Dahshour",fr(last.rD))+kp("Used to date, Dahshour",fv(cD));
+  const df=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+  const rfI=rfIds("inv");let R=[...rows].reverse().filter(r=>!rfI||r.x.e.rate||rfI.has(r.x.e.id));if(!R.length)R=[rows[rows.length-1]];
+  $("invT").innerHTML=`<thead><tr><th>Run ID</th><th>From</th><th>To</th><th>Hours</th><th>AS rate</th><th>DH rate</th><th>AS used</th><th>DH used</th><th>AS cumulative</th><th>DH cumulative</th></tr></thead><tbody>${R.map(r=>`<tr data-id="${esc(rid(r.x.e))}" data-t="${r.x.t}"><td><b>${esc(rid(r.x.e))}</b></td><td data-v="${r.x.t}">${df(r.x.t)}</td><td data-v="${r.open?now:r.t1}">${r.open?"now":df(r.t1)}</td><td>${r.h.toFixed(1)}</td><td>${fr(r.rA)}</td><td>${fr(r.rD)}</td><td>${fv(r.cA-r.a0)}</td><td>${fv(r.cD-r.d0)}</td><td>${fv(r.cA)}</td><td>${fv(r.cD)}</td></tr>`).join("")}</tbody>`;
+  $("invCards").innerHTML=R.map(r=>`<div class="card"><div class="t"><span>${esc(rid(r.x.e))}</span><small>${df(r.x.t)} → ${r.open?"now":df(r.t1)}</small></div><div class="kv"><div><span>Hours</span><b>${r.h.toFixed(1)}</b></div><div><span>AS rate</span><b>${fr(r.rA)}</b></div><div><span>DH rate</span><b>${fr(r.rD)}</b></div><div><span>AS cumulative</span><b>${fv(r.cA)}</b></div><div><span>DH cumulative</span><b>${fv(r.cD)}</b></div></div></div>`).join("");
+  const useRem=sA!=null||sD!=null;$("invCT").textContent=(useRem?"Remaining DRA stock":"Cumulative DRA used")+" (litres left, gallons right)";
+  const W=svg.clientWidth||800,H=240,L=64,Rm=64,T=12,B=28,t0=ev[0].t,t1=Math.max(last.t1,t0+36e5),X=t=>L+(W-L-Rm)*(t-t0)/(t1-t0);
+  const serA=[],serD=[];rows.forEach(r=>{const va=a=>useRem?rem(sA,a):a,vd=d=>useRem?rem(sD,d):d;serA.push([r.x.t,va(r.a0)],[r.t1,va(r.cA)]);serD.push([r.x.t,vd(r.d0)],[r.t1,vd(r.cD)])});
+  const vals=[...serA,...serD].map(a=>a[1]).filter(v=>v!=null&&isFinite(v)).map(v=>v*u),mx=Math.max(1,...vals),mn=Math.min(0,...vals),st=Math.pow(10,Math.floor(Math.log10((mx-mn)||1)))*((mx-mn)/Math.pow(10,Math.floor(Math.log10((mx-mn)||1)))>5?2:1)/1,ymax=Math.ceil(mx/st)*st,ymin=Math.floor(mn/st)*st,Y=v=>T+(H-T-B)*(1-(v-ymin)/((ymax-ymin)||1));
+  let g="";for(let v=ymin;v<=ymax+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v).toLocaleString("en-US")}</text><text x="${W-Rm+6}" y="${Y(v)+4}">${Math.round(v/GAL).toLocaleString("en-US")}</text>`;
+  const nT=W<560?3:5;for(let k=0;k<=nT;k++){const t=t0+(t1-t0)*k/nT,d=new Date(t);g+=`<text x="${X(t)}" y="${H-8}" text-anchor="${k==0?"start":k==nT?"end":"middle"}">${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:00</text>`}
+  const pl2=(arr,c)=>{const pts=arr.filter(a=>a[1]!=null&&isFinite(a[1]));return pts.length?`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${pts.map(a=>X(a[0]).toFixed(1)+","+Y(a[1]*u).toFixed(1)).join(" ")}"/>`:""};
+  if(!useRem||sA!=null)g+=pl2(serA,"var(--dra)");if(!useRem||sD!=null)g+=pl2(serD,"var(--dra2)");
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  HOV.invC={W,H,L,R:Rm,T,B,f:x=>{const t=t0+(x-L)/(W-L-Rm)*(t1-t0);const r=rows.find(r=>t>=r.x.t&&t<=r.t1)||last,f=r.h?Math.min(1,Math.max(0,(t-r.x.t)/(r.t1-r.x.t))):1,a=r.a0+(r.cA-r.a0)*f,d=r.d0+(r.cD-r.d0)*f;
+    return{gx:X(Math.min(Math.max(t,t0),t1)),html:`<div class="h">${df(Math.min(Math.max(t,t0),t1))}</div><div class="m">${esc(rid(r.x.e))}</div><div class="m">AS ${fr(r.rA)} · DH ${fr(r.rD)}</div><div><i style="background:var(--dra)"></i>AS used <b>${fv(a)}</b>${sA!=null?` · left ${fv(sA-a)}`:""}</div><div><i style="background:var(--dra2)"></i>DH used <b>${fv(d)}</b>${sD!=null?` · left ${fv(sD-d)}`:""}</div>`}}};
+}
+// ---------- LP100 curve vs logged operating points
+const PRED2=c=>c>0?.857*c/(10.7+c):null;
+const CRV=[{k:"s1",t:()=>`Ain Sukhna → Dahshour (${PTS[0][0]} → ${PTS[5][0]})`,f:predAS,x:ppmAS,seg:[0,1,2,3,4]},{k:"s2",t:()=>`Dahshour → Sidi Kerir (${PTS[6][0]} → ${PTS[11][0]})`,f:PRED2,x:ppmDS,seg:[5,6,7,8,9]}];
+const cvD=d=>{const p=String(d||"").split("-");return p.length===3?`${+p[2]} ${MON[p[1]-1]}`:String(d||"")};
+const isTr=e=>e.status==="transient",cvC=e=>isTr(e)?"var(--m2)":"var(--dra)";
+function cvMark(e,x,y,k){// steady = filled, transient = hollow; shape = SUMED mode, square = simulated
+  const m=mShort(modeOf(refOf(e)||e)),r=3*k,n=v=>v.toFixed(1),st=isTr(e)?`fill="var(--bg)" stroke="${cvC(e)}" stroke-width="${1.6*k}"`:`fill="${cvC(e)}" stroke="var(--bg)" stroke-width=".8"`;
+  if(e.src==="simulated")return`<rect x="${n(x-r)}" y="${n(y-r)}" width="${n(2*r)}" height="${n(2*r)}" ${st}/>`;
+  if(m==="Mode 1")return`<path d="M${n(x)} ${n(y-1.25*r)}L${n(x+1.2*r)} ${n(y+r)}H${n(x-1.2*r)}Z" ${st}/>`;
+  if(m==="Mode 3")return`<path d="M${n(x)} ${n(y-1.35*r)}L${n(x+1.35*r)} ${n(y)}L${n(x)} ${n(y+1.35*r)}L${n(x-1.35*r)} ${n(y)}Z" ${st}/>`;
+  return`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" ${st}/>`}
+function drawCurves(){
+  const dra=sorted().filter(e=>kindOf(e)==="dra"),nT=dra.filter(isTr).length,so=$("cvSt").options;
+  so[0].text=`All logged runs (${dra.length})`;so[1].text=`All steady runs (${dra.length-nT})`;so[2].text=`All transient runs (${nT})`;
+  const segOn=$("cvSeg").checked,cst=$("cvSt").value||"all",es=dra.filter(e=>cst==="all"||(isTr(e)?"transient":"steady")===cst),ds=es.map(e=>({e,d:drAll(e)}));
+  const hs=$("cvHi");if(hs!==document.activeElement||!hs.options[1]){const v=hs.value;hs.innerHTML='<option value="">No run</option>'+[...es].reverse().map(e=>`<option value="${esc(e.id)}">${esc(rid(e))} · ${stat(e).toLowerCase()}${e.date?" · "+esc(cvD(e.date))+" "+esc(e.time||""):""}</option>`).join("");hs.value=v;if(hs.value!==v)hs.value=""}
+  const hi=hs.value;
+  CRV.forEach((c,i)=>{
+    const svg=$("cv"+i);$("cvT"+i).textContent=c.t();
+    const ok=p=>p.x!=null&&p.x>=0&&p.y!=null&&isFinite(p.y);
+    const raw=ds.map(({e,d})=>({e,x:c.x(e),y:d?d[c.k]:null})),pts=raw.filter(ok),out=raw.filter(p=>!ok(p));
+    const sp=segOn?ds.filter(x=>x.d).flatMap(({e,d})=>c.seg.map(j=>({e,j,x:c.x(e),y:d.seg[j]}))).filter(ok):[];
+    const all=[...pts,...sp],W=svg.clientWidth||560,H=380,L=46,R=14,T=14,B=40;
+    const xm=Math.max(10,Math.ceil(Math.max(0,...all.map(p=>p.x))*1.08/2)*2);
+    const lo=Math.max(-30,Math.min(0,Math.floor(Math.min(0,...all.map(p=>p.y))*10))),top=Math.min(100,Math.max(3,Math.ceil(Math.max(c.f(xm)||0,...all.map(p=>p.y))*10+.2))),ys=top-lo>12?2:1;
+    const X=v=>L+(W-L-R)*v/xm,Y=v=>T+(H-T-B)*(top/10-Math.min(top/10,Math.max(lo/10,v)))/((top-lo)/10);
+    let g="";for(let k=lo;k<=top;k++)if(k%ys===0)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(k/10)}" y2="${Y(k/10)}" stroke="var(--line)"${k===0?' stroke-width="1.6"':""}/><text x="${L-6}" y="${Y(k/10)+4}" text-anchor="end">${k*10}%</text>`;
+    const xs=xm<=12?1:xm<=26?2:xm<=60?5:20;for(let v=0;v<=xm;v+=xs)g+=`<text x="${X(v)}" y="${H-B+16}" text-anchor="middle">${v}</text>`;
+    g+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">DRA concentration (ppm)</text>`;
+    let cp="";for(let k=0;k<=120;k++){const v=xm*k/120;cp+=(k?"L":"M")+X(v).toFixed(1)+","+Y(c.f(v)||0).toFixed(1)}
+    g+=`<path d="${cp}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    g+=sp.map(p=>`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="1.8" fill="${cvC(p.e)}" opacity=".5"><title>${esc(rid(p.e))} · ${esc(PTS[SEGS[p.j][0]][1])} → ${esc(PTS[SEGS[p.j][1]][1])}: ${pct(p.y)} at ${f1(p.x)} ppm</title></circle>`).join("");
+    // near-identical runs step sideways until they no longer overlap (at most 9 px)
+    const put=[];[...pts].sort((a,b)=>isTr(a.e)-isTr(b.e)||a.y-b.y).forEach(p=>{const x0=X(p.x);p.py=Y(p.y);p.px=x0;let bd=-1;
+      for(const o of [0,4.5,-4.5,9,-9]){const x=x0+o;if(x<L-4||x>W-R)continue;const d=Math.min(99,...put.map(q=>Math.hypot(q.px-x,q.py-p.py)));if(d>=5.6){p.px=x;break}if(d>bd){bd=d;p.px=x}}put.push(p)});
+    const h=pts.find(p=>p.e.id===hi);
+    g+=`<g${h?' opacity=".35"':""}>`+pts.filter(p=>p!==h).map(p=>cvMark(p.e,p.px,p.py,1)).join("")+"</g>";
+    if(h){h.px=X(h.x);const end=h.px>W-170,ty=h.py<T+26?h.py+24:h.py-13;g+=`<circle cx="${h.px.toFixed(1)}" cy="${h.py.toFixed(1)}" r="10" fill="none" stroke="var(--ink)" stroke-width="1.4"/>`+cvMark(h.e,h.px,h.py,1.4)+`<text x="${(h.px+(end?8:-4)).toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${end?"end":"start"}" style="fill:var(--ink);font-size:13px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(rid(h.e))}: ${pct(h.y)} at ${f1(h.x)} ppm</text>`}
+    if(!pts.length)g+=`<text x="${(L+W-R)/2}" y="${Y(.2)}" text-anchor="middle" style="font-size:14px">No DRA readings for this section yet</text>`;
+    const near=(x,yy,m)=>{let b=null,bd=m;for(const q of pts){const d=Math.hypot(q.px-x,q.py-yy);if(d<bd){bd=d;b=q}}return b};
+    HOV["cv"+i]={W,H,L,R,T,B,pick:(x,yy)=>near(x,yy,24),f:(x,yy)=>{const q=near(x,yy,24);
+      if(!q){const v=Math.max(0,(x-L)/(W-L-R)*xm);return{gx:x,html:`<div class="m">LP100 curve at ${f1(v)} ppm: <b>${pct(c.f(v))}</b></div>`}}
+      const e=q.e;return{gx:q.px,html:`<div class="h">${esc(rid(e))} · ${stat(e)}</div><div>${f1(q.x)} ppm · measured <b>${pct(q.y)}</b></div><div class="m">LP100 curve ${pct(c.f(q.x)||0)}${mShort(modeOf(e))?" · "+esc(mShort(modeOf(e))):""}${e.q?" · "+Math.round(e.q).toLocaleString("en-US")+" m³/h":""}${e.src==="simulated"?" · simulated":""}</div>${e.date?`<div class="m">${esc(cvD(e.date))} ${esc(e.time||"")}</div>`:""}`}}};
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+    const sm=(n,f)=>{const a=pts.filter(p=>isTr(p.e)===f);if(!a.length)return"";const m=a.reduce((s,p)=>s+p.y-(c.f(p.x)||0),0)/a.length;return`${n}: ${a.length} run${a.length>1?"s":""}, on average ${Math.abs(m*100).toFixed(1)} percentage points ${m>=0?"above":"below"} the curve.`};
+    const nx=out.filter(p=>p.x==null).length,ny=out.length-nx,why=[nx?`${nx} with no ppm or injection rate`:"",ny?`${ny} with no drag reduction (pressure, crude or baseline missing)`:""].filter(Boolean).join(", ");
+    $("cvS"+i).textContent=[sm("Steady",false),sm("Transient",true),out.length?`Not plotted here: ${why}.`:"",hi&&!h?`${rid(entries.find(e=>e.id===hi))} is one of them.`:""].filter(Boolean).join(" ");
+  })}
+$("cvHi").addEventListener("change",drawCurves);
+["cv0","cv1"].forEach(id=>$(id).addEventListener("click",ev=>{const h=HOV[id],r=$(id).getBoundingClientRect();if(!h||!h.pick||!r.width)return;const q=h.pick((ev.clientX-r.left)*h.W/r.width,(ev.clientY-r.top)*h.H/r.height),v=q?q.e.id:"";$("cvHi").value=$("cvHi").value===v?"":v;drawCurves()}));
+$("cvSeg").addEventListener("change",drawCurves);
+try{$("cvSt").value=localStorage.getItem("dra.cvst")||"all"}catch(e){}if(!$("cvSt").value)$("cvSt").value="all";
+$("cvSt").addEventListener("change",()=>{try{localStorage.setItem("dra.cvst",$("cvSt").value)}catch(e){}drawCurves()});
+const ctip=document.createElement("div");ctip.id="ctip";document.body.appendChild(ctip);
+function hideTip(){ctip.style.display="none";document.querySelectorAll(".hvl").forEach(l=>l.style.display="none")}
+function hovAt(el,cx,cy){const h=HOV[el.id];if(!h)return hideTip();const r=el.getBoundingClientRect();if(!r.width)return;const x=(cx-r.left)*h.W/r.width,yy=(cy-r.top)*h.H/r.height;if(x<h.L-12||x>h.W-h.R+12)return hideTip();const o=h.f(x,yy);if(!o)return hideTip();
+  ctip.innerHTML=o.html;ctip.style.display="block";const tw=ctip.offsetWidth,th=ctip.offsetHeight;let lx=cx+14,ly=cy+14;if(lx+tw>innerWidth-8)lx=cx-tw-14;if(ly+th>innerHeight-8)ly=cy-th-14;ctip.style.left=Math.max(8,lx)+"px";ctip.style.top=Math.max(8,ly)+"px";
+  let gl=el.querySelector(".hvl");if(!gl){gl=document.createElementNS("http://www.w3.org/2000/svg","line");gl.setAttribute("class","hvl");el.appendChild(gl)}
+  if(o.gx!=null){gl.setAttribute("x1",o.gx);gl.setAttribute("x2",o.gx);gl.setAttribute("y1",h.T);gl.setAttribute("y2",h.H-h.B);gl.style.display=""}else gl.style.display="none"}
+["chart","hgl","tl","cv0","cv1","invC","stC","skL","skQ"].forEach(id=>{const el=$(id);if(!el)return;el.addEventListener("mousemove",e=>hovAt(el,e.clientX,e.clientY));el.addEventListener("mouseleave",hideTip);
+  el.addEventListener("touchstart",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true});el.addEventListener("touchmove",e=>{const t=e.touches[0];hovAt(el,t.clientX,t.clientY)},{passive:true})});
+document.addEventListener("touchstart",e=>{if(!e.target.closest("svg.chart"))hideTip()},{passive:true});addEventListener("scroll",hideTip,{passive:true});
+const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("tl"));ro.observe($("cv0"));
+
+// ---------- injection rate changes without a log entry: config/rates = {list:[{at "YYYY-MM-DDTHH:MM", as L/h, dh L/h}]}
+function drawRates(){const f=v=>v==null?"unchanged":`${(+v).toFixed(1)} L/h (${(v/GAL).toFixed(1)} gal/h)`;$("rtL").innerHTML=RATES.map(x=>`<div class="mem" style="max-width:none"><span><b>${esc(skDT(new Date(x.at).getTime()))}</b> · Ain Sukhna ${f(x.as)} · Dahshour ${f(x.dh)}</span><button class="sec" type="button" data-at="${esc(x.at)}">Remove</button></div>`).join("")}
+async function saveRates(fn){const s=await db.doc("config/rates").get(),l=fn(s.exists&&Array.isArray(s.data().list)?s.data().list.map(x=>({...x})):[]);await db.doc("config/rates").set({list:l.sort((a,b)=>a.at<b.at?-1:1)})}
+$("rtF").addEventListener("submit",async ev=>{ev.preventDefault();if(!db||!canEdit())return;const at=$("rtT").value,a=num($("rtA").value),d=num($("rtD").value);if(!at||(a==null&&d==null)||a<0||d<0){flash("Give a date and time and at least one rate in L/h.");return}
+  try{await saveRates(l=>[...l.filter(x=>x.at!==at||lineOf(x)!==LN),{at,as:a,dh:d,line:LN}]);$("rtF").reset();flash("Rate change saved")}catch(e){flash("Could not save: "+(e.code||e.message))}});
+$("rtL").addEventListener("click",async ev=>{const b=ev.target.closest("button[data-at]");if(!b||!db||!canEdit())return;if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Confirm remove";b.style.color="var(--bad)";return}try{await saveRates(l=>l.filter(x=>x.at!==b.dataset.at||lineOf(x)!==LN))}catch(e){flash("Could not remove: "+(e.code||e.message))}});
+// ---------- skid readings: tank level and totalizer imported from the daily DRA Trial workbooks
+// kept one document a day, config/skid-YYYY-MM-DD = {date, as:{"0800":{l,t,r,s,n}}, dh:{…}, as1:{…}, dh1:{…}}; as and dh are Line 2, as1 and dh1 are Line 1; l tank L, t totalizer L, r rate L/h if the file gives one, s stopped, n note
+let SKD={},SKF=[],skBusy=false;
+const SKS=["as","dh","as1","dh1"],skE=()=>({as:{},dh:{},as1:{},dh1:{}}),skK=()=>LN==="1"?"1":"",skNL=k=>SKN[k.slice(0,2)]+", Line "+(k.endsWith("1")?1:2),skSt=(f,x)=>x.st+((x.ln||f.ln)==="1"?"1":"");
+const SKN={as:"Ain Sukhna",dh:"Dahshour"},SKC={as:"var(--dra)",dh:"var(--dra2)"},DAY=864e5,FILL=100;
+const skDay=t=>{const d=new Date(t);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`},skAdd=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return skDay(x)},skGap=(a,b)=>Math.round((new Date(a+"T12:00")-new Date(b+"T12:00"))/DAY);
+const skT=(d,k)=>new Date(d+"T"+k.slice(0,2)+":"+k.slice(2)).getTime(),skDT=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`},skDL=d=>{const p=d.split("-");return`${+p[2]} ${MON[p[1]-1]} ${p[0]}`};
+async function loadXLSX(){if(!window.XLSX)await new Promise(ok=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=sc.onerror=ok;document.head.appendChild(sc)});return!!window.XLSX}
+function skLabel(v,saved){// date written above the times: "Dec 24th", "24 December 2026" or a real Excel date
+  if(typeof v==="number"&&v>30000){const p=XLSX.SSF.parse_date_code(v);return`${p.y}-${pad(p.m)}-${pad(p.d)}`}
+  const s=String(v??""),iso=/(20\d\d)-(\d\d?)-(\d\d?)/.exec(s);if(iso)return`${iso[1]}-${pad(iso[2])}-${pad(iso[3])}`;
+  const m=/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.exec(s),d=/(?:^|\D)(\d{1,2})(?:st|nd|rd|th|\D|$)/i.exec(s);if(!m||!d||+d[1]<1||+d[1]>31)return null;
+  const mo=MON.findIndex(x=>x.toLowerCase()===m[1].toLowerCase())+1,y=/20\d\d/.exec(s),mk=Y=>`${Y}-${pad(mo)}-${pad(+d[1])}`;if(y)return mk(y[0]);
+  const near=saved||Date.now(),y0=new Date(near).getFullYear();return[y0-1,y0,y0+1].map(mk).sort((a,b)=>Math.abs(new Date(a)-near)-Math.abs(new Date(b)-near))[0]}
+function skTime(v){if(typeof v==="number"&&v>=0)return Math.round((v%1)*1440)%1440;const m=/^\s*(\d{1,2})[:.](\d\d)(?::\d\d)?\s*([ap]m)?/i.exec(String(v??""));if(!m)return null;let h=+m[1];if(m[3])h=h%12+(/p/i.test(m[3])?12:0);return h<24&&+m[2]<60?h*60+ +m[2]:null}
+const skNum=v=>{if(typeof v==="number")return isFinite(v)?v:null;const s=String(v??"").replace(/[,\s]/g,"").replace(/(l|lit(re|er)s?)$/i,"");return s!==""&&isFinite(+s)?+s:null};
+function skParse(name,buf){// one file → {name, saved, label, rows:[{st, day (0 = date on the sheet), k "0800", l, t, r, s, n}]}
+  const wb=XLSX.read(buf,{type:"array"}),md=wb.Props&&wb.Props.ModifiedDate,saved=md?new Date(md).getTime()||null:null,lnIn=t=>{const m=/(?:line|pipeline|l)\s*[-_#]?\s*([12])(?!\d)/i.exec(String(t).replace(/([a-z])(line)/ig,"$1 $2"));return m?m[1]:null},out={name,saved,label:null,ln:lnIn((name.match(/(?:pipe)?line\s*[-_#]?\s*[12](?!\d)|(?:^|[\s_-])l[12](?!\d)/i)||[""])[0])||LN,rows:[],warn:[]};
+  for(const sn of wb.SheetNames){const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:true});
+    let hr=-1,cl=-1;for(let i=0;i<Math.min(g.length,30)&&hr<0;i++){cl=(g[i]||[]).findIndex(c=>/tank.*level|level.*tank/i.test(String(c??"")));if(cl>=0)hr=i}
+    if(hr<0)continue;const H=g[hr].map(c=>String(c??"")),ct=H.findIndex(c=>/totali[sz]er/i.test(c)),cr=H.findIndex(c=>/rate/i.test(c)),cn=H.findIndex(c=>/note|remark/i.test(c));
+    const near=[sn,...g.slice(0,hr).flat()].join(" "),st=/s[ou]kh?na/i.test(near)?"as":/dah?sh/i.test(near)?"dh":null;
+    const wl=(near.match(/\b(?:pipe)?line\s*[-_#]?\s*[12](?!\d)|\bL[12]\b/i)||[""])[0],ln=wl?lnIn(wl):null;
+    if(!st){out.warn.push(`Sheet “${sn}” names neither Sokhna nor Dahshour, so it was left out.`);continue}
+    let cT=-1;for(let c=0;c<H.length&&cT<0;c++)if(c!==cl&&c!==ct&&c!==cr&&c!==cn&&g.slice(hr+1).some(r=>r&&r[c]!=null&&skTime(r[c])!=null))cT=c;
+    if(cT<0){out.warn.push(`No times found on sheet “${sn}”.`);continue}
+    const lab=skLabel(g[hr][cT],saved)||g.slice(0,hr).flat().map(c=>skLabel(c,saved)).find(Boolean)||null;
+    if(lab&&out.label&&lab!==out.label)out.warn.push(`The sheets carry different dates (${skDL(out.label)} and ${skDL(lab)}); the first is used for both.`);
+    if(lab&&!out.label)out.label=lab;
+    const mul=c=>c>=0&&/gal/i.test(H[c])?GAL:1;let day=0,prev=null;
+    for(const r of g.slice(hr+1)){if(!r)continue;const m=skTime(r[cT]);if(r[cT]==null||m==null)continue;if(prev!=null&&m<prev)day++;prev=m;
+      const val=c=>{const v=c<0?null:skNum(r[c]);return v==null?null:v*mul(c)},stop=[cl,ct,cr].some(c=>c>=0&&/stop|shut|off/i.test(String(r[c]??""))),o={st,ln,day,k:pad(Math.floor(m/60))+pad(m%60),l:val(cl),t:val(ct),r:val(cr),s:stop?1:0,n:cn<0?"":String(r[cn]??"").trim().slice(0,200)};
+      if(o.l!=null||o.t!=null||o.r!=null||o.s||o.n)out.rows.push(o)}}
+  return out}
+const skMin=k=>+k.slice(0,2)*60+ +k.slice(2),skSame=(a,b)=>a&&b&&a.l!=null&&b.l!=null&&a.t!=null&&b.t!=null&&Math.abs(a.l-b.l)<1&&Math.abs(a.t-b.t)<1;
+const skTwin=(m,k,r)=>Object.keys(m||{}).find(q=>q!==k&&Math.abs(skMin(q)-skMin(k))<=30&&skSame(m[q],r));
+function skFromPlan(p){// readings of the DRA-Log app's backup (plans.skid and plans.tanks) as day documents
+  const D={},put=(st,x,o)=>{const m=/^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/.exec(String(x.t||""));if(!m)return;const d=D[m[1]]=D[m[1]]||{date:m[1],as:{},dh:{}};Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);if(Object.keys(o).length)d[st][m[2]+m[3]]=o};
+  const sk=p&&p.skid||{};for(const [K,st] of [["AS","as"],["DH","dh"]])for(const x of Array.isArray(sk[K])?sk[K]:[])if(x)put(st,x,{l:num(x.tank),t:num(x.tot),q:num(x.set)});
+  for(const x of p&&p.tanks&&Array.isArray(p.tanks.levels)?p.tanks.levels:[])if(x&&/^(AS|DH)$/.test(x.st))put(x.st.toLowerCase(),x,{l:num(x.L)});
+  return D}
+const skLast=f=>{const v=f.rows.filter(r=>r.l!=null||r.t!=null);return v.length?Math.max(...v.map(r=>skT(skAdd(f.date||f.label,r.day),r.k))):null};
+function skAlign(fs){// the same tank and totalizer reading in two files is the same moment, so it ties their dates together
+  const U=fs.filter(f=>f.label).map(f=>({f,d:f.label,rows:f.rows.map(r=>({...r,st:skSt(f,r)}))})),db=Object.entries(SKD).flatMap(([d,x])=>SKS.flatMap(st=>Object.entries(x[st]||{}).map(([k,r])=>({st,day:skGap(d,"2020-01-01"),k,l:r.l,t:r.t}))));
+  if(db.length)U.push({f:null,d:"2020-01-01",rows:db});
+  const key=(r)=>r.l!=null&&r.t!=null?r.st+"|"+Math.floor(r.l)+"|"+Math.floor(r.t):null,maps=U.map(u=>{const m=new Map();u.rows.forEach(r=>{const k=key(r);if(k)m.set(k,skT(skAdd(u.d,r.day),r.k))});return m});
+  const link=(a,b)=>{const c={};maps[a].forEach((d,k)=>{if(maps[b].has(k)){const x=(maps[b].get(k)-d)/DAY,g=Math.round(x);if(Math.abs(x-g)*1440<=30)c[g]=(c[g]||0)+1}});const e=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return e&&e[1]>=2&&Math.abs(+e[0])<=7?+e[0]:null};
+  const off=U.map(()=>null);
+  U.forEach((u,i)=>{if(off[i]!=null)return;off[i]=0;const comp=[i];for(let q=0;q<comp.length;q++)U.forEach((v,j)=>{if(off[j]!=null)return;const g=link(comp[q],j);if(g!=null){off[j]=off[comp[q]]-g;comp.push(j)}});
+    // shift the whole group so that most labels stand; saved readings weigh most, and a file saved within a day of its last reading weighs more than one that was not
+    const wt={};comp.forEach(j=>{const f=U[j].f;let w=5;if(f){const l=skLast(f),a=f.saved!=null&&l!=null?f.saved-l:null;w=a==null?1:a>=-36e5&&a<DAY?1.5:.5}wt[off[j]]=(wt[off[j]]||0)+w});
+    const b=+Object.entries(wt).sort((x,y)=>y[1]-x[1])[0][0];comp.forEach(j=>off[j]-=b)});
+  U.forEach((u,i)=>{if(u.f){u.f.date=skAdd(u.f.label,off[i]);u.f.auto=off[i]}});fs.forEach(f=>{if(!f.label){f.date="";f.auto=0}})}
+function skMerge(){// readings of the chosen files laid over the saved ones; the file saved last wins, blanks never overwrite
+  const nw={},src={},st={};SKF.forEach(f=>st[f.name]={add:0,chg:0,same:0});let clash=0;
+  for(const f of [...SKF].sort((a,b)=>(a.saved||0)-(b.saved||0))){if(!f.date||f.skip)continue;
+    for(const r of f.rows){const S=skSt(f,r),d=skAdd(f.date,r.day),old=((SKD[d]||{})[S]||{})[r.k],o={};if(r.l!=null)o.l=r.l;if(r.t!=null)o.t=r.t;if(r.r!=null)o.r=r.r;if(r.s)o.s=1;if(r.n)o.n=r.n;
+      if(!old&&skTwin((SKD[d]||{})[S],r.k,o)){st[f.name].same++;continue}
+      if(skSame(old,o)){o.l=old.l;o.t=old.t}const x=((nw[d]=nw[d]||{...skE(),files:[]})[S]),ks=["l","t","r","s","n"],df=(a,b)=>ks.some(k=>k in b&&a[k]!==b[k]);
+      if(x[r.k]&&df(x[r.k],o))clash++;
+      if(!old)st[f.name][x[r.k]&&!df(x[r.k],o)?"same":"add"]++;else st[f.name][df(old,o)?"chg":"same"]++;
+      const base={...(x[r.k]||old||{})};if((o.l!=null||o.t!=null)&&!o.s)delete base.s;x[r.k]={...base,...o};if(!nw[d].files.includes(f.name))nw[d].files.push(f.name)}}
+  return{nw,st,clash}}
+function skSeries(st,D=SKD){// time series with rate from the totalizer, typing slips flagged and left out
+  const a=[];Object.keys(D).sort().forEach(d=>Object.keys(D[d][st]||{}).sort().forEach(k=>a.push({...D[d][st][k],d,k,at:skT(d,k)})));
+  const T=a.filter(r=>r.t!=null),L=a.filter(r=>r.l!=null);
+  for(let i=1;i<T.length;i++)if(T[i].t<T[i-1].t){const p=T[i-2],n=T[i+1];if(n&&n.t<T[i-1].t&&p&&T[i].t>=p.t)T[i-1].bt=1;else if(n&&n.t>=T[i-1].t){T[i].bt=1;i++}else T[i].reset=1}
+  for(let i=1;i<L.length-1;i++)if(L[i].l-L[i-1].l>FILL&&L[i+1].l<L[i-1].l){L[i].bl=1;i++}
+  let p=null;for(const r of T){if(r.bt)continue;if(p&&!r.reset){r.dt=r.t-p.t;r.h=(r.at-p.at)/36e5;r.rate=r.dt/r.h;r.pt=p}p=r}
+  p=null;for(const r of L){if(r.bl)continue;if(p)r.dl=r.l-p.l,r.hl=(r.at-p.at)/36e5,r.pl=p;p=r}
+  let tk=0,tt=0;const good=T.filter(r=>!r.bt),both=good.filter(r=>r.l!=null&&!r.bl),iv=both.slice(1).map((r,i)=>({r,dl:r.l-both[i].l,dv:r.t-both[i].t})).filter(x=>x.dv>=0);
+  iv.forEach(x=>{x.f=x.dl>FILL||x.dl+x.dv>FILL;if(!x.f){tk-=x.dl;tt+=x.dv}});const kf=tt>0?tk/tt:1;iv.forEach(x=>{if(x.f)x.r.fill=x.dl+x.dv*kf});
+  for(const r of L)if(r.fill==null&&r.dl>FILL&&!both.includes(r))r.fill=r.dl;
+  a.forEach(r=>{if(r.r!=null)r.rate=r.r;if(r.s)r.rate=0});
+  return{a,used:good.reduce((s,r)=>s+(r.dt||0),0),tk,tt,fill:L.reduce((s,r)=>s+(r.fill||0),0)}}
+const skL=v=>v==null||!isFinite(v)?"–":`${Math.round(v).toLocaleString("en-US")} L<small class="g">${Math.round(v/GAL).toLocaleString("en-US")} gal</small>`,skR=v=>v==null||!isFinite(v)?"–":`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`;
+function skNote(r){const n=[];if(r.s)n.push("Stopped");if(r.bl)n.push(`Tank ${r.l.toLocaleString("en-US")} L doesn't fit its neighbours; left out`);if(r.bt)n.push(`Totalizer ${r.t.toLocaleString("en-US")} L doesn't fit its neighbours; left out`);if(r.reset)n.push("Totalizer went back; counting restarts here");if(r.fill)n.push(`Tank filled, about ${Math.round(r.fill).toLocaleString("en-US")} L`);if(!r.s&&r.rate!=null&&r.h>1.01)n.push(`Rate is the average over ${+r.h.toFixed(1)} h`);if(r.q!=null)n.push(`Set ${+r.q} L/h`);if(r.n)n.push(r.n);return n.join(". ")}
+function drawSkid(){
+  if(!$("skK"))return;const S={as:skSeries("as"+skK()),dh:skSeries("dh"+skK())},all=[...S.as.a,...S.dh.a],days=[...new Set(all.map(r=>r.d))].sort();
+  $("skBody").style.display=all.length?"":"none";$("skEmpty").style.display=all.length?"none":"";if(!all.length){HOV.skL=HOV.skQ=null;return}
+  const kp=(l,v,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${sub?`<span>${sub}</span>`:""}</div>`;
+  $("skK").innerHTML=["as","dh"].map(k=>{const s=S[k],l=[...s.a].reverse().find(r=>r.l!=null&&!r.bl),q=[...s.a].reverse().find(r=>r.rate!=null),gap=s.tt>0?s.tk/s.tt-1:null;
+    return kp(`Tank level, ${SKN[k]}`,l?skL(l.l):"–",l?"at "+skDT(l.at):"")+kp(`Injection rate, ${SKN[k]}`,q?skR(q.rate):"–",q?"at "+skDT(q.at):"")+kp(`Used by totalizer, ${SKN[k]}`,skL(s.used),s.a.length?skDT(s.a[0].at)+" – "+skDT(s.a[s.a.length-1].at):"")
+      +kp(`Tank level drop vs totalizer, ${SKN[k]}`,gap==null?"–":(gap>=0?"+":"")+(gap*100).toFixed(1)+"%",s.tt>0?`${Math.round(s.tk).toLocaleString("en-US")} L against ${Math.round(s.tt).toLocaleString("en-US")} L, hours without filling`:"")}).join("");
+  const t0=Math.min(...all.map(r=>r.at)),t1=Math.max(...all.map(r=>r.at),t0+36e5);
+  const chart=(id,val,bad,unit)=>{const svg=$(id),W=svg.clientWidth||800,H=220,L=54,R=14,T=12,B=28,X=t=>L+(W-L-R)*(t-t0)/(t1-t0),vs=all.map(val).filter(v=>v!=null&&isFinite(v)),mx=Math.max(1,...vs)*1.05,p10=Math.pow(10,Math.floor(Math.log10(mx))),st=mx/p10>5?p10*2:mx/p10>2?p10:p10/2,top=Math.ceil(mx/st)*st,Y=v=>T+(H-T-B)*(1-v/top);
+    let g="";for(let v=0;v<=top+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toLocaleString("en-US")}</text>`;
+    const nT=W<560?2:5;for(let k=0;k<=nT;k++){const t=t0+(t1-t0)*k/nT;g+=`<text x="${X(t)}" y="${H-8}" text-anchor="${k==0?"start":k==nT?"end":"middle"}">${skDT(t)}</text>`}
+    for(const k of ["as","dh"]){let seg=[],pr=null;const fl=()=>{if(seg.length>1)g+=`<polyline fill="none" stroke="${SKC[k]}" stroke-width="2.4" stroke-linejoin="round" points="${seg.map(a=>X(a[0]).toFixed(1)+","+Y(a[1]).toFixed(1)).join(" ")}"/>`;else if(seg.length)g+=`<circle cx="${X(seg[0][0]).toFixed(1)}" cy="${Y(seg[0][1]).toFixed(1)}" r="2.5" fill="${SKC[k]}"/>`;seg=[]};
+      for(const r of S[k].a){const v=val(r);if(v==null)continue;if(pr!=null&&r.at-pr>12.1*36e5)fl();seg.push([r.at,v]);pr=r.at}fl();
+      if(bad)g+=S[k].a.filter(r=>r.bl).map(r=>`<circle cx="${X(r.at).toFixed(1)}" cy="${Y(r.l).toFixed(1)}" r="4.5" fill="var(--bg)" stroke="var(--bad)" stroke-width="2"/>`).join("")}
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+    HOV[id]={W,H,L,R,T,B,f:x=>{const t=t0+(x-L)/(W-L-R)*(t1-t0),b=all.reduce((p,r)=>Math.abs(r.at-t)<Math.abs(p.at-t)?r:p),rw=k=>{const r=S[k].a.filter(q=>Math.abs(q.at-b.at)<=18e5).sort((p,q)=>Math.abs(p.at-b.at)-Math.abs(q.at-b.at))[0];if(!r)return"";const n=skNote(r);return`<div><i style="background:${SKC[k]}"></i>${SKN[k]}: <b>${r.l!=null?Math.round(r.l).toLocaleString("en-US")+" L":r.s?"stopped":"–"}</b>${r.rate!=null?` · ${r.rate.toFixed(1)} L/h`:""}</div>${n?`<div class="m">${esc(n)}</div>`:""}`};return{gx:X(b.at),html:`<div class="h">${skDT(b.at)}</div>`+rw("as")+rw("dh")}}}};
+  chart("skL",r=>r.bl?null:r.l,true);chart("skQ",r=>r.rate);
+  const sel=$("skD"),v=sel.value||"last";sel.innerHTML='<option value="last">Latest day</option>'+[...days].reverse().map(d=>`<option value="${esc(d)}">${skDL(d)}</option>`).join("")+'<option value="all">All days</option>';sel.value=v;if(sel.value!==v)sel.value="last";
+  const day=sel.value==="last"?days[days.length-1]:sel.value,ts=[...new Set(all.filter(r=>day==="all"||r.d===day).map(r=>r.at))].sort((a,b)=>b-a),c=(r,k)=>!r?"":k==="l"?(r.l!=null?r.bl?`<s style="color:var(--bad)">${r.l.toLocaleString("en-US")}</s>`:Math.round(r.l).toLocaleString("en-US"):""):k==="t"?(r.t!=null?r.bt?`<s style="color:var(--bad)">${r.t.toLocaleString("en-US")}</s>`:Math.round(r.t).toLocaleString("en-US"):""):r.s?"stopped":r.rate!=null?skR(r.rate):"";
+  $("skT").innerHTML=`<thead><tr><th>Date time</th><th>AS tank L</th><th>AS totalizer L</th><th>AS rate</th><th>DH tank L</th><th>DH totalizer L</th><th>DH rate</th><th style="text-align:left">Notes</th></tr></thead><tbody>${ts.map(t=>{const a=S.as.a.find(r=>r.at===t),d=S.dh.a.find(r=>r.at===t),n=[a&&skNote(a)&&"AS: "+skNote(a),d&&skNote(d)&&"DH: "+skNote(d)].filter(Boolean).join(" · ");return`<tr><td>${skDT(t)}</td><td>${c(a,"l")}</td><td>${c(a,"t")}</td><td>${c(a,"r")}</td><td>${c(d,"l")}</td><td>${c(d,"t")}</td><td>${c(d,"r")}</td><td class="w">${esc(n)}</td></tr>`}).join("")}</tbody>`;
+  const db1=$("skDel");if(!db1.dataset.arm)db1.style.display=day==="all"?"none":"";db1.dataset.d=day}
+function skPreview(){
+  const {nw,st,clash}=skMerge(),days=Object.keys(nw).sort(),n=Object.values(st).reduce((s,x)=>s+x.add+x.chg,0),W={...SKD};days.forEach(d=>{W[d]={};SKS.forEach(k=>W[d][k]={...((SKD[d]||{})[k]),...nw[d][k]})});
+  const flags=SKS.flatMap(k=>skSeries(k,W).a.filter(r=>nw[r.d]&&nw[r.d][k][r.k]&&(r.bl||r.bt||r.reset)).map(r=>`${skNL(k)}, ${skDT(r.at)}: ${r.bl?`tank level ${r.l.toLocaleString("en-US")} L`:`totalizer ${r.t.toLocaleString("en-US")} L`}`));
+  $("skList").innerHTML=SKF.map((f,i)=>{const s=st[f.name]||{add:0,chg:0,same:0},l=f.date?skLast(f):null,ms=[];
+    if(f.err)return`<div class="card"><div class="t"><span>${esc(f.name)}</span></div><div class="m skw">${esc(f.err)}</div></div>`;
+    if(f.auto&&f.date===skAdd(f.label,f.auto))ms.push(`The sheet says ${skDL(f.label)}, but its readings repeat those of ${skDL(skAdd(f.label,f.auto))} in the other files or already saved, so that date is used.`);
+    if(!f.label)ms.push("No date found on the sheet. Set it here.");
+    if(l!=null&&f.saved!=null&&(l>f.saved+36e5||f.saved-l>=DAY)&&!(f.auto&&f.date!==f.label))ms.push(l>f.saved?`Its last reading (${skDT(l)}) is later than when the file was saved (${skDT(f.saved)}). Check the date.`:`The file was saved ${skDT(f.saved)}, a day or more after its last reading. Check the date.`);
+    ms.push(...f.warn);
+    return`<div class="card"><div class="t"><span>${esc(f.name)}</span></div><div class="skr"><label>First reading is on<input type="date" id="skDt${i}" data-i="${i}" value="${esc(f.date)}"></label>${f.rows.some(r=>!r.ln)?`<label>Pipeline<select id="skLn${i}" data-l="${i}"><option value="1"${f.ln==="1"?" selected":""}>Line 1</option><option value="2"${f.ln==="2"?" selected":""}>Line 2</option></select></label>`:`<div class="m">Pipeline named on the sheets: ${[...new Set(f.rows.map(r=>"Line "+r.ln))].sort().join(" and ")}</div>`}<div class="m">${l!=null?`Readings to ${skDT(l)}<br>`:""}${s.add} new, ${s.chg} changed, ${s.same} already there</div></div>${ms.map(m=>`<div class="m skw">${esc(m)}</div>`).join("")}</div>`}).join("");
+  $("skSum").innerHTML=(clash?`<p class="note">${clash} reading${clash>1?"s differ":" differs"} between these files; the file saved last is used.</p>`:"")+(flags.length?`<p class="note"><b>Look like typing slips.</b> Kept as written, but left out of the rates and totals:<br>${flags.map(esc).join("<br>")}</p>`:"");
+  const miss=SKF.some(f=>!f.err&&!f.date);$("skGo").disabled=!n||miss;$("skGo").style.opacity=!n||miss?.5:1;$("skGo").textContent=n?`Import ${n} reading${n>1?"s":""}`:"Nothing new to import";return{nw,n}}
+const skClose=()=>{$("skM").style.display="none";document.body.classList.remove("modal");SKF=[]};
+$("skIn").onchange=async ev=>{
+  const fs=[...ev.target.files];ev.target.value="";if(!fs.length||!canEdit())return;if(!db){flash("Sign in first to import readings.");return}
+  if(!await loadXLSX()){flash("Could not load the Excel library. Check the connection.");return}
+  const out=[];for(const f of fs){let nm=f.name;for(let k=2;out.some(o=>o.name===nm);k++)nm=`${f.name} (${k})`;try{const p=skParse(nm,await f.arrayBuffer());if(!p.rows.length)p.err="No tank level and totalizer readings found in this file.";out.push(p)}catch(e){out.push({name:nm,rows:[],warn:[],err:"This file could not be read as an Excel workbook."})}}
+  SKF=out.sort((a,b)=>(a.saved||0)-(b.saved||0));skAlign(SKF);skPreview();$("skM").style.display="block";document.body.classList.add("modal");$("skM").scrollTop=0};
+$("skList").addEventListener("change",ev=>{const l=ev.target.dataset.l;if(l!=null){SKF[l].ln=ev.target.value;skPreview();return}const i=ev.target.dataset.i;if(i==null)return;SKF[i].date=ev.target.value;skPreview()});
+$("skNo").onclick=$("skX").onclick=()=>{if(!skBusy)skClose()};
+addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!skBusy&&$("skM").style.display==="block")skClose()});
+$("skGo").onclick=async()=>{
+  if(skBusy||!db||!canEdit())return;const {nw,n}=skPreview();if(!n)return;skBusy=true;$("skGo").textContent="Importing…";let k=0;
+  try{for(const d of Object.keys(nw).sort()){// read the saved day first so nobody else's readings are lost
+      const s=await db.doc("config/skid-"+d).get(),o=s.exists?JSON.parse(JSON.stringify(s.data())):{};
+      await db.doc("config/skid-"+d).set({date:d,...Object.fromEntries(SKS.map(x=>[x,{...(o[x]||{}),...nw[d][x]}])),files:[...new Set([...(o.files||[]),...nw[d].files])],at:Date.now(),uid:myId||""});k++}
+    flash(`${n} reading${n>1?"s":""} imported`);skBusy=false;skClose()}
+  catch(e){flash(`Stopped after ${k} day${k===1?"":"s"}: `+(e.code||e.message)+". Press Import to try again.");skBusy=false;skPreview()}};
+$("skD").addEventListener("change",()=>{skDis();drawSkid()});
+const skDis=()=>{const b=$("skDel");delete b.dataset.arm;b.textContent="Delete this day's readings";b.style.background="";b.style.color="var(--bad)"};
+$("skDel").onclick=async()=>{const b=$("skDel"),d=b.dataset.d;if(!db||!canEdit()||!SKD[d])return;if(b.dataset.arm!==d){b.dataset.arm=d;b.textContent=`Yes, delete the Line ${LN} readings of ${skDL(d)}`;b.style.background="var(--bad)";b.style.color="#fff";return}
+  try{const rf=db.doc("config/skid-"+d),s=await rf.get(),o=s.exists?JSON.parse(JSON.stringify(s.data())):{};delete o["as"+skK()];delete o["dh"+skK()];if(SKS.some(k=>o[k]&&Object.keys(o[k]).length))await rf.set(o);else await rf.delete();flash(`Line ${LN} readings of ${skDL(d)} deleted`)}catch(e){flash("Could not delete: "+(e.code||e.message))}skDis();drawSkid()};
+// ---------- form
+function fillStartT(){const st=tlStart(),e=st?(entries.find(x=>rid(x)===st)||entries.find(x=>AUTO[x.id]===st)):null;return e?tOf(e):null}
+function refOptions(cur){
+  const m=mShort($("fMode").value||(editing?modeOf(editing):(sorted().length?modeOf(sorted()[sorted().length-1]):""))),dt=Date.parse(($("fDate").value||"9999-12-31")+"T"+($("fTime").value||"23:59")),st=fillStartT();
+  const isRef=x=>kindOf(x)==="baseline"||(st!=null&&tOf(x)!=null&&tOf(x)<st);
+  const bs=sorted().filter(x=>(!editing||x.id!==editing.id)&&isRef(x)&&(!m||mShort(modeOf(x))===m)&&(tOf(x)==null||isNaN(dt)||tOf(x)<=dt)).sort((a,b)=>(tOf(b)||0)-(tOf(a)||0));
+  if(!editing&&(cur==="@last"||(cur&&!bs.some(x=>x.id===cur)))){const ids=new Set(bs.map(x=>x.id)),src=[...sorted()].reverse().find(x=>kindOf(x)==="dra"&&x.ref&&ids.has(x.ref));cur=src?src.ref:""}
+  const keep=cur&&!bs.some(x=>x.id===cur)?entries.find(x=>x.id===cur):null;
+  $("fRef").innerHTML='<option value="">Auto – latest baseline of the same mode</option>'+bs.concat(keep?[keep]:[]).map(x=>`<option value="${esc(x.id)}">${esc(rid(x))} · ${esc(x.date)} ${esc(x.time)}${x.src==="simulated"?" · simulated":""}${x===keep?" (not same mode / later)":""}</option>`).join("");$("fRef").value=cur||""}
+function statLabels(){const b=$("fKind").value==="baseline",o=$("fStat").options;o[0].text=b?"Steady – line stable, no DRA":"Steady – line full of DRA";o[1].text=b?"Transient – flow still settling":"Transient – DRA filling"}
+function previewId(){statLabels();
+  if(editing&&kindOf(editing)===$("fKind").value){$("fId").value=rid(editing);$("fId").dataset.auto=AUTO[editing.id]||"";return}
+  if($("fKind").value==="baseline"){const s=sorted();const m=mShort($("fMode").value||(s.length?modeOf(s[s.length-1]):""))||"Mode ?";const k=s.filter(x=>x!==editing&&kindOf(x)==="baseline"&&mShort(modeOf(x))===m).length;$("fId").value="Baseline "+m+(k?" #"+(k+1):"");$("fId").dataset.auto=$("fId").value}
+  else{$("fId").value=editing?(AUTO[editing.id]||rid(editing)):"DRA-"+NEXTD;$("fId").dataset.auto=$("fId").value}
+  $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
+}
+function openForm(e){
+  if(e&&!canModify(e)){if(role==="entry")flash("You can only change entries you made.");return}
+  if(!e&&!canEnter())return;
+  editing=e||null;$("fLine").value=LN;$("formSec").style.display="block";document.body.classList.add("modal");
+  const s=sorted(),last=s[s.length-1];
+  $("formTitle").innerHTML=e?`Edit ${esc(rid(e))}${whoOf(e)?` <span class="eid">${esc(whoOf(e))}</span>`:""}`:"New entry";
+  const [d,t]=nowLocal();
+  $("fKind").value=e?kindOf(e):(last?kindOf(last):"baseline");
+  $("fDate").value=e?e.date||"":d;$("fTime").value=e?e.time||"":t;
+  $("fStat").value=e?e.status||"steady":(last?last.status||"steady":"steady");
+  const v=(k,src)=>src&&src[k]!=null?src[k]:"";
+  $("fQ").value=v("q",e||last);$("fPpm").value=e?v("ppm",e):($("fKind").value==="baseline"?0:v("ppm",last));$("fInj").value=e&&gph(e)!=null?+toU(gph(e)).toFixed(2):"";
+  $("fPpm2").value=v("ppm2",e);$("fInj2").value=e&&gph2(e)!=null?+toU(gph2(e)).toFixed(2):"";
+  $("fMode").value=e?e.mode||"":(last?modeOf(last)||"":"");$("fCrude").value=e?e.crude||"":"";
+  const lastP=[...s].reverse().find(hasStn)||null;
+  const pSrc=e||lastP;
+  renderPumps(pSrc);
+  PTS.forEach((p,i)=>$("p"+i).value=e&&e.p&&e.p[i]!=null?e.p[i]:"");
+  {const lastW=[...s].reverse().find(x=>x!==e&&(x.p||[]).some(v=>v!=null));PTS.forEach((p,i)=>{const v=lastW&&lastW.p?lastW.p[i]:null;const el=$("p"+i),c=!e&&v!=null;el.placeholder=v!=null?(+v).toFixed(1):"–";if(c)el.value=v;el.closest("label").classList.toggle("carry",c)})}
+  pCount();
+  $("fNote").value=e?e.note||"":($("fKind").value==="baseline"?"Baseline – no DRA injected":"");
+  $("fSrc").value=e?(e.src||"measured"):(last&&last.src||"measured");refOptions(e?e.ref:"@last");previewId();dhShow();
+  setLock(e?!canEdit():!!last);
+  $("delWrap").innerHTML=e&&canEdit()?'<button class="sec" type="button" id="delBtn">Delete entry</button>':"";
+  tgt();$("formSec").scrollTop=0;if(!matchMedia("(pointer:coarse)").matches)$("fQ").focus({preventScroll:true});
+}
+function setLock(on){
+  ["fKind","fMode","fSrc","fRef"].forEach(id=>{$(id).disabled=on;$(id).closest("label").classList.toggle("locked",on)});
+  $("fId").disabled=!canEdit();$("fId").closest("label").classList.toggle("locked",!canEdit());
+  $("fLine").disabled=!!editing&&on;$("fLine").closest("label").classList.toggle("locked",!!editing&&on);
+  const last=sorted().slice(-1)[0];
+  $("lockHint").textContent=!on?"":editing?"Entry type, mode, data source and baseline are set by the trial lead.":last?`Entry type, mode, data source and baseline follow the last entry (${rid(last)}).`+(canEdit()?"":" Ask the trial lead to change them."):"";
+  $("unlockBtn").style.display=on&&canEdit()?"":"none";
+}
+$("unlockBtn").onclick=()=>setLock(false);
+// a new entry starts again from the chosen line's own last log; an entry being edited moves to that line when saved
+$("fLine").addEventListener("change",()=>{const l=$("fLine").value;if(!editing){setLine(l);openForm(null)}else if(l!==LN)$("fRef").value=""});
+$("fKind").addEventListener("change",()=>{if($("fKind").value==="baseline"&&!editing){$("fPpm").value=0;$("fInj").value=0;$("fPpm2").value="";$("fInj2").value="";$("fStat").value="steady";if(!$("fNote").value)$("fNote").value="Baseline – no DRA injected"}previewId()});
+$("fMode").addEventListener("change",previewId);
+["fMode","fDate","fTime"].forEach(id=>$(id).addEventListener("change",()=>refOptions($("fRef").value)));
+$("fMode").addEventListener("change",()=>renderPumps());
+function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value),t=(x)=>q&&x!=null&&x>0?"Target "+toU(q*x/1000/GAL).toFixed(1):"";$("fInj").placeholder=t(c);$("fInj2").placeholder=t(c2)}
+function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
+$("fQ").addEventListener("input",tgt);
+const iuUI=()=>{$("fIU").value=IU;document.querySelectorAll("#f .iu").forEach(el=>el.textContent=iuL())};iuUI();
+$("fIU").addEventListener("change",()=>{const old=IU;IU=$("fIU").value;["fInj","fInj2"].forEach(id=>{const v=num($(id).value);if(v!=null){const g=old==="gal"?v:v/GAL;$(id).value=+(IU==="gal"?g:g*GAL).toFixed(2)}});try{localStorage.setItem("dra.iu",IU)}catch(e){}iuUI();tgt();render()});$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
+const closeForm=()=>{$("formSec").style.display="none";document.body.classList.remove("modal");editing=null};
+$("xBtn").onclick=()=>closeForm();
+$("formSec").addEventListener("click",ev=>{if(ev.target===$("formSec"))closeForm()});
+addEventListener("keydown",ev=>{if(ev.key==="Escape"&&$("formSec").style.display==="block")closeForm()});
+$("fab").onclick=()=>$("newBtn").onclick();
+// ---------- DRA planner tab (owner only): dra-planner.js, loaded and drawn on first use
+let planOff=null,planBusy=false;
+async function loadPlan(){
+  if(!canPlan()||planOff||planBusy)return;planBusy=true;
+  try{if(!window.mountDraPlanner)await new Promise((ok,no)=>{const c=document.createElement("script");c.src="dra-planner.js";c.onload=ok;c.onerror=no;document.head.append(c)});
+    if(canPlan())planOff=mountDraPlanner($("planBox"),window.draPlanHost||window.claude)}
+  catch(e){flash("The planner could not load. Check the connection and open the tab again.")}finally{planBusy=false}
+}
+// ---------- Test plan tab (owner only): the SUMED DRA test planner artifact, shown live
+// testplan.html in a frame, sized to its content; it saves through draTestPlanHost to the app database (owner only)
+let tpE=null,tpRO=null;
+window.draTestPlanHost={onRuns:null,
+  async load(){if(!navigator.onLine)throw{code:"offline"};if(!canPlan())throw{code:"unavailable"};const db=await claude.use("db");if(!db)throw{code:"unavailable"};const r=await db.doc("planner/testplan").get();return r.exists?r.data():null},
+  async save(o){if(!navigator.onLine)throw{code:"offline"};if(!canPlan())throw{code:"unavailable"};const db=await claude.use("db");if(!db)throw{code:"unavailable"};await db.doc("planner/testplan").set(JSON.parse(JSON.stringify(o)))}};
+function loadTP(){
+  if(!canPlan()||tpE)return;
+  tpE=document.createElement("iframe");tpE.id="tpFrame";tpE.title="DRA Test Planner";tpE.src="testplan.html";tpE.style.cssText="display:block;width:100%;border:0;min-height:400px";
+  tpE.onload=()=>{try{const d=tpE.contentDocument,fit=()=>{tpE.style.height=Math.max(400,d.documentElement.scrollHeight)+"px"};tpRO=new ResizeObserver(fit);tpRO.observe(d.body);fit()}catch(e){}};
+  $("tpBox").append(tpE)}
+function dropTP(){if(tpRO){try{tpRO.disconnect()}catch(e){}tpRO=null}if(tpE){try{tpE.remove()}catch(e){}tpE=null}}
+function dropPlan(forget){if(planOff){planOff();planOff=null}if(forget)try{localStorage.removeItem("dra-planner");localStorage.removeItem("dra-planner-base")}catch(e){}}
+// tabs
+function showTab(t){if((!canEdit()&&(t==="results"||t==="inventory"||t==="setup"))||(!canPlan()&&(t==="planner"||t==="testplan")))t="log";document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.dataset.tab===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{localStorage.setItem("dra.tab",t)}catch(e){}if(t==="charts"||t==="inventory")requestAnimationFrame(draw);if(t==="planner")loadPlan();if(t==="testplan")loadTP()}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.t);scrollTo(0,0)});
+{let t="log";try{t=localStorage.getItem("dra.tab")||"log"}catch(e){}showTab(t)}
+document.querySelectorAll("button[data-ln]").forEach(b=>b.onclick=()=>setLine(b.dataset.ln));
+$("newBtn").onclick=()=>{selId=null;openForm(null);render()};
+$("cancelBtn").onclick=closeForm;
+$("delWrap").addEventListener("click",async ev=>{
+  if(!editing)return;const btn=ev.target.closest("button");if(!btn)return;
+  if(btn.id==="delBtn"){btn.id="delYes";btn.textContent=`Confirm delete ${rid(editing)}`;btn.style.background="var(--bad)";btn.style.color="#fff";return}
+  if(btn.id==="delYes"){const nm=rid(editing);try{await db.doc("entries/"+editing.id).delete();flash(`${nm} deleted`);selId=null;closeForm()}catch(e){flash("Could not delete: "+(e.code||e.message))}}
+});
+let saving=false;
+$("f").addEventListener("submit",async ev=>{
+  ev.preventDefault();if(saving)return;
+  if(!db){flash("Sign in first to save entries.");return}
+  if(!$("fDate").value||!$("fTime").value){flash("Date and time are required.");return}
+  const s=sorted(),n=editing?editing.n:(ALLE.length?Math.max(...ALLE.map(x=>x.n))+1:0),line=$("fLine").value;
+  const kind=$("fKind").value;
+  if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
+  const rec={n,line,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),label:(v=>v&&v!==$("fId").dataset.auto?v:"")($("fId").value.trim()),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":"",uid:editing?editing.uid||"":(myId||"")};
+  const nm=$("fId").value;
+  saving=true;$("saveBtn").textContent="Saving…";
+  try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);flash(`${nm} saved in Line ${line}`);closeForm();setLine(line);selId=id;render()}
+  catch(e){flash(e.code==="not_granted"||e.code==="invalid_argument"||e.code==="permission_denied"?"Your access doesn't allow saving this.":"Could not save: "+(e.code||e.message))}
+  finally{saving=false;$("saveBtn").textContent="Save entry"}
+});
+
+// ---------- set-up form
+function fillCfg(){CFG.forEach(([k])=>{const el=$("c_"+k);if(document.activeElement!==el)el.value=cfg[k]??""})}
+$("cf").addEventListener("submit",async ev=>{ev.preventDefault();if(!db)return;const o={...cfg};CFG.forEach(([k,,t])=>{const v=$("c_"+k).value;o[k]=t==="number"?num(v):v});try{await db.doc("config/trial").set(o);$("cMsg").textContent="Set-up saved"}catch(e){$("cMsg").textContent="Could not save: "+(e.code||e.message)}});
+
+// ---------- Excel
+$("xlBtn").onclick=async()=>{
+  if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{})}
+  if(!window.XLSX){flash("Could not load the Excel library.");return}
+  const build=()=>{const s=sorted();
+  const log=[["Pipeline","Run ID","Entered by","Data source","Date","Time","Status","SUMED mode","Crude","Density","Flow m3/h","DRA AS ppm","DRA DH ppm","AS inj gal/h","DH inj gal/h","Booster suction barg","Booster discharge barg","Mains suction barg","Mains discharge barg","VFD rpm","DH GT suction barg","DH GT discharge barg","DH GT rpm","AS crude temp C","SK delivery temp C",...PTS.map(p=>p[0]+" "+p[1]+" barg"),"Notes"],...s.map(e=>["Line "+LN,rid(e),whoOf(e),e.src==="simulated"?"Simulated":"Measured",e.date,e.time,e.status,modeOf(e),e.crude,rho(e),e.q,e.ppm,e.ppm2,gph(e),gph2(e),...(o=>PF.map(([k])=>o[k]))(stn(e)),...PTS.map((p,i)=>(e.p||[])[i]),e.note])];
+  const res=[["Run ID","Compared with","Status","Flow","dP AS-DH bar","dP DH-SK bar","dP whole bar","DR AS-DH","DR DH-SK","DR whole","Pred AS-DH","Pred DH-SK","Flow vs baseline"],...s.map(e=>{const c=calc(e),d=drAll(e)||{};const dra=kindOf(e)==="dra";return[rid(e),d.r?rid(d.r):"",e.status,e.q,c.s1,c.s2,c.w,d.s1,d.s2,d.w,dra?predAS(ppmAS(e)):null,dra?predDH(e):null,d.dq]})];
+  const seg=[["Run ID",...SEGS.flatMap(([a,bb])=>["dP "+PTS[a][1]+"-"+PTS[bb][1]]),...SEGS.map(([a,bb])=>"DR "+PTS[a][1]+"-"+PTS[bb][1])],...s.map(e=>{const c=calc(e),d=drAll(e)||{seg:[]};return[rid(e),...c.seg,...SEGS.map((x,i)=>d.seg[i])]})];
+  return[["Log L"+LN,log],["Pumps L"+LN,[["Run ID","Date","Time","SUMED mode","AS boosters running","Booster suction barg","Booster discharge barg",...[1,2,3,4].flatMap(k=>["AS main "+k,"Main "+k+" suction barg","Main "+k+" discharge barg","Main "+k+" rpm"]),...[1,2].flatMap(k=>["DH GT pump "+k+" suction barg","DH GT pump "+k+" discharge barg","DH GT pump "+k+" rpm"])],...s.map(e=>[rid(e),e.date,e.time,modeOf(e),e.boost,e.pbs,e.pbd,...[0,1,2,3].flatMap(k=>{const p=(e.pm||[])[k]||{};return[p.n,p.s,p.d,p.rpm]}),...[0,1].flatMap(k=>{const p=(e.pd||[])[k]||{};return[p.s,p.d,p.rpm]})])]],["Results L"+LN,res],["Segments L"+LN,seg]]};
+  const L1=withLine("1",build),L2=withLine("2",build),inv=invSheet();
+  const setup=[["Item","Value"],...CFG.map(([k,l])=>[l,cfg[k]??""])];
+  const wb=XLSX.utils.book_new();[...L1,...L2,["Inventory",inv],["Tank and totalizer",[["Pipeline","Station","Date","Time","Tank level L","Totalizer L","Injection rate L/h","Set rate L/h","Stopped","Notes"],...["as1","dh1","as","dh"].flatMap(k=>skSeries(k).a.map(x=>[k.endsWith("1")?"Line 1":"Line 2",SKN[k.slice(0,2)],x.d,x.k.slice(0,2)+":"+x.k.slice(2),x.l,x.t,x.rate==null?null:+x.rate.toFixed(2),x.q,x.s?"Yes":"",skNote(x)]))],],["Set-up",setup]].forEach(([n,a])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a.map(r=>r.map(v=>v==null?"":v))),n));
+  const out=XLSX.write(wb,{type:"array",bookType:"xlsx"});
+  try{await saveFile(`DRA trial log ${nowLocal()[0]}.xlsx`,new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}))}catch(e){flash("Download was not completed.")}
+};
+
+// ---------- backup
+$("expBtn").onclick=async()=>{const data=JSON.stringify({app:"DRA Trial Log",version:1,exported:new Date().toISOString(),config:cfg,rates:RALL,skid:SKD,entries:ALLE.map(e=>{const o={...e};return o})},null,1);
+  try{const ok=await saveFile(`DRA Trial Log backup ${nowLocal()[0]}.json`,new Blob([data],{type:"application/json"}));$("bMsg").textContent=ok?"Backup saved.":""}catch(e){$("bMsg").textContent="Download was not completed."}};
+$("impIn").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;if(!db){$("bMsg").textContent="Sign in to import.";return}
+  let j;try{j=JSON.parse(await f.text())}catch(e){$("bMsg").textContent="That file is not a valid backup.";return}
+  if(!j||!Array.isArray(j.entries)){$("bMsg").textContent="That file is not a DRA Trial Log backup.";return}
+  let n=0;$("bMsg").textContent="Importing…";
+  try{if(j.config&&typeof j.config==="object"){const c={...cfg};[...CFG.map(x=>x[0]),"tests","allowg"].forEach(k=>{if(k in j.config)c[k]=j.config[k]});await db.doc("config/trial").set(c)}
+    for(const e of j.entries){if(!e||typeof e.id!=="string"||!/^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(e.id))continue;const o={...e};delete o.id;await db.doc("entries/"+e.id).set(o);n++}
+    if(Array.isArray(j.rates)&&j.rates.length)await db.doc("config/rates").set({list:j.rates});
+    if(j.plans&&typeof j.plans==="object"){const D=skFromPlan(j.plans);for(const d of Object.keys(D).sort()){const s=await db.doc("config/skid-"+d).get(),o=s.exists?JSON.parse(JSON.stringify(s.data())):{},m={};
+        for(const st of ["as","dh"]){m[st]={...(o[st]||{})};for(const k of Object.keys(D[d][st])){const r=D[d][st][k],w=skTwin(m[st],k,r),b={...(m[st][w]||m[st][k]||{})};if(w)delete m[st][w];m[st][k]={...b,...r}}}
+        await db.doc("config/skid-"+d).set({...o,date:d,as:m.as,dh:m.dh,at:Date.now()})}
+      if(role==="owner")for(const k of ["main","testplan"])if(j.plans[k]&&typeof j.plans[k]==="object")await db.doc("planner/"+k).set(j.plans[k])}
+    if(j.skid&&typeof j.skid==="object")for(const d of Object.keys(j.skid))if(/^\d{4}-\d\d-\d\d$/.test(d)&&j.skid[d]&&typeof j.skid[d]==="object")await db.doc("config/skid-"+d).set(j.skid[d]);
+    $("bMsg").textContent=`Imported ${n} entr${n==1?"y":"ies"} and the set-up.`}catch(e){$("bMsg").textContent=`Stopped after ${n} entries: `+(e.code||e.message)}};
+
+let clrArm=false;
+$("clrNo").onclick=()=>{clrArm=false;$("clrBtn").textContent="Delete all entries…";$("clrBtn").style.background="";$("clrBtn").style.color="var(--bad)";$("clrNo").style.display="none";$("clrMsg").textContent="Removes every logged entry of both lines. The set-up is kept. Export a backup first."};
+$("clrBtn").onclick=async()=>{
+  if(role!=="owner"||!db)return;
+  if(!clrArm){clrArm=true;$("clrBtn").textContent=`Yes, delete all ${ALLE.length} entries of both lines`;$("clrBtn").style.background="var(--bad)";$("clrBtn").style.color="#fff";$("clrNo").style.display="";$("clrMsg").textContent="This cannot be undone.";return}
+  const ids=ALLE.map(e=>e.id);let n=0;$("clrBtn").disabled=true;$("clrMsg").textContent="Deleting…";
+  try{for(const id of ids){await db.doc("entries/"+id).delete();n++}$("clrMsg").textContent=`Deleted ${n} entr${n==1?"y":"ies"}. You can now import a backup.`}
+  catch(e){$("clrMsg").textContent=`Stopped after ${n}: `+(e.code||e.message)}
+  finally{clrArm=false;$("clrBtn").disabled=false;$("clrBtn").textContent="Delete all entries…";$("clrBtn").style.background="";$("clrBtn").style.color="var(--bad)";$("clrNo").style.display="none";selId=null}
+};
+// ---------- files (Excel and backup): share sheet on iPhone, download elsewhere
+async function saveFile(name,blob){
+  if(window.claude&&claude.use){try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:name,data:blob});return true}}catch(e){if(e&&e.code&&e.code!=="unavailable")return false}}
+  const file=new File([blob],name,{type:blob.type});
+  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});return true}catch(e){if(e.name==="AbortError")return false}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return true;
+}
+
+// ---------- data: shared database
+function syncLabel(){const el=$("sync");if(el)el.textContent=!db?"":navigator.onLine?"Synced":"Offline"}
+function applyRole(){
+  const b=document.body;b.classList.toggle("viewer",role==="view");b.classList.toggle("entry",role==="entry");b.classList.toggle("owner",role==="owner");b.classList.toggle("planacc",canPlan());
+  $("voBadge").textContent=role==="entry"?"Entry access":"View only";
+  if(!canEdit()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="results"||on.dataset.t==="inventory"||on.dataset.t==="setup"))showTab("log")}
+  if(!canPlan()){const on=document.querySelector("#tabs button.on");if(on&&(on.dataset.t==="planner"||on.dataset.t==="testplan"))showTab("log");dropPlan();dropTP()}
+  if(!canEnter()&&$("formSec").style.display==="block")closeForm();
+  syncLabel();
+}
+addEventListener("online",syncLabel);addEventListener("offline",syncLabel);
+role="view";applyRole();
+render();
+(async()=>{
+  const u=await claude.use("user");
+  if(u){
+    UU=u;
+    const [own,ed,wr]=await Promise.all([u.isOwner().catch(()=>false),u.canEdit().catch(()=>false),u.can("data.write").catch(()=>null)]);
+    role=own?"owner":ed?"full":wr===false?"view":"entry";
+    if(!canPlan())dropPlan(true);
+    try{myId=await u.id()}catch(e){myId=null}
+  }
+  applyRole();render();
+  db=await claude.use("db");
+  if(!db){$("empty").textContent="Sign in to see the log.";syncLabel();return}
+  syncLabel();
+  const tm=setTimeout(()=>flash("The log can't be reached yet; what shows may be out of date."),10000);
+  db.collection("entries").onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(tm);ALLE=snap.docs.map(d=>fixP({id:d.id,...d.data()}));setView();render();resolveWho()},err=>{clearTimeout(tm);flash("The log stopped updating ("+err.code+"). Reload the page.")});
+  db.collection("config").onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{const m=/^skid-(\d{4}-\d\d-\d\d)$/.exec(d.id);if(m)o[m[1]]=d.data()});SKD=o;const rt=snap.docs.find(d=>d.id==="rates"),rl=rt&&rt.data().list;RALL=(Array.isArray(rl)?rl:[]).filter(x=>x&&typeof x.at==="string").map(x=>({at:x.at,as:num(x.as),dh:num(x.dh),line:lineOf(x)}));setView();drawRates();draw();if($("skM").style.display==="block"&&!skBusy)skPreview()},()=>{});
+  db.doc("config/trial").onSnapshot(snap=>{cfg={n:1.8,...(snap.exists?snap.data():{})};fillCfg();render()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
+
+
+
+</body></html>
