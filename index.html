@@ -10,8 +10,10 @@
 <meta name="theme-color" content="#0f3d56">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="vendor/supabase.js"></script>
 <title>DRA Trial Log</title>
 <meta name="description" content="A field log for a drag-reducing agent trial on a crude oil pipeline. Operators press New entry to record date, time, flow, DRA dose and pressures at thirteen points along the line; the page numbers each entry, plots the pressure profile against the baseline and works out pressure drop and drag reduction per section. Clean industrial look with a pressure profile chart, entry form and result tables, with an Excel download.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -241,7 +243,7 @@ header .sec{background:transparent;color:#fff;border-color:#4d7a92}
   <div class="row"><button class="pri" id="naRetry" type="button">Check again</button><button class="sec" id="naOut" type="button">Sign out</button></div>
 </div></section>
 
-<style>#lnBar{padding-top:14px}#lnBar .seg{margin:0}[data-ln] small{font-weight:500;opacity:.8;margin-left:6px}body.t-planner #lnBar,body.t-testplan #lnBar,body.t-setup #lnBar,body.t-inventory #lnBar{display:none}</style>
+<style>#lnBar{padding-top:14px}#lnBar .seg{margin:0}[data-ln] small{font-weight:500;opacity:.8;margin-left:6px}body.t-planner #lnBar,body.t-testplan #lnBar,body.t-setup #lnBar{display:none}</style>
 <div class="wrap" id="lnBar"><div class="seg" role="group" aria-label="Pipeline shown"><button type="button" data-ln="1">Line 1<small></small></button><button type="button" data-ln="2">Line 2<small></small></button></div></div>
 <style>
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-bottom:1px solid var(--line)}
@@ -397,13 +399,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .nt b.s{font-size:13px;border-radius:999px;padding:2px 10px;white-space:nowrap;background:light-dark(#dcefe0,#1b3a24);color:light-dark(#14532d,#a5e3b4)}
 .nt .warn{background:light-dark(#fff6cf,#33300f);border-color:light-dark(#e2c93a,#6b6120)}.nt .warn b.s{background:var(--acc);color:#15181c}
 .nt .crit{background:light-dark(#fdeceb,#3a1715);border-color:var(--bad)}.nt .crit b.s{background:light-dark(#b42318,#ff7a6e);color:light-dark(#fff,#15181c)}
-.stn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.loc{display:grid;gap:10px;align-content:start}.loc>h3{margin:0;font-size:20px;line-height:1.2;display:flex;align-items:center;gap:8px}.loc>h3 i{width:14px;height:14px;border-radius:3px}.loc>.stb{margin:0 0 4px}#sumT{max-width:900px}#sumT td:first-child{font-weight:700}#sumT tr.tot td{font-weight:800;background:var(--plane)}.stc{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 18px;align-items:start;align-content:start}
+.stn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.loc{display:grid;gap:10px;align-content:start}.loc>h3{margin:0;font-size:20px;line-height:1.2;display:flex;align-items:center;gap:8px}.loc>h3 i{width:14px;height:14px;border-radius:3px}.loc>.stb{margin:0 0 4px}#sumT td:first-child{font-weight:700}#sumT td{white-space:nowrap}#sumT tr.tot td{font-weight:800;background:var(--plane)}.stc{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 18px;align-items:start;align-content:start}
 .stc h3{grid-column:1/-1;margin:0 0 6px;font-size:18px;line-height:1.2}.stc svg{width:104px;height:172px;display:block}.stc svg text{font:600 12px "Hanken Grotesk",system-ui,sans-serif;fill:var(--mute)}
 .stc .q{font-size:32px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.stc .q small{font-size:14px;font-weight:500;color:var(--mute)}
 .stc dl{margin:10px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:14px}.stc dt,.stc dd{margin:0;padding:5px 0;border-top:1px solid var(--line)}.stc dt{color:var(--mute)}.stc dd{padding-left:10px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .stb{grid-column:1/-1;margin-top:10px;font-size:14px}.stb div{height:10px;border-radius:5px;background:var(--plane);border:1px solid var(--line);overflow:hidden;margin:5px 0}.stb i{display:block;height:100%}.stb span{color:var(--mute)}
 #invK{margin-top:14px;gap:10px;padding-top:0;border:0}.ivt{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:26px 0 8px}.ivt h2{margin:0 auto 0 0}.ivt .seg{margin:0}#rfT td{white-space:nowrap}#rfT th:nth-child(2),#rfT td:nth-child(2){text-align:left}#rfW .row{margin-top:10px}
-.pane[data-tab=inventory] details{border-top:1px solid var(--line);margin-top:18px}.pane[data-tab=inventory] summary{font-size:18px;min-height:52px;justify-content:space-between}.pane[data-tab=inventory] summary::after{content:"+";font-size:24px;font-weight:500;color:var(--mute)}.pane[data-tab=inventory] details[open]>summary::after{content:"–"}
+.pane[data-tab=inventory] details{border-top:1px solid var(--line);margin-top:18px}.pane[data-tab=inventory] summary{font-size:18px;min-height:52px;justify-content:space-between}#ntD{border-top:0!important;margin:-4px 0 12px!important}#ntD summary{font-size:15px;min-height:44px;color:var(--mute)}.pane[data-tab=inventory] summary::after{content:"+";font-size:24px;font-weight:500;color:var(--mute)}.pane[data-tab=inventory] details[open]>summary::after{content:"–"}
 .ivf{display:grid;gap:14px;margin-bottom:14px}.ivf .row{align-items:center}
 #tabs button.due svg{color:var(--bad)}#tabs button.due::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--bad)}
 @media(max-width:819px){.stn{grid-template-columns:minmax(0,1fr)}#tabs button{position:relative}#tabs button.due::after{position:absolute;top:6px;left:calc(50% + 10px)}#trSeg{width:100%;overflow-x:auto}#trSeg button{flex:none}}
@@ -426,6 +428,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <section class="pane" data-tab="inventory"><div class="wrap">
   <div class="ivh"><h2>DRA inventory</h2><span class="note" id="invAs"></span><button class="pri own" type="button" id="tkGo">Record tank level</button><label class="sec own xlb">Import Excel readings<input type="file" id="xlIn" multiple accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div>
   <div class="nt" id="invNt" role="status" aria-label="Refill notices"></div>
+  <details id="ntD"><summary id="ntS"></summary><div class="nt" id="invNk"></div></details>
   <div class="stn" id="invSt"></div>
   <div class="kpis" id="invK"></div>
   <h2 style="margin-top:26px">Consumption by pipeline</h2>
@@ -433,18 +436,18 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <p class="note" style="margin:8px 0 0">The stock at each station is shared: both lines draw from it. Each line has its own log and its own skid tank at each station.</p>
 
   <div class="ivt"><h2>Trends</h2>
-    <div class="seg" id="trSeg" role="group" aria-label="Trend shown"><button type="button" data-v="tank" class="inv">Tank level</button><button type="button" data-v="stock">Station stock</button><button type="button" data-v="use">Daily use</button><button type="button" data-v="rate" class="inv">Rate and ppm</button></div>
+    <div class="seg" id="trSeg" role="group" aria-label="Trend shown"><button type="button" data-v="tank" class="inv">Tank level</button><button type="button" data-v="stock">Station stock</button><button type="button" data-v="use">Daily use</button><button type="button" data-v="rate" class="inv">Rate and ppm, <span class="lnN"></span></button></div>
     <label class="tll" id="trRgW">Look ahead<select id="trRg" aria-label="How far ahead the trend runs"><option value="0">To date</option><option value="14">14 days</option><option value="60">60 days</option><option value="plan">Whole plan</option></select></label></div>
   <div id="trOne"><p class="ct" id="trT"></p>
   <svg id="tr" class="chart" style="height:280px" role="img" aria-label="DRA stock and use over time"></svg>
   <div class="leg" id="trL"></div></div>
-  <div id="trRate" style="display:none"><div class="seg" role="group" aria-label="Pipeline shown"><button type="button" data-ln="1">Line 1<small></small></button><button type="button" data-ln="2">Line 2<small></small></button></div><p class="note" id="trRateE">Appears once skid readings are loaded for <span class="lnN"></span>, under Actual use against logged below.</p><div id="trRateB"><div class="cvg" style="margin-top:8px"><div><p class="ct">Ain Sukhna, injection rate (L/h left, gal/h right)</p><svg id="actr0" class="chart" style="height:230px" role="img" aria-label="Injection rate at Ain Sukhna over time"></svg></div><div><p class="ct">Dahshour, injection rate (L/h left, gal/h right)</p><svg id="actr1" class="chart" style="height:230px" role="img" aria-label="Injection rate at Dahshour over time"></svg></div><div><p class="ct">Ain Sukhna, concentration (ppm)</p><svg id="actc0" class="chart" style="height:230px" role="img" aria-label="DRA concentration at Ain Sukhna over time"></svg></div><div><p class="ct">Dahshour, concentration (ppm)</p><svg id="actc1" class="chart" style="height:230px" role="img" aria-label="DRA concentration at Dahshour over time"></svg></div></div>
+  <div id="trRate" style="display:none"><p class="note" id="trRateE">Appears once skid readings are loaded for <span class="lnN"></span>, under Actual use against logged below.</p><div id="trRateB"><div class="cvg" style="margin-top:8px"><div><p class="ct">Ain Sukhna, injection rate (L/h left, gal/h right)</p><svg id="actr0" class="chart" style="height:230px" role="img" aria-label="Injection rate at Ain Sukhna over time"></svg></div><div><p class="ct">Dahshour, injection rate (L/h left, gal/h right)</p><svg id="actr1" class="chart" style="height:230px" role="img" aria-label="Injection rate at Dahshour over time"></svg></div><div><p class="ct">Ain Sukhna, concentration (ppm)</p><svg id="actc0" class="chart" style="height:230px" role="img" aria-label="DRA concentration at Ain Sukhna over time"></svg></div><div><p class="ct">Dahshour, concentration (ppm)</p><svg id="actc1" class="chart" style="height:230px" role="img" aria-label="DRA concentration at Dahshour over time"></svg></div></div>
   <div class="leg"><span><i style="background:var(--dra)"></i><i style="background:var(--dra2)"></i>Actual, tank level over 4 h</span><span><i style="background:var(--dra);height:1px"></i><i style="background:var(--dra2);height:1px"></i>Totalizer, hour by hour</span><span><i class="d" style="border-color:var(--ink)"></i>Planned, from the log</span></div>
   </div></div>
 
-  <div id="rfW"><h2 style="margin-top:26px">Refill schedule</h2>
+  <details id="rfW"><summary>Refill schedule</summary>
   <div class="scroll"><table id="rfT"></table></div>
-  <div class="row"><button class="sec" type="button" id="rfAll"></button><span class="note" id="rfN"></span></div></div>
+  <div class="row"><button class="sec" type="button" id="rfAll"></button><span class="note" id="rfN"></span></div></details>
 
   <details class="own" id="tkD"><summary>Tank level and refill settings</summary>
   <form class="ivf" id="tkLF" novalidate><p class="note" style="margin:0">Enter a tank level at any time. The fall since the last reading replaces the logged use for that time, so use to date, station stock and usage by run are corrected. For a refill, enter the level before and after.</p>
@@ -454,14 +457,12 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <div class="grid"><label>Full level, Ain Sukhna, Line 1 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC1AS"></label><label>Full level, Dahshour, Line 1 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC1DH"></label><label>Full level, Ain Sukhna, Line 2 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC2AS"></label><label>Full level, Dahshour, Line 2 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC2DH"></label><label>Refill when the tank is at (% of full)<input type="number" step="any" min="35" max="90" inputmode="decimal" id="tkP" placeholder="35"></label></div>
     <div class="row"><button class="sec" type="submit">Save settings</button><span class="note" id="tkCM" role="status">The refill alarm starts 24 hours before the tank reaches this level. Left blank, full is the highest level read so far.</span></div></form></details>
 
-  <details id="runD"><summary>Usage by run</summary>
-  <div class="seg" role="group" aria-label="Pipeline shown"><button type="button" data-ln="1">Line 1<small></small></button><button type="button" data-ln="2">Line 2<small></small></button></div>
+  <details id="runD"><summary><span>Usage by run, <span class="lnN"></span></span></summary>
   <label class="tll rfl">Show<select class="rfsel" data-rf="inv" aria-label="Runs shown in the DRA inventory table"></select></label>
   <div class="scroll tbl"><table id="invT" class="srt" data-sk="inv"></table></div><div class="cards" id="invCards"></div>
   <p class="note" id="invN"></p></details>
 
-  <details class="inv" id="actSec"><summary>Actual use against logged</summary>
-  <div class="seg" role="group" aria-label="Pipeline shown"><button type="button" data-ln="1">Line 1<small></small></button><button type="button" data-ln="2">Line 2<small></small></button></div>
+  <details class="inv" id="actSec"><summary><span>Actual use against logged, <span class="lnN"></span></span></summary>
   <p class="note" id="actE">Import the daily Excel readings (button at the top of this tab) or load a skid readings file to compare the real DRA use of <span class="lnN"></span> with the logged injection.</p>
   <div id="actBody" style="display:none">
   <div class="kpis" id="actK" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))"></div>
@@ -529,6 +530,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 <style>
 /* compact KPI tiles and phone sizing (last, so they win) */
+.kpis{gap:10px;border-bottom:0}@media(min-width:820px) and (max-width:1500px){#logT{font-size:11.5px}#logT th{font-size:10.5px}#logT th,#logT td{padding:5px 3px}#logT td.w{min-width:110px}#logT th .ptn{font-size:9px}#logT td:nth-last-child(2){white-space:normal;min-width:70px}}
 .kpis .kpi{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--plane)}
 .kpis .kpi.hot{background:light-dark(#e6f4fa,#0e2a36);border-color:var(--dra)}
 .kpis .kpi span{display:block;font-size:12px;line-height:1.25}
@@ -679,7 +681,7 @@ let IU="L";try{IU=localStorage.getItem("dra.iu")||"L"}catch(e){}if(IU!=="gal")IU
 const iuL=()=>IU==="gal"?"gal/h":"L/h",toU=g=>g==null?null:(IU==="gal"?g:g*GAL),fromU=v=>v==null?null:(IU==="gal"?v:v/GAL);
 const simTag=e=>e&&e.src==="simulated"?' <span class="sim">Simulated</span>':"";const simTxt=e=>e&&e.src==="simulated"?" – simulated":"";
 const stat=e=>e.status==="transient"?"Transient":"Steady";
-const whoOf=e=>e.by||"";
+const whoOf=e=>String(e.by||"").split("@")[0];// the name only, never the full email
 
 // ---------- pumps
 const pv=v=>v==null||!isFinite(v)?"–":(+v).toFixed(1);
@@ -1065,7 +1067,7 @@ function drawStatus(){
   if(role==="full"&&!own)add("warn","Logged only","The tank readings and the DRA Planner could not be read, so these figures come from the logged injection rates and can differ from the owner's.");
   if(canPlan()&&!N.some(n=>n[1]==="No level")&&D.every(d=>d.L.every(x=>x.lv==null)))add("ok","No level","Record a tank level to start the refill notices.");
   const ord={crit:0,warn:1,ok:2};N.sort((a,b)=>ord[a[0]]-ord[b[0]]);
-  $("invNt").innerHTML=N.map(([k,l,t])=>`<p class="${k}"><b class="s">${l}</b><span>${t}</span></p>`).join("");
+  {const H=a=>a.map(([k,l,t])=>`<p class="${k}"><b class="s">${l}</b><span>${t}</span></p>`).join(""),a=N.filter(n=>n[0]!=="ok"),b=N.filter(n=>n[0]==="ok"),m=b.filter(n=>n[1]==="No level").length;$("invNt").innerHTML=H(a);$("invNt").style.display=a.length?"":"none";$("invNk").innerHTML=H(b);$("ntD").style.display=b.length?"":"none";$("ntS").textContent=`${a.length?"":"Nothing urgent. "}${b.length} other notice${b.length>1?"s":""}${m?`, ${m} without a tank level`:""}`}
   const due=N.some(n=>n[0]==="crit"||n[1]==="Refill soon"),tb=document.querySelector("#tabs button[data-t=inventory]");tb.classList.toggle("due",due);tb.title=due?"A refill or stock notice needs attention":"";
   // station cards
   const row=(l,x)=>`<dt>${l}</dt><dd>${x}</dd>`;
@@ -1074,9 +1076,9 @@ function drawStatus(){
     ${d.L.map(x=>{const tk=own&&x.lv!=null&&x.full>0,p=tk?Math.min(1,x.lv/x.full):0,y=v=>12+148*(1-v),R=x.run.R[0],id=d.st+x.ln;
     return`<div class="stc"><h3>Line ${x.ln}</h3><svg viewBox="0 0 104 172" role="img" aria-label="${d.nm}, Line ${x.ln}: ${tk?Math.round(p*100)+"% full":"no tank level read"}"><defs><clipPath id="tk${id}"><rect x="3" y="12" width="66" height="148" rx="12"/></clipPath></defs><rect x="3" y="12" width="66" height="148" rx="12" fill="var(--plane)"/>${tk?`<rect x="0" y="${y(p).toFixed(1)}" width="72" height="${(148*p+2).toFixed(1)}" fill="${d.col}" clip-path="url(#tk${id})"/>`:""}<rect x="3" y="12" width="66" height="148" rx="12" fill="none" stroke="var(--mute)" stroke-width="1.5"${tk?"":' stroke-dasharray="4 4"'}/>${tk?`<line x1="3" x2="74" y1="${y(x.min/x.full)}" y2="${y(x.min/x.full)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/><text x="77" y="${y(x.min/x.full)+4}">${pct0}%</text><text x="77" y="${Math.min(Math.max(y(p)+4,22),y(x.min/x.full)-12)}" style="fill:var(--ink)">${Math.round(p*100)}%</text>`:""}</svg>
     <div><span class="note">${tk?"In the tank now, estimated":"Tank level"}</span><div class="q">${tk?`${nL(x.lv)} L <small>${nL(x.lv/GAL)} gal</small>`:"Not read"}</div>${tk?`<span class="note">last read ${nL(x.an[1])} L, ${dT(x.an[0])}; ${x.cap?"full":"highest read"} ${nL(x.full)} L</span>`:""}
-    <dl>${tk?row(`Refill by (${pct0}% level)`,x.lv<=x.min?"now":R?dT(R.t):x.run.dry!=null?"no stock left":"not needed"):""}${row("Injecting now",x.r>0?`${x.r.toFixed(1)} L/h<small class="g">${(x.r/GAL).toFixed(1)} gal/h · ${x.ppm.toFixed(1)} ppm</small>`:"0")}${row("Used in the last 24 h",L(x.d24))}${row("Used to date",L(x.used))}${hasT()?row("– in testing",L(x.tu))+row("– in operation",L(x.used-x.tu)):""}</dl></div></div>`}).join("")}</div>`).join("");
-  {const sum=f=>[...LINES.map((l,i)=>["Line "+l,...D.map(d=>f(d.L[i]))]),["Both lines",...D.map(d=>d.L.reduce((s,x)=>s+f(x),0))]],a=sum(x=>x.r),b=sum(x=>x.d24),c=sum(x=>x.used),fr=v=>v>0?`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`:"0";
-  $("sumT").innerHTML=`<thead><tr><th>Pipeline</th>${["Injecting now","Last 24 h","Used to date"].map(h=>`<th>${h},<br>Ain Sukhna</th><th>${h},<br>Dahshour</th>`).join("")}<th>Used to date,<br>both stations</th></tr></thead><tbody>${a.map((r,i)=>`<tr${i>1?' class="tot"':""}><td>${r[0]}</td><td>${fr(r[1])}</td><td>${fr(r[2])}</td><td>${L(b[i][1])}</td><td>${L(b[i][2])}</td><td>${L(c[i][1])}</td><td>${L(c[i][2])}</td><td>${L(c[i][1]+c[i][2])}</td></tr>`).join("")}</tbody>`}
+    <dl>${tk?row(`Refill by (${pct0}% level)`,x.lv<=x.min?"now":R?dT(R.t):x.run.dry!=null?"no stock left":"not needed"):""}${row("Injecting now",x.r>0?`${x.r.toFixed(1)} L/h<small class="g">${(x.r/GAL).toFixed(1)} gal/h · ${x.ppm.toFixed(1)} ppm</small>`:"0")}</dl></div></div>`}).join("")}</div>`).join("");
+  {const sum=f=>[...LINES.map((l,i)=>["Line "+l,...D.map(d=>f(d.L[i]))]),["Both lines",...D.map(d=>d.L.reduce((s,x)=>s+f(x),0))]],a=sum(x=>x.r),b=sum(x=>x.d24),c=sum(x=>x.used),e=sum(x=>x.tu),tp=hasT(),fr=v=>v>0?`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`:"0";
+  $("sumT").innerHTML=`<thead><tr><th>Pipeline</th>${["Injecting now","Last 24 h","Used to date"].map(h=>`<th>${h},<br>Ain Sukhna</th><th>${h},<br>Dahshour</th>`).join("")}<th>Used to date,<br>both stations</th>${tp?"<th>of that in testing</th><th>in operation</th>":""}</tr></thead><tbody>${a.map((r,i)=>`<tr${i>1?' class="tot"':""}><td>${r[0]}</td><td>${fr(r[1])}</td><td>${fr(r[2])}</td><td>${L(b[i][1])}</td><td>${L(b[i][2])}</td><td>${L(c[i][1])}</td><td>${L(c[i][2])}</td><td>${L(c[i][1]+c[i][2])}</td>${tp?`<td>${L(e[i][1]+e[i][2])}</td><td>${L(c[i][1]+c[i][2]-e[i][1]-e[i][2])}</td>`:""}</tr>`).join("")}</tbody>`}
   const kp=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b><span>${s||""}</span></div>`,tl=D.every(d=>d.left!=null)?D[0].left+D[1].left:null,tu=D[0].used+D[1].used,pu=D[0].run.use+D[1].run.use,al=allowG()!=null?allowG()*GAL:null,te=D.reduce((s,d)=>s+d.tu,0),onT=LINES.filter(l=>withLine(l,()=>testIx(now))>=0),opL=LINES.filter(l=>!onT.includes(l)&&(G[l].A>0||G[l].D>0)),run=a=>a.length?`running now on ${a.length>1?"both lines":"Line "+a[0]}`:"not running now",op=tu-te,os=al!=null&&D.every(d=>d.open!=null)?D[0].open+D[1].open-al:null,lft=(a,b)=>a>=b?`${nL((a-b)/GAL)} gal left`:`${nL((b-a)/GAL)} gal over`;
   $("invK").innerHTML=kp("Stock left, both stations",tl==null?"Set stock":L(tl),tl==null?"in Set-up":"tanks included")+(hasT()?kp("Used in testing",L(te),run(onT)+(al?` · ${(te/al*100).toFixed(0)}% of ${nL(al/GAL)} gal, ${lft(al,te)}`:""))+kp("Used in operation",L(op),run(opL)+(os!=null?` · ${(op/os*100).toFixed(1)}% of ${nL(os/GAL)} gal, ${lft(os,op)}`:"")):kp("Used to date, both stations",L(tu),al?`${(tu/al*100).toFixed(0)}% of the ${nL(al/GAL)} gal trial allowance`:""))+kp(F.live?"Planned use to "+dY(F.end-1):"Use over the next 60 days",L(pu),F.live?(tl==null?"from the DRA Planner":(x=>pu>x?`${nL((pu-x)/GAL)} gal more than stock and shipments`:"covered by stock and shipments in total")(tl+EX.reduce((s,x)=>s+x.AS+x.DH,0))):"at the logged rate")+(own?kp("Next shipment",nx?dY(nx.plan):"None",nx?`${nL(nx.gal)} gal${nx.late?", overdue, taken as arriving now":""}`:"none expected in the DRA Planner"):"");
   // refill schedule
@@ -1287,7 +1289,7 @@ const XFILL=100,XSLACK=30*6e4;// a rise of more than this many litres is a refil
 const xlIso=t=>dKey(t)+"T"+pad(new Date(t).getHours())+":"+pad(new Date(t).getMinutes()),xlAdd=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return dKey(x)},xlDay=(a,b)=>Math.round((new Date(a+"T12:00")-new Date(b+"T12:00"))/DAYMS),xlD=d=>dY(new Date(d+"T12:00"));
 const xlSame=(a,b)=>a.tank!=null&&b.tank!=null&&a.tot!=null&&b.tot!=null&&Math.abs(a.tank-b.tank)<1&&Math.abs(a.tot-b.tot)<1;
 const xlNum=v=>{if(typeof v==="number")return isFinite(v)?v:null;const s=String(v??"").replace(/[,\s]/g,"").replace(/(l|lit(re|er)s?)$/i,"");return s!==""&&isFinite(+s)?+s:null};
-async function loadXLSX(){if(!window.XLSX)await new Promise(ok=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=sc.onerror=ok;document.head.appendChild(sc)});return!!window.XLSX}
+async function loadXLSX(){if(!window.XLSX)await new Promise(ok=>{const sc=document.createElement("script");sc.src="vendor/xlsx.full.min.js";sc.onload=sc.onerror=ok;document.head.appendChild(sc)});return!!window.XLSX}
 function xlLabel(v,saved){// the date above the times: "Dec 24th", "24 December 2026" or a real Excel date
   if(typeof v==="number"&&v>30000){const p=XLSX.SSF.parse_date_code(v);return`${p.y}-${pad(p.m)}-${pad(p.d)}`}
   const s=String(v??""),iso=/(20\d\d)-(\d\d?)-(\d\d?)/.exec(s);if(iso)return`${iso[1]}-${pad(iso[2])}-${pad(iso[3])}`;
@@ -1518,7 +1520,7 @@ $("f").addEventListener("submit",async ev=>{
   const s=sorted(),n=editing?editing.n:(ALLE.length?Math.max(...ALLE.map(x=>x.n))+1:0),line=$("fLine").value;
   const kind=$("fKind").value;
   if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
-  const rec={n,line,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),label:(v=>v&&v!==$("fId").dataset.auto?v:"")($("fId").value.trim()),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
+  const rec={n,line,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),label:(v=>v&&v!==$("fId").dataset.auto?v:"")($("fId").value.trim()),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(canPlan()?"Trial owner":user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
   const nm=$("fId").value;
   saving=true;$("saveBtn").textContent="Saving…";
   try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);flash(`${nm} saved in Line ${line}`);closeForm();if(line!==LN)setLine(line);selId=id;render()}
@@ -1547,7 +1549,7 @@ $("cf").addEventListener("submit",async ev=>{ev.preventDefault();if(!db)return;i
 
 // ---------- Excel
 $("xlBtn").onclick=async()=>{
-  if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{})}
+  if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="vendor/xlsx.full.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{})}
   if(!window.XLSX){flash("Could not load the Excel library.");return}
   relabel();const build=()=>{const s=sorted();
   const log=[["Pipeline","Run ID","Entered by","Data source","Counts as","Date","Time","Status","SUMED mode","Crude","Density","Flow m3/h","DRA AS ppm","DRA DH ppm","AS inj gal/h","DH inj gal/h","Booster suction barg","Booster discharge barg","Mains suction barg","Mains discharge barg","VFD rpm","DH GT suction barg","DH GT discharge barg","DH GT rpm","AS crude temp C","SK delivery temp C",...PTS.map(p=>p[0]+" "+p[1]+" barg"),"Notes"],...s.map(e=>["Line "+LN,rid(e),whoOf(e),e.src==="simulated"?"Simulated":"Measured",kindOf(e)==="baseline"||e.src==="simulated"?"":isOp(e)?"Operation":"Testing",e.date,e.time,e.status,modeOf(e),e.crude,rho(e),e.q,e.ppm,e.ppm2,gph(e),gph2(e),...(o=>PF.map(([k])=>o[k]))(stn(e)),...PTS.map((p,i)=>(e.p||[])[i]),e.note])];
@@ -1681,7 +1683,7 @@ async function impRun(j,plans,more){
     if(j.config&&typeof j.config==="object"){const c={};[...CFG.map(x=>x[0]),"stockAS","stockDH","tests","oldline"].forEach(k=>{if(k in j.config)c[k]=j.config[k]});await db.doc("config/trial").set(c)}
     for(const e of j.entries){if(!e||typeof e.id!=="string"||!/^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(e.id))continue;const o={...e};delete o.id;await db.doc("entries/"+e.id).set(o);n++}
     if(ks.length)await skidLoad();
-    m.textContent=`Imported ${n} entr${n==1?"y":"ies"}, the set-up${done.map(x=>", "+x).join("")}.${more}`}
+    m.textContent=`Imported ${n} entr${n==1?"y":"ies"}${j.config&&typeof j.config==="object"?", the set-up":""}${done.map(x=>", "+x).join("")}.${more}`}
   catch(e){m.textContent=`Stopped after ${done.length?done.join(", ")+" and ":""}${n} entries: `+(e.code||e.message)}}
 
 // ---------- files (Excel and backup): share sheet on iPhone, download elsewhere
@@ -1728,7 +1730,7 @@ async function flush(){
   try{
     while(queue.length){
       const op=queue[0],now=new Date().toISOString();let r;
-      if(op.t==="put"){r=canEdit()?await sb.from("dra_entries").upsert({id:op.id,data:op.data,updated_at:now},{onConflict:"id"}):op.ex?await sb.from("dra_entries").update({data:op.data,updated_at:now}).eq("id",op.id):await sb.from("dra_entries").insert({id:op.id,data:op.data,updated_at:now});if(r.error&&r.error.code==="23505"&&!canEdit())r={error:null}}
+      if(op.t==="put"){r=canEdit()?await sb.from("dra_entries").upsert({id:op.id,data:op.data,updated_at:now},{onConflict:"id"}):op.ex?await sb.from("dra_entries").update({data:op.data,updated_at:now}).eq("id",op.id).select("id"):await sb.from("dra_entries").insert({id:op.id,data:op.data,updated_at:now});if(r.error&&r.error.code==="23505"&&!canEdit())r={error:null};if(!r.error&&op.ex&&!canEdit()&&Array.isArray(r.data)&&!r.data.length)r={error:{code:"42501"}}}// no row changed: the rules refused it
       else if(op.t==="del")r=await sb.from("dra_entries").delete().eq("id",op.id);
       else r=await sb.from("dra_config").upsert({id:"trial",data:op.data,updated_at:now},{onConflict:"id"});
       if(r.error){if(r.error.code==="42501"){queue.shift();lsSet(K_Q,queue);flash("Your account can't make that change – it was not saved.");pull().catch(()=>{});continue}throw r.error}

@@ -639,6 +639,6 @@ $('jFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(
 
 render();connect();
 
-if(!window.Chart){const c=document.createElement('script');c.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';c.onload=()=>draw();document.head.append(c)}
+if(!window.Chart){const c=document.createElement('script');c.src='vendor/chart.umd.js';c.onload=()=>draw();document.head.append(c)}
 return()=>{dead=true;document.removeEventListener('visibilitychange',flush);clearTimeout(tm);if(typeof stop==='function')stop();Object.values(charts).forEach(c=>c.destroy());root.replaceChildren()};
 };

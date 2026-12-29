@@ -1,0 +1,27 @@
+-- DRA Trial Log – tighter access rules. Run last, after supabase-inventory.sql. Safe to run again.
+-- 1. Access needs a confirmed email.  2. Entry accounts save entries only under their own ID and can correct their own.
+-- 3. Visitors who are not signed in get no rights on the tables at all.  4. The owner's email is taken off the entries.
+
+create or replace function public.dra_access() returns text
+  language sql stable security definer set search_path = '' as $$
+  select case when exists(select 1 from public.dra_owner where user_id = auth.uid()) then 'owner'
+              else coalesce((select m.access from public.dra_members m join auth.users u on lower(u.email) = lower(m.email)
+                             where u.id = auth.uid() and u.email_confirmed_at is not null limit 1), 'none') end $$;
+revoke all on function public.dra_access() from public, anon;
+grant execute on function public.dra_access() to authenticated;
+
+drop policy if exists "add entries" on public.dra_entries;
+create policy "add entries" on public.dra_entries for insert to authenticated
+  with check (public.dra_can_edit() or (public.dra_access() = 'entry' and data->>'uid' = auth.uid()::text));
+drop policy if exists "correct own entries" on public.dra_entries;
+create policy "correct own entries" on public.dra_entries for update to authenticated
+  using (public.dra_access() = 'entry' and data->>'uid' = auth.uid()::text)
+  with check (public.dra_access() = 'entry' and data->>'uid' = auth.uid()::text);
+
+revoke all on public.dra_entries, public.dra_config, public.dra_plan, public.dra_owner, public.dra_members from anon;
+
+update public.dra_entries e set data = jsonb_set(e.data, '{by}', '"Trial owner"')
+  from public.dra_owner o join auth.users u on u.id = o.user_id
+  where lower(e.data->>'by') = lower(u.email);
+
+select 'access rules tightened' as status;
