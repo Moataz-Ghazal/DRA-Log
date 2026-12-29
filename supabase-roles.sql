@@ -9,8 +9,9 @@ create table if not exists public.dra_members (
 alter table public.dra_owner   enable row level security;
 alter table public.dra_members enable row level security;
 
+-- put the owner's sign-in email here when you run this in Supabase; do not save it in this public repository
 insert into public.dra_owner(user_id)
-  select id from auth.users where lower(email) = 'moataz.ghazal@gmail.com'
+  select id from auth.users where lower(email) = 'your-email@example.com'
   on conflict do nothing;
 
 create or replace function public.dra_is_owner() returns boolean
