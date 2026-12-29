@@ -426,7 +426,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="row" style="margin-top:14px"><button class="pri" type="button" id="xlGo">Import</button><button class="sec" type="button" id="xlNo">Cancel</button><span class="note" id="xlMsg" role="status"></span></div>
 </div></div>
 <section class="pane" data-tab="inventory"><div class="wrap">
-  <div class="ivh"><h2>DRA inventory</h2><span class="note" id="invAs"></span><button class="pri own" type="button" id="tkGo">Record tank level</button><label class="sec own xlb">Import Excel readings<input type="file" id="xlIn" multiple accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div>
+  <div class="ivh"><h2>DRA inventory</h2><span class="note" id="invAs"></span><button class="pri own" type="button" id="tkGo">Record tank level</button><button class="sec own" type="button" id="trGo">Transfer between tanks</button><label class="sec own xlb">Import Excel readings<input type="file" id="xlIn" multiple accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div>
   <div class="nt" id="invNt" role="status" aria-label="Refill notices"></div>
   <details id="ntD"><summary id="ntS"></summary><div class="nt" id="invNk"></div></details>
   <div class="stn" id="invSt"></div>
@@ -449,10 +449,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="scroll"><table id="rfT"></table></div>
   <div class="row"><button class="sec" type="button" id="rfAll"></button><span class="note" id="rfN"></span></div></details>
 
-  <details class="own" id="tkD"><summary>Tank level and refill settings</summary>
+  <details class="own" id="tkD"><summary>Tank levels, transfers and refill settings</summary>
   <form class="ivf" id="tkLF" novalidate><p class="note" style="margin:0">Enter a tank level at any time. The fall since the last reading replaces the logged use for that time, so use to date, station stock and usage by run are corrected. For a refill, enter the level before and after.</p>
     <div class="grid"><label>Pipeline<select id="tkLn"><option value="1">Line 1</option><option value="2">Line 2</option></select></label><label>Station<select id="tkS"><option value="AS">Ain Sukhna</option><option value="DH">Dahshour</option></select></label><label>Date and time<input type="datetime-local" id="tkT"></label><label>Level read (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkL"></label><label>Level after refill (L), only if refilled<input type="number" step="any" min="0" inputmode="decimal" id="tkA"></label></div>
     <div class="row"><button class="pri" type="submit">Save level</button><span class="note" id="tkM" role="status"></span></div><div id="tkList"></div></form>
+  <form class="ivf" id="tfF" novalidate><p class="note" style="margin:0"><b>Transfer between tanks.</b> For DRA moved from one skid tank to another. It changes the two tank levels, not the consumption of either line. Don't enter the same quantity as a refill too. A level read at the same minute counts as read before the transfer.</p>
+    <div class="grid"><label>From<select id="tfA"><option value="AS|1">Ain Sukhna, Line 1</option><option value="AS|2">Ain Sukhna, Line 2</option><option value="DH|1">Dahshour, Line 1</option><option value="DH|2">Dahshour, Line 2</option></select></label><label>To<select id="tfB"><option value="AS|1">Ain Sukhna, Line 1</option><option value="AS|2">Ain Sukhna, Line 2</option><option value="DH|1">Dahshour, Line 1</option><option value="DH|2">Dahshour, Line 2</option></select></label><label>Date and time<input type="datetime-local" id="tfT"></label><label>Quantity (L)<input type="number" step="any" min="0" inputmode="decimal" id="tfL"></label></div>
+    <div class="row"><button class="pri" type="submit">Save transfer</button><span class="note" id="tfM" role="status"></span></div><div id="tfList"></div></form>
   <form class="ivf" id="tkCF" novalidate>
     <div class="grid"><label>Full level, Ain Sukhna, Line 1 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC1AS"></label><label>Full level, Dahshour, Line 1 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC1DH"></label><label>Full level, Ain Sukhna, Line 2 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC2AS"></label><label>Full level, Dahshour, Line 2 (L)<input type="number" step="any" min="0" inputmode="decimal" id="tkC2DH"></label><label>Refill when the tank is at (% of full)<input type="number" step="any" min="35" max="90" inputmode="decimal" id="tkP" placeholder="35"></label></div>
     <div class="row"><button class="sec" type="submit">Save settings</button><span class="note" id="tkCM" role="status">The refill alarm starts 24 hours before the tank reaches this level. Left blank, full is the highest level read so far.</span></div></form></details>
@@ -972,13 +975,18 @@ function drawInv(){
 // PLN = the DRA Planner plan, TNK = skid tank settings and hand-entered levels {capAS,capDH,pct,levels:[{st,t,L,to}]}, to = level after a refill at that time; rows "main" and "tanks" of dra_plan: the owner reads the table, Full access a read-only copy without prices (supabase-inventory.sql)
 let PLN=null,TNK=tankClean(),STS=null,rfOpen=false;
 function planClean(o){return o&&Array.isArray(o.periods)&&o.periods.length?{set:o.set||{},ships:Array.isArray(o.ships)?o.ships:[],periods:o.periods.filter(p=>p&&/^\d{4}-\d\d-\d\d$/.test(p.from)&&/^\d{4}-\d\d-\d\d$/.test(p.to)&&p.to>=p.from)}:null}
-function tankClean(o){o=o||{};const C=o.caps||{},c=l=>({AS:num((C[l]||{}).AS),DH:num((C[l]||{}).DH)});return{capAS:num(o.capAS),capDH:num(o.capDH),caps:{1:c(1),2:c(2)},pct:num(o.pct),levels:(Array.isArray(o.levels)?o.levels:[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r.t)&&num(r.L)>=0&&num(r.L)!=null).map(r=>({st:r.st,t:r.t,L:num(r.L),...(num(r.to)>num(r.L)?{to:num(r.to)}:{}),...(isLn(r.line)?{line:r.line}:{})}))}}
+function tankClean(o){o=o||{};const C=o.caps||{},c=l=>({AS:num((C[l]||{}).AS),DH:num((C[l]||{}).DH)});return{capAS:num(o.capAS),capDH:num(o.capDH),caps:{1:c(1),2:c(2)},pct:num(o.pct),levels:(Array.isArray(o.levels)?o.levels:[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r.t)&&num(r.L)>=0&&num(r.L)!=null).map(r=>({st:r.st,t:r.t,L:num(r.L),...(num(r.to)>num(r.L)?{to:num(r.to)}:{}),...(isLn(r.line)?{line:r.line}:{})})),
+  transfers:(Array.isArray(o.transfers)?o.transfers:[]).filter(r=>r&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r.t)&&num(r.L)>0&&[r.a,r.b].every(x=>/^(AS|DH)\|[12]$/.test(x))&&r.a!==r.b).map(r=>({t:r.t,a:r.a,b:r.b,L:num(r.L)}))}}
+// DRA moved between tanks, a = from, b = to as "AS|1". Litres gained (+) or lost (−) by the tank of the line in view from time a up to, not including, time b
+const netT=(st,a,b)=>TNK.transfers.reduce((s,r)=>{const t=skT(r.t),k=st+"|"+LN;return t>=a&&t<b?s+(r.b===k?r.L:r.a===k?-r.L:0):s},0);
+// the same between stations, both lines: [{t,q}] for one station
+const movedT=st=>{const f=firstT();return f==null||!canInv()?[]:TNK.transfers.filter(r=>r.a.slice(0,2)!==r.b.slice(0,2)&&skT(r.t)>=f).map(r=>({t:skT(r.t),q:r.b.slice(0,2)===st?r.L:-r.L})).sort((x,y)=>x.t-y.t)};
 const capOf=(st,l)=>TNK.caps[l][st]??(l===oldLine()?TNK["cap"+st]:null),lvls=st=>TNK.levels.filter(r=>r.st===st&&lineOf(r)===LN);// full level of a tank, typed levels of the line in view
 // use since a tank reading (time ta, level La) up to now: between typed levels it is the measured fall, spread over the logged injection; after the last one it is the logged rate
 function useSince(st,k,ta,La,now){
   const P=[],lg=(a,b)=>planAt(k,b).L-planAt(k,a).L,cuts=(a,b)=>INVR.map(r=>r.x.t).filter(t=>t>a&&t<b);let t=ta,L=La,C=0,last=null;
   for(const r of lvls(st).filter(r=>skT(r.t)>ta&&skT(r.t)<=now+6e4).sort((a,b)=>a.t<b.t?-1:1)){
-    const e=skT(r.t),l=lg(t,e),fall=L-r.L,use=fall>=0?fall:l;// a level that rose with no refill entered: a refill is assumed and the logged use kept
+    const e=skT(r.t),l=lg(t,e),fall=L+netT(st,t,e)-r.L,use=fall>=0?fall:l;// a level that rose with no refill entered: a refill is assumed and the logged use kept
     for(const c of cuts(t,e))P.push([c,C+use*(l>0?lg(t,c)/l:(c-t)/(e-t))]);
     last={use,log:l,h:(e-t)/36e5,rise:fall<0};C+=use;P.push([e,C]);t=e;L=r.to??r.L}
   if(now>t){for(const c of [...cuts(t,now),now])P.push([c,C+lg(t,c)])}
@@ -1028,7 +1036,7 @@ function shipList(now,F){
   return PLN.ships.map((x,i)=>{const done=x.status==="Delivered",q=num(x.qty),plan=isFinite(noon(x.eta))?noon(x.eta):noon(x.po)+(num(i?S.lead:S.lead1)||0)*DAYMS;if(!isFinite(plan)||!(q>0))return null;
     const w=x.st==="AS"?1:x.st==="DH"?0:f;return{t:done?Math.min(plan,now):Math.max(plan,now),plan,done,late:!done&&dKey(plan)<dKey(now),gal:q,ref:String(x.ref||""),AS:q*GAL*w,DH:q*GAL*(1-w)}}).filter(Boolean).sort((a,b)=>a.t-b.t)}
 // litres delivered to a station from the first log entry up to time t; earlier deliveries are taken as part of the opening stock
-const dlvd=(st,t)=>{const f=firstT();return f==null||!PLN?0:shipList(Date.now()).reduce((s,x)=>s+(x.done&&x.plan>f&&x.t<=t?x[st]:0),0)};
+const dlvd=(st,t)=>{const f=firstT();return movedT(st).reduce((s,x)=>s+(x.t<=t?x.q:0),0)+(f==null||!PLN?0:shipList(Date.now()).reduce((s,x)=>s+(x.done&&x.plan>f&&x.t<=t?x[st]:0),0))};
 const nL=v=>Math.round(v).toLocaleString("en-US"),dY=t=>{const d=new Date(t);return`${d.getDate()} ${MON[d.getMonth()]}`+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"")},dT=t=>dY(t)+" "+pad(new Date(t).getHours())+":"+pad(new Date(t).getMinutes()),
   inT=ms=>ms<36e5?"within the hour":ms<72*36e5?`in ${Math.round(ms/36e5)} hours`:`in ${Math.floor(ms/DAYMS)} days`;
 function drawStatus(){
@@ -1041,12 +1049,13 @@ function drawStatus(){
     const Ls=LINES.map(l=>withLine(l,()=>{
       const P=LV[l].P[st],used=cumAt(P,now),z=lst[l];
       const rd=[...(own&&SKID?SKID[st].map(r=>[skT(r.t),r.tank]):[]),...(own?lvls(st).flatMap(r=>[[skT(r.t),r.L],...(r.to!=null?[[skT(r.t),r.to]]:[])]):[])].sort((a,b)=>a[0]-b[0]),an=rd[rd.length-1]||null;
-      const lv=an?Math.max(0,an[1]-(INVR?Math.max(0,planAt(k,Math.max(now,an[0])).L-planAt(k,an[0]).L):0)):null,s0=own&&SKID&&SKID.start&&SKID.start[st],hi=Math.max(0,...rd.map(r=>r[1]),s0?s0.tank:0),cap=capOf(st,l),full=cap>0?cap:hi;
-      return{ln:l,P,used,rd,an,lv,full,min:full*pct0/100,cap:cap>0,r:G[l][k],ppm:z?(k==="A"?z.x.ca:z.x.cd):0,d24:used-cumAt(P,now-DAYMS),tu:testUse(P,now),col:l==="1"?`color-mix(in srgb,${col} 55%,var(--ink))`:col}}));
-    const P=sumP(Ls.map(x=>x.P)),used=cumAt(P,now),dl=own?SH.filter(x=>x.done&&T0!=null&&x.plan>T0&&x[st]>0):[],open=stk[st]==null?null:stk[st]+dl.reduce((s,x)=>s+x[st],0),arr=EX.filter(x=>x[st]>0).map(x=>({t:x.t,q:x[st],x})),left=open==null?null:Math.max(0,open-used),
+      const lv=an?Math.max(0,an[1]-(INVR?Math.max(0,planAt(k,Math.max(now,an[0])).L-planAt(k,an[0]).L):0)+netT(st,an[0],now+1)):null,s0=own&&SKID&&SKID.start&&SKID.start[st],hi=Math.max(0,lv||0,...rd.map(r=>r[1]),s0?s0.tank:0),cap=capOf(st,l),full=cap>0?cap:hi;
+      const hs=[];rd.forEach((r,i)=>{hs.push(r);const n=rd[i+1],e=n?n[0]:now+1;for(const x of TNK.transfers.filter(x=>[x.a,x.b].includes(st+"|"+l)&&skT(x.t)>=r[0]&&skT(x.t)<e).sort((a,b)=>a.t<b.t?-1:1)){const t=skT(x.t),v=Math.max(0,r[1]-(cumAt(P,t)-cumAt(P,r[0]))+netT(st,r[0],t)),q=x.b===st+"|"+l?x.L:-x.L;if(hs[hs.length-1][0]<t)hs.push([t,v]);hs.push([t,Math.max(0,hs[hs.length-1][1]+q)])}});
+      return{ln:l,P,used,rd,hs,an,lv,full,min:full*pct0/100,cap:cap>0,r:G[l][k],ppm:z?(k==="A"?z.x.ca:z.x.cd):0,d24:used-cumAt(P,now-DAYMS),tu:testUse(P,now),col:l==="1"?`color-mix(in srgb,${col} 55%,var(--ink))`:col}}));
+    const P=sumP(Ls.map(x=>x.P)),used=cumAt(P,now),dl=own?SH.filter(x=>x.done&&T0!=null&&x.plan>T0&&x[st]>0):[],mv=movedT(st).filter(x=>x.t<=now),open=stk[st]==null?null:stk[st]+dl.reduce((s,x)=>s+x[st],0)+mv.reduce((s,x)=>s+x.q,0),arr=EX.filter(x=>x[st]>0).map(x=>({t:x.t,q:x[st],x})),left=open==null?null:Math.max(0,open-used),
       run=runOn(k,F.steps,Ls.map(x=>({ln:x.ln,lv:x.full>0?x.lv:null,full:x.full,min:x.min})),left,arr);
     Ls.forEach((x,i)=>x.run=run.X[i]);
-    return{st,nm,col,k,P,used,L:Ls,left,out:left==null?null:Math.max(0,left-Ls.reduce((s,x)=>s+(x.lv||0),0)),open,base:stk[st],dl,arr,tu:Ls.reduce((s,x)=>s+x.tu,0),run}});
+    return{st,nm,col,k,P,used,L:Ls,left,out:left==null?null:Math.max(0,left-Ls.reduce((s,x)=>s+(x.lv||0),0)),open,base:stk[st],dl,mv,arr,tu:Ls.reduce((s,x)=>s+x.tu,0),run}});
   STS={D,F,now,EX};
   {const z=LINES.filter(l=>lst[l]).map(l=>`Line ${l} ${rid(lst[l].x.e)}, ${dT(lst[l].x.t)}`);$("invAs").textContent=z.length?`As of ${dT(now)}, from the last log ${z.length>1?"entries":"entry"} (${z.join("; ")})`:"No DRA entries logged yet"}
   // notices
@@ -1072,7 +1081,7 @@ function drawStatus(){
   // station cards
   const row=(l,x)=>`<dt>${l}</dt><dd>${x}</dd>`;
   $("invSt").innerHTML=D.map(d=>`<div class="loc"><h3><i style="background:${d.col}"></i>${d.nm}</h3>
-    <div class="stb">${d.open==null?`<b>Station stock not set</b> <span>enter the opening stock in Set-up</span>`:`<b>Station stock ${nL(d.left)} L</b> <span>(${nL(d.left/GAL)} gal) of ${nL(d.open)} L at the start${d.dl.length?" and delivered since":""}, tanks included, shared by both lines; ${d.run.out!=null?`lasts to ${dY(d.run.out)}`:"lasts beyond "+dY(F.end-1)}</span><div><i style="width:${(d.open>0?Math.min(1,d.left/d.open)*100:0).toFixed(1)}%;background:${d.col}"></i></div>`}</div>
+    <div class="stb">${d.open==null?`<b>Station stock not set</b> <span>enter the opening stock in Set-up</span>`:`<b>Station stock ${nL(d.left)} L</b> <span>(${nL(d.left/GAL)} gal) of ${nL(d.open)} L at the start${d.dl.length?" and delivered since":""}${d.mv.length?", with transfers between stations":""}, tanks included, shared by both lines; ${d.run.out!=null?`lasts to ${dY(d.run.out)}`:"lasts beyond "+dY(F.end-1)}</span><div><i style="width:${(d.open>0?Math.min(1,d.left/d.open)*100:0).toFixed(1)}%;background:${d.col}"></i></div>`}</div>
     ${d.L.map(x=>{const tk=own&&x.lv!=null&&x.full>0,p=tk?Math.min(1,x.lv/x.full):0,y=v=>12+148*(1-v),R=x.run.R[0],id=d.st+x.ln;
     return`<div class="stc"><h3>Line ${x.ln}</h3><svg viewBox="0 0 104 172" role="img" aria-label="${d.nm}, Line ${x.ln}: ${tk?Math.round(p*100)+"% full":"no tank level read"}"><defs><clipPath id="tk${id}"><rect x="3" y="12" width="66" height="148" rx="12"/></clipPath></defs><rect x="3" y="12" width="66" height="148" rx="12" fill="var(--plane)"/>${tk?`<rect x="0" y="${y(p).toFixed(1)}" width="72" height="${(148*p+2).toFixed(1)}" fill="${d.col}" clip-path="url(#tk${id})"/>`:""}<rect x="3" y="12" width="66" height="148" rx="12" fill="none" stroke="var(--mute)" stroke-width="1.5"${tk?"":' stroke-dasharray="4 4"'}/>${tk?`<line x1="3" x2="74" y1="${y(x.min/x.full)}" y2="${y(x.min/x.full)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/><text x="77" y="${y(x.min/x.full)+4}">${pct0}%</text><text x="77" y="${Math.min(Math.max(y(p)+4,22),y(x.min/x.full)-12)}" style="fill:var(--ink)">${Math.round(p*100)}%</text>`:""}</svg>
     <div><span class="note">${tk?"In the tank now, estimated":"Tank level"}</span><div class="q">${tk?`${nL(x.lv)} L <small>${nL(x.lv/GAL)} gal</small>`:"Not read"}</div>${tk?`<span class="note">last read ${nL(x.an[1])} L, ${dT(x.an[0])}; ${x.cap?"full":"highest read"} ${nL(x.full)} L</span>`:""}
@@ -1103,7 +1112,7 @@ function drawTr(){
   const clip=p=>{const o=cl(p),n=p[o.length];if(n&&o.length){const a=o[o.length-1];if(n[0]>a[0]&&t1>a[0])o.push([t1,a[1]+(n[1]-a[1])*(t1-a[0])/(n[0]-a[0])])}return o};
   let ser=[],bars=[],mx=1;
   if(v==="use"){for(let t=new Date(new Date(t0).setHours(0,0,0,0)).getTime();t<t1;t=nextDay(t)){const n=nextDay(t),o={t,n};for(const d of D){let past=t<now?cumAt(d.P,Math.min(n,now))-cumAt(d.P,t):0,fut=0;if(t1>now)for(const s of F.steps)if(s.t<n&&s.n>t)fut+=s[d.k]*(s.n-s.t)/36e5;o[d.k]=[past,fut]}bars.push(o);mx=Math.max(mx,o.A[0]+o.A[1]+o.D[0]+o.D[1])}}
-  else{ser=v==="tank"?D.flatMap(d=>d.L.filter(x=>x.rd.length).map(x=>({d:{col:x.col,nm:`${d.nm}, Line ${x.ln}`,R:x.run.R,full:x.full,min:x.min},h:[...x.rd,[now,x.lv]],f:clip(x.run.T)}))):D.map(d=>({d,h:d.left==null?[]:(()=>{const V=t=>d.base-cumAt(d.P,t)+d.dl.reduce((s,x)=>s+(x.t<t?x[d.st]:0),0);return[...d.P.map(p=>[p[0],Math.max(0,V(p[0]))]),...d.dl.flatMap(x=>[[x.t,Math.max(0,V(x.t))],[x.t,Math.max(0,V(x.t)+x[d.st])]]),[now,d.left]].sort((a,b)=>a[0]-b[0])})(),f:clip(d.run.S)}));mx=Math.max(1,...ser.flatMap(s=>[...s.h,...s.f].map(p=>p[1])))}
+  else{ser=v==="tank"?D.flatMap(d=>d.L.filter(x=>x.rd.length).map(x=>({d:{col:x.col,nm:`${d.nm}, Line ${x.ln}`,R:x.run.R,full:x.full,min:x.min},h:[...x.hs,[now,x.lv]],f:clip(x.run.T)}))):D.map(d=>({d,h:d.left==null?[]:(()=>{const V=t=>d.base-cumAt(d.P,t)+d.dl.reduce((s,x)=>s+(x.t<t?x[d.st]:0),0)+d.mv.reduce((s,x)=>s+(x.t<t?x.q:0),0);return[...d.P.map(p=>[p[0],Math.max(0,V(p[0]))]),...d.dl.flatMap(x=>[[x.t,Math.max(0,V(x.t))],[x.t,Math.max(0,V(x.t)+x[d.st])]]),...d.mv.flatMap(x=>[[x.t,Math.max(0,V(x.t))],[x.t,Math.max(0,V(x.t)+x.q)]]),[now,d.left]].sort((a,b)=>a[0]-b[0])})(),f:clip(d.run.S)}));mx=Math.max(1,...ser.flatMap(s=>[...s.h,...s.f].map(p=>p[1])))}
   const m=Math.pow(10,Math.floor(Math.log10(mx))),sp=mx/m>5?2*m:mx/m>2?m:m/2,ym=Math.ceil(mx/sp)*sp,a0=v==="use"&&bars.length?bars[0].t:t0,a1=v==="use"&&bars.length?bars[bars.length-1].n:t1,X=t=>l+(W-l-Rm)*(t-a0)/(a1-a0),Y=q=>T+(H-T-B)*(1-q/ym);
   $("trT").textContent={tank:"DRA in each skid tank",stock:"DRA stock at each station, tank included",use:"DRA injected per day, both lines, stations stacked"}[v]+" (litres left, gallons right)";
   let g="";for(let q=0;q<=ym+1e-9;q+=sp)g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(q)+4}" text-anchor="end">${nL(q)}</text><text x="${W-Rm+6}" y="${Y(q)+4}">${nL(q/GAL)}</text>`;
@@ -1112,7 +1121,7 @@ function drawTr(){
   else{const pl=(p,c,d)=>p.length<2?"":`<polyline fill="none" stroke="${c}" stroke-width="${d?1.8:2.6}" stroke-linejoin="round"${d?' stroke-dasharray="6 4"':""} points="${p.map(a=>X(a[0]).toFixed(1)+","+Y(a[1]).toFixed(1)).join(" ")}"/>`;
     for(const s of ser)g+=pl(s.h,s.d.col)+(t1>now?pl(s.f,s.d.col,1):"");
     if(v==="tank"&&t1>now)for(const s of ser)for(const r of s.d.R)if(r.t<=t1)g+=`<circle cx="${X(r.t).toFixed(1)}" cy="${Y(r.lv).toFixed(1)}" r="4" fill="${s.d.col}" stroke="var(--bg)" stroke-width="2"/>`;
-    if(v==="tank"){const ms=[];for(const q of ser.filter(s=>s.d.full>0).map(s=>s.d.min))if(ms.every(m=>Math.abs(m-q)>=ym*.03))ms.push(q);for(const q of ms)g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="2 4"/><text x="${l+4}" y="${Y(q)+15}">refill level, ${Math.max(MINP,TNK.pct??MINP)}%</text>`}}
+    if(v==="tank"){const ms=[];for(const q of ser.filter(s=>s.d.full>0).map(s=>s.d.min))if(ms.every(m=>Math.abs(m-q)>=ym*.03))ms.push(q);ms.sort((a,b)=>a-b);let ly=1e9;for(const q of ms){g+=`<line x1="${l}" x2="${W-Rm}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="2 4"/>`;if(ly-Y(q)>=16){g+=`<text x="${l+4}" y="${Y(q)+15}">refill level, ${Math.max(MINP,TNK.pct??MINP)}%</text>`;ly=Y(q)}}}}
   const sv=v==="stock"?[...new Set([...D.flatMap(d=>d.dl),...STS.EX])].filter(x=>x.t>=a0&&x.t<=t1):[];let lx=t1>now?X(now)+20:-99;
   for(const x of sv){const px=X(x.t),tx=`${nL(x.gal)} gal`,w=tx.length*3.4;g+=`<line x1="${px}" x2="${px}" y1="${T-2}" y2="${H-B}" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="2 3"/><path d="M${px-5},${T-7}h10l-5,7z" fill="var(--ink)"/>`;if(px-w>lx+6&&px+w<W){g+=`<text x="${px}" y="${T-11}" text-anchor="middle" style="fill:var(--ink)">${tx}</text>`;lx=px+w}}
   if(t1>now)g+=`<line x1="${X(now)}" x2="${X(now)}" y1="${T-4}" y2="${H-B}" stroke="var(--ink)" stroke-width="1.2"/><text x="${X(now)}" y="${T-9}" text-anchor="middle" style="fill:var(--ink)">now</text>`;
@@ -1126,9 +1135,28 @@ function drawTr(){
 }
 // ---------- hand-entered tank levels and refill settings (owner only)
 function tankForm(){
+  tfList();
   const f=$("tkCF");if(!f.contains(document.activeElement)){for(const l of LINES)for(const st of ["AS","DH"])$("tkC"+l+st).value=capOf(st,l)??"";$("tkP").value=TNK.pct??""}
   if(!$("tkT").value)$("tkT").value=nowLocal().join("T");
   $("tkList").innerHTML=[...TNK.levels].sort((a,b)=>a.t<b.t?1:-1).slice(0,8).map(r=>`<div class="mem"><span>${r.st==="AS"?"Ain Sukhna":"Dahshour"}, Line ${lineOf(r)} · ${nL(r.L)} L${r.to!=null?` → ${nL(r.to)} L, refilled`:""} · ${dT(skT(r.t))}</span><button class="sec" type="button" data-tk="${r.st}|${r.t}|${lineOf(r)}">Remove</button></div>`).join("")}
+const tkNm=x=>`${x.slice(0,2)==="AS"?"Ain Sukhna":"Dahshour"}, Line ${x.slice(3)}`;
+function tfList(){if(!$("tfT").value)$("tfT").value=nowLocal().join("T");$("tfList").innerHTML=TNK.transfers.map((r,i)=>[r,i]).sort((x,y)=>x[0].t<y[0].t?1:-1).slice(0,8).map(([r])=>`<div class="mem" style="max-width:640px"><span>${tkNm(r.a)} → ${tkNm(r.b)} · ${nL(r.L)} L <small class="g" style="display:inline">${nL(r.L/GAL)} gal</small> · ${dT(skT(r.t))}</span><button class="sec" type="button" data-tf="${r.t}|${r.a}|${r.b}|${r.L}">Remove</button></div>`).join("")}
+// estimated level of a tank at a time, null when no level was read before it
+function lvlAt(x,t){const D=STS&&STS.D.find(d=>d.st===x.slice(0,2)),c=D&&D.L.find(l=>l.ln===x.slice(3));if(!c)return null;let h=null;for(const p of c.hs)if(p[0]<=t)h=p;return h?Math.max(0,h[1]-(cumAt(c.P,t)-cumAt(c.P,h[0]))):null}
+$("tfB").value="AS|2";
+$("trGo").onclick=()=>{$("tkD").open=true;$("tfT").value=nowLocal().join("T");$("tfF").scrollIntoView({block:"center"});$("tfL").focus({preventScroll:true})};
+let tfBusy=false;
+$("tfF").addEventListener("submit",async e=>{e.preventDefault();if(tfBusy)return;const m=$("tfM"),a=$("tfA").value,b=$("tfB").value,t=$("tfT").value.slice(0,16),L=num($("tfL").value);
+  if(a===b){m.textContent="Choose two different tanks.";return}if(!t||!(L>0)){m.textContent="Enter the date, time and quantity in litres.";return}if(skT(t)>Date.now()+3e5){m.textContent="The time is in the future.";return}
+  if(TNK.transfers.some(r=>r.t===t&&r.a===a&&r.b===b)){m.textContent="This transfer is already saved. Remove it first to change the quantity.";return}
+  const va=lvlAt(a,skT(t)),vb=lvlAt(b,skT(t)),cb=capOf(b.slice(0,2),b.slice(3));
+  if(va!=null&&L>va*1.05){m.textContent=`${tkNm(a)} held only about ${nL(va)} L then. Check the quantity, or record its level first.`;return}
+  if(vb!=null&&cb>0&&vb+L>cb*1.05){m.textContent=`That would put ${tkNm(b)} above its full level of ${nL(cb)} L. Check the quantity and the full level.`;return}
+  const dup=TNK.levels.find(r=>r.to!=null&&r.st+"|"+lineOf(r)===b&&Math.abs(skT(r.t)-skT(t))<=6*36e5&&Math.abs(r.to-r.L-L)<=Math.max(50,L*.1));
+  if(dup){m.textContent=`${tkNm(b)} already has a refill of ${nL(dup.to-dup.L)} L at ${dT(skT(dup.t))}. If that is this transfer, remove it from the list above and enter only the level before.`;return}
+  tfBusy=true;m.textContent="Saving…";try{await tankSave(n=>{n.transfers.push({t,a,b,L});n.transfers.sort((x,y)=>x.t<y.t?-1:1)});$("tfL").value="";m.textContent=`Saved: ${nL(L)} L from ${tkNm(a)} to ${tkNm(b)}. Consumption is not changed by it.`}catch(x){m.textContent="Not saved: "+x.message}finally{tfBusy=false}});
+$("tfList").addEventListener("click",async e=>{const b=e.target.closest("button[data-tf]");if(!b)return;if(!b.dataset.arm){b.dataset.arm=1;b.textContent="Confirm remove";b.style.color="var(--bad)";return}const [t,x,ln,y,l2,q]=b.dataset.tf.split("|"),f=x+"|"+ln,g=y+"|"+l2;
+  try{await tankSave(n=>{const i=n.transfers.findIndex(r=>r.t===t&&r.a===f&&r.b===g&&r.L===+q);if(i>=0)n.transfers.splice(i,1)});$("tfM").textContent="Transfer removed."}catch(z){$("tfM").textContent="Not removed: "+z.message}});
 // what a typed level did to the use since the reading before it
 function useNote(st,t){
   if(!INVR)return"";const e=skT(t),k=st==="AS"?"A":"D",R=SKID?SKID[st]:null,b=R&&R[R.length-1];
@@ -1168,7 +1196,7 @@ function skidClean(o){
   if(!o||o.app!=="dra-skid-readings"||!Array.isArray(o.AS)||!Array.isArray(o.DH))throw new Error("it is not a skid readings file");
   const T=/^\d{4}-\d\d-\d\dT\d\d:\d\d$/,rd=a=>a.filter(r=>r&&T.test(r.t)&&num(r.tank)!=null).map(r=>({t:r.t,set:num(r.set),tot:num(r.tot),tank:num(r.tank)})).sort((a,b)=>a.t<b.t?-1:1);
   const s={app:o.app,version:1,saved:String(o.saved||""),allowGal:num(o.allowGal),AS:rd(o.AS),DH:rd(o.DH),start:Object.fromEntries(["AS","DH"].filter(k=>o.start&&o.start[k]&&T.test(o.start[k].t)&&num(o.start[k].tank)!=null).map(k=>[k,{t:o.start[k].t,tank:num(o.start[k].tank),added:num(o.start[k].added)||0}])),
-    refills:(o.refills||[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&T.test(r.from)&&T.test(r.to)&&num(r.L)>0).map(r=>({st:r.st,from:r.from,to:r.to,L:num(r.L)})),
+    refills:(o.refills||[]).filter(r=>r&&(r.st==="AS"||r.st==="DH")&&T.test(r.from)&&T.test(r.to)&&num(r.L)>0).map(r=>({st:r.st,from:r.from,to:r.to,L:num(r.L),...(num(r.x)?{x:num(r.x)}:{})})),
     outcomes:(o.outcomes||[]).map(r=>({name:String(r.name||""),from:String(r.from||""),to:String(r.to||""),q:num(r.q),gain:num(r.gain),dr1:num(r.dr1),dr2:num(r.dr2),dr:num(r.dr),note:String(r.note||"")}))};
   if(s.AS.length<2||s.DH.length<2)throw new Error("each station needs at least two readings");
   return s}
@@ -1182,13 +1210,13 @@ async function skidSave(make){// make(all saved readings) → the new ones; star
 const skT=s=>new Date(s).getTime(),skidEnd=s=>[s.AS,s.DH].map(a=>a[a.length-1].t).sort().pop();
 // planned litres (k = "A" or "D") and pumped m³ up to time t, from the rows of the inventory table
 function planAt(k,t){let r=null;for(const x of INVR){if(x.x.t<=t)r=x;else break}if(!r)return{L:0,V:0};const h=Math.max(0,(t-r.x.t)/3.6e6);return{L:r[k==="A"?"a0":"d0"]+r[k==="A"?"rA":"rD"]*h,V:r.x.V+r.x.q*h}}
-function skidSeries(st){const R=SKID[st],f=R[0],rf=SKID.refills.filter(x=>x.st===st);let tb=0,lt=f.tot,pv=null;
+function skidSeries(st){const R=SKID[st],f=R[0],rf=SKID.refills.filter(x=>x.st===st).map(x=>({...x,L:Math.max(0,x.L-(netT(st,skT(x.from),skT(x.to))-(x.x||0)))}));let tb=0,lt=f.tot,pv=null;
   // use between two readings = fall in tank level + refills ending in between; a level that rose with no refill entered to explain it counts the setpoint × hours instead
-  return R.map(r=>{if(r.tot!=null)lt=r.tot;if(pv){const d=pv.tank-r.tank+rf.reduce((s,x)=>s+(x.to>pv.t&&x.to<=r.t?x.L:0),0),h=Math.max(0,(skT(r.t)-skT(pv.t))/36e5);tb+=d>=0?d:Math.max(0,num(pv.set)||0)*h}pv=r;return{t:skT(r.t),set:r.set,tank:r.tank,used:tb,tot:lt!=null&&f.tot!=null?lt-f.tot:null}})}
+  return R.map(r=>{if(r.tot!=null)lt=r.tot;if(pv){const d=pv.tank-r.tank+netT(st,skT(pv.t),skT(r.t))+rf.reduce((s,x)=>s+(x.to>pv.t&&x.to<=r.t?x.L:0),0),h=Math.max(0,(skT(r.t)-skT(pv.t))/36e5);tb+=d>=0?d:Math.max(0,num(pv.set)||0)*h}pv=r;return{t:skT(r.t),set:r.set,tank:r.tank,used:tb,tot:lt!=null&&f.tot!=null?lt-f.tot:null}})}
 function skidSteps(S){const o=[];let i=0;while(i<S.length){let j=i;while(j+1<S.length&&S[j+1].set===S[i].set)j++;if(o.length)o.push({chg:true,a:S[i-1],b:S[i]});if(j>i)o.push({set:S[i].set,a:S[i],b:S[j]});i=j+1}return o}
 // actual use of the line in view: before the first skid reading, measured, and since the last one
 function calcAct(now){const ACT={},parts={};
-  for(const [st,,,,k] of SKST){const S=skidSeries(st),a=S[0],b=S[S.length-1],ac=b.used-a.used,sb0=(SKID.start||{})[st],sm=sb0&&sb0.tank+sb0.added-a.tank>=0&&skT(sb0.t)<a.t,pre=sm?sb0.tank+sb0.added-a.tank:planAt(k,a.t).L,ch=useSince(st,k,b.t,b.tank,now);
+  for(const [st,,,,k] of SKST){const S=skidSeries(st),a=S[0],b=S[S.length-1],ac=b.used-a.used,sb0=(SKID.start||{})[st],mv=sb0?netT(st,skT(sb0.t),a.t):0,sm=sb0&&sb0.tank+sb0.added+mv-a.tank>=0&&skT(sb0.t)<a.t,pre=sm?sb0.tank+sb0.added+mv-a.tank:planAt(k,a.t).L,ch=useSince(st,k,b.t,b.tank,now);
     ACT[st]=[[Math.min(a.t,INVR[0].x.t,sm?skT(sb0.t):Infinity),0],...S.map(r=>[r.t,pre+r.used]),...ch.P.map(p=>[p[0],pre+ac+p[1]])];parts[st]={S,sb0,sm,pre,post:ch.C}}
   return{ACT,parts}}
 function drawAct(){
@@ -1227,7 +1255,7 @@ function drawAct(){
   const oh=["Dose","Readings used","Flow m³/h","Flow vs baseline","DR AS→DH","DR DH→SK","DR whole line"],wn=r=>r.from&&r.to?df(skT(r.from))+" – "+df(skT(r.to)):"–",gn=r=>r.gain==null?"–":(r.gain>=0?"+":"−")+pq(Math.abs(r.gain));
   $("actO").innerHTML=`<thead><tr>${oh.map(h=>`<th>${h}</th>`).join("")}<th style="text-align:left">Note</th></tr></thead><tbody>${O.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${wn(r)}</td><td>${r.q==null?"–":Math.round(r.q).toLocaleString("en-US")}</td><td>${gn(r)}</td><td>${pq(r.dr1)}</td><td>${pq(r.dr2)}</td><td><b>${pq(r.dr)}</b></td><td class="w">${esc(r.note)}</td></tr>`).join("")}</tbody>`;
   $("actOC").innerHTML=O.map(r=>`<div class="card"><div class="t"><span>${esc(r.name)}</span><small>${wn(r)}</small></div><div class="kv">${kv("Flow m³/h",r.q==null?"–":Math.round(r.q).toLocaleString("en-US"))}${kv("Flow vs baseline",gn(r))}${kv("DR whole line",pq(r.dr))}${kv("DR AS→DH",pq(r.dr1))}${kv("DR DH→SK",pq(r.dr2))}</div>${r.note?`<div class="m" style="margin:8px 0 0">${esc(r.note)}</div>`:""}</div>`).join("");
-  $("actN").textContent="Actual use is the fall in the skid tank level with refills added back"+(SKID.refills.length?` (${SKID.refills.map(r=>`${r.st==="AS"?"Ain Sukhna":"Dahshour"} ${Math.round(r.L).toLocaleString("en-US")} L on ${df(skT(r.to))}`).join("; ")})`:"")+". Planned use is the logged injection rate over the same hours. Both ppm figures use the logged line flow. Remaining by actual use and the trial allowance also count the hours before the first and after the last skid reading, as set out in the first table; tank levels entered by hand after the last skid reading count as measured use.";
+  $("actN").textContent="Actual use is the fall in the skid tank level with refills added back and transfers between tanks left out"+(SKID.refills.length?` (${SKID.refills.map(r=>`${r.st==="AS"?"Ain Sukhna":"Dahshour"} ${Math.round(r.L).toLocaleString("en-US")} L on ${df(skT(r.to))}`).join("; ")})`:"")+". Planned use is the logged injection rate over the same hours. Both ppm figures use the logged line flow. Remaining by actual use and the trial allowance also count the hours before the first and after the last skid reading, as set out in the first table; tank levels entered by hand after the last skid reading count as measured use.";
   drawTrend(ser);
   // cumulative use, planned (dashed) and actual (solid)
   const svg=$("actS"),W=svg.clientWidth||800,H=240,l=64,Rm=64,T=12,B=28,t0=Math.min(...ser.map(s=>s.pl[0][0])),t1=Math.max(...ser.map(s=>s.pl[s.pl.length-1][0])),mx=Math.max(1,...ser.flatMap(s=>[...s.pl,...s.ac].map(p=>p[1]))),m=Math.pow(10,Math.floor(Math.log10(mx))),sp=mx/m>5?2*m:mx/m>2?m:m/2,ym=Math.ceil(mx/sp)*sp,X=t=>l+(W-l-Rm)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-v/ym);
@@ -1336,8 +1364,8 @@ function xlMerge(base){// → {s: the readings to save, st: counts per file, sli
     for(const x of xlSlips(A)){if(!x.r.nw)continue;slips.push(`${nm}, Line ${LN}, ${dT(x.r.at)}: ${x.k==="tank"?"tank level":"totalizer"} ${nL(x.r[x.k])} L`);const [i,w,only]=x.r.by;if(x.k==="tank"){x.r.drop=1;st[i][w]--}else{x.r.tot=null;if(only){st[i][w]--;st[i].same++}}}// a left-out reading is not counted, so importing the file again finds nothing new
     A=A.filter(r=>!r.drop);
     // refills between two readings: the rise plus what was used meanwhile, by the totalizer scaled to the tank
-    const iv=A.slice(1).map((r,i)=>{const p=A[i],dv=r.tot!=null&&p.tot!=null&&r.tot>=p.tot?r.tot-p.tot:null;return{p,r,dl:r.tank-p.tank,dv}}).map(x=>({...x,f:x.dl>XFILL||x.dv!=null&&x.dl+x.dv>XFILL})),q=iv.filter(x=>!x.f&&x.dv>0),vt=q.reduce((a,x)=>a+x.dv,0),kf=vt>0?q.reduce((a,x)=>a-x.dl,0)/vt:1;
-    for(const x of iv)if(x.f&&(x.p.nw||x.r.nw)&&!s.refills.some(y=>y.st===S&&y.to>x.p.t&&y.to<=x.r.t)){const L=Math.round(x.dl+(x.dv!=null?x.dv*kf:(x.p.set||0)*(x.r.at-x.p.at)/36e5));if(L>0){s.refills.push({st:S,from:x.p.t,to:x.r.t,L});fills.push(`${nm}, Line ${LN}, ${dT(x.r.at)}: about ${nL(L)} L`)}}
+    const iv=A.slice(1).map((r,i)=>{const p=A[i],dv=r.tot!=null&&p.tot!=null&&r.tot>=p.tot?r.tot-p.tot:null;const x=netT(S,p.at,r.at);return{p,r,x,dl:r.tank-p.tank-x,dv}}).map(x=>({...x,f:x.dl>XFILL||x.dv!=null&&x.dl+x.dv>XFILL})),q=iv.filter(x=>!x.f&&x.dv>0),vt=q.reduce((a,x)=>a+x.dv,0),kf=vt>0?q.reduce((a,x)=>a-x.dl,0)/vt:1;
+    for(const x of iv)if(x.f&&(x.p.nw||x.r.nw)&&!s.refills.some(y=>y.st===S&&y.to>x.p.t&&y.to<=x.r.t)){const L=Math.round(x.dl+(x.dv!=null?x.dv*kf:(x.p.set||0)*(x.r.at-x.p.at)/36e5));if(L>0){s.refills.push({st:S,from:x.p.t,to:x.r.t,L,...(x.x?{x:x.x}:{})});fills.push(`${nm}, Line ${LN}, ${dT(x.r.at)}: about ${nL(L)} L`)}}
     s[S]=A.map(({t,set,tot,tank})=>({t,set,tot,tank}))}
   s.refills.sort((a,b)=>a.to<b.to?-1:1);s.saved=nowLocal().join("T");return{s,st,slips,fills,n:st.reduce((a,x)=>a+x.add+x.chg,0)}}
 // the line of each file: named in the file, else the one whose saved readings it repeats, else the line shown
