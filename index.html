@@ -619,6 +619,8 @@ const testLine=()=>{const m=/[12]/.exec(String(cfg.line??""));return m?m[0]:"2"}
 const lineOf=x=>x&&isLn(x.line)?x.line:oldLine();
 const setView=()=>{entries=ALLE.filter(e=>lineOf(e)===LN);SKID=skidIn(SKR,LN);INVR=LV[LN].INVR;ACT=LV[LN].ACT};
 const withLine=(l,fn)=>{const k=LN;if(l===k)return fn();const go=x=>{LN=x;setView();setTags()};go(l);try{return fn()}finally{go(k)}};
+// no Run ID set for the newer line: its use and stock start at its first measured DRA entry, so baselines and simulated logs before it are for comparison only (Infinity = no such entry yet)
+const autoStart=()=>LN===oldLine()?null:Math.min(Infinity,...entries.filter(e=>kindOf(e)==="dra"&&e.src!=="simulated").map(tOf).filter(t=>t!=null));
 const tlStart=()=>String((LN===oldLine()?cfg.tlstart||"DRA-3":cfg.tlstart1)||"").trim();
 function setLine(l){if(l!==LN){LN=l;selId=null;TL.auto=true;stopTL()}lnPick=true;try{localStorage.setItem("dra.ln",l)}catch(e){}setView();render()}
 document.addEventListener("click",ev=>{const b=ev.target.closest("button[data-ln]");if(b)setLine(b.dataset.ln)});
@@ -840,7 +842,7 @@ const TL={t:null,t0:0,t1:0,play:false,last:0,auto:true};
 try{const v=localStorage.getItem("dra.tlsrc");if(v)$("tlSrc").value=v}catch(e){}
 function tlEvents(){
   const src=$("tlSrc").value;
-  const stL=tlStart(),stE=stL?(entries.find(e=>rid(e)===stL)||entries.find(e=>AUTO[e.id]===stL)):null,stT=stE?tOf(stE):null;
+  const stL=tlStart(),stE=stL?(entries.find(e=>rid(e)===stL)||entries.find(e=>AUTO[e.id]===stL)):null,stT=stE?tOf(stE):autoStart();
   const es=entries.filter(e=>src==="all"||(src==="simulated")===(e.src==="simulated")).map(e=>({e,t:tOf(e)})).filter(x=>x.t!=null&&(stT==null||x.t>=stT)).sort((a,b)=>a.t-b.t||a.e.n-b.e.n);
   const ev=[];let q=null,pa=0,pd=0;
   for(const {e,t} of es){
@@ -952,7 +954,7 @@ function drawInv(){
   if(!$("invT"))return;
   setView();rfSel("inv");const now=Date.now();LINES.forEach(l=>calcLine(l,now));const u=1,ul="L",fv=v=>v==null||!isFinite(v)?"–":`${Math.round(v).toLocaleString("en-US")} L<small class="g">${Math.round(v/GAL).toLocaleString("en-US")} gal</small>`,fr=v=>v==null||!isFinite(v)?"–":`${v.toFixed(1)} L/h<small class="g">${(v/GAL).toFixed(1)} gal/h</small>`;
   const gS=(g,l)=>num(g)!=null?num(g)*GAL:num(l),sA=gS(cfg.stockASg,cfg.stockAS),sD=gS(cfg.stockDHg,cfg.stockDH);
-  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry runs to now), using the same entries as the DRA filling plots (Line ${LN}, from ${tlStart()||"its first entry"} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow.${canInv()?" Between two tank readings the measured fall in level is used instead, spread over the runs in between by their logged injection; the rates shown stay as logged.":""} Remaining is the shared station stock after the use of both lines. Opening stocks are set in Set-up, in gallons.`;
+  $("invN").textContent=`Consumption = injection rate × time until the next entry (the last entry runs to now), using the same entries as the DRA filling plots (Line ${LN}, from ${tlStart()||"its first measured DRA entry"} onwards, ${$("tlSrc").value==="all"?"all":$("tlSrc").value} entries). Where no injection rate is logged it is worked out from ppm × flow.${canInv()?" Between two tank readings the measured fall in level is used instead, spread over the runs in between by their logged injection; the rates shown stay as logged.":""} Remaining is the shared station stock after the use of both lines. Opening stocks are set in Set-up, in gallons.`;
   if(!INVR){drawAct();$("invT").innerHTML="";$("invCards").innerHTML="";$("invN").textContent=`Appears once Line ${LN} DRA entries with flow, date and time are logged.`;drawStatus();return}
   const rows=INVR.map(r=>({...r}));drawAct();
   const TOT={AS:sumP(LINES.map(l=>LV[l].P.AS)),DH:sumP(LINES.map(l=>LV[l].P.DH))},rem=(st,k,t)=>st==null?null:st-cumAt(TOT[k],t)+dlvd(k,t);
@@ -1413,7 +1415,7 @@ document.addEventListener("touchstart",e=>{if(!e.target.closest("svg.chart"))hid
 const ro=new ResizeObserver(draw);ro.observe(svg);ro.observe(svh);ro.observe($("tl"));ro.observe($("cv0"));ro.observe($("tr"));
 
 // ---------- form
-function fillStartT(){const st=tlStart(),e=st?(entries.find(x=>rid(x)===st)||entries.find(x=>AUTO[x.id]===st)):null;return e?tOf(e):null}
+function fillStartT(){const st=tlStart(),e=st?(entries.find(x=>rid(x)===st)||entries.find(x=>AUTO[x.id]===st)):null;return e?tOf(e):autoStart()}
 function refOptions(cur){
   const m=mShort($("fMode").value||(editing?modeOf(editing):(sorted().length?modeOf(sorted()[sorted().length-1]):""))),dt=Date.parse(($("fDate").value||"9999-12-31")+"T"+($("fTime").value||"23:59")),st=fillStartT();
   const isRef=x=>kindOf(x)==="baseline"||(st!=null&&tOf(x)!=null&&tOf(x)<st);
@@ -1536,11 +1538,11 @@ function tpCheck(){// returns true when the periods can be saved
     R[i].querySelector(".err").textContent=m;if(m)bad=true;else h+=Math.max(0,Math.min(b,Date.now())-a)/36e5});
   if(!bad&&/^Not saved/.test($("cMsg").textContent))$("cMsg").textContent="";
   $("tpSum").classList.toggle("bad",bad);$("tpSum").textContent=!L.length?"No test periods: all DRA use counts as testing.":bad?"Correct the test periods before saving.":`${h.toFixed(1)} h of testing to date.${tpDirty?" Not saved yet.":""}`;return!bad}
-$("tpAdd").onclick=()=>{const s=fillStartT(),first=!$("tpList").children.length;tpDirty=true;$("tpList").append(tpRow({line:testLine(),from:first&&s!=null?tpLoc(s):""}));tpCheck()};
+$("tpAdd").onclick=()=>{const s=fillStartT(),first=!$("tpList").children.length;tpDirty=true;$("tpList").append(tpRow({line:testLine(),from:first&&s!=null&&isFinite(s)?tpLoc(s):""}));tpCheck()};
 $("tpList").addEventListener("click",ev=>{const b=ev.target.closest("[data-f=del]");if(!b)return;tpDirty=true;b.closest(".tpr").remove();tpCheck()});
 $("tpList").addEventListener("input",ev=>{const f=ev.target.dataset.f;if(!f)return;tpDirty=true;const r=ev.target.closest(".tpr"),q=k=>r.querySelector(`[data-f=${k}]`),a=q("from"),b=q("to"),h=q("hrs");
   if(f==="hrs"){const v=num(h.value);if(a.value)b.value=v>0?tpLoc(Math.round((new Date(a.value).getTime()+v*36e5)/6e4)*6e4):""}else if(f==="to"||f==="from")h.value=tpHrs(a.value,b.value);tpCheck()});
-function fillCfg(){tpFill();for(const [k,l,d] of [["tlstart",oldLine(),"DRA-3"],["tlstart1",othLn(oldLine()),"first entry"]])$("c_"+k).previousSibling.textContent=`Line ${l}: DRA filling plots and stock start at Run ID (blank = ${d})`;CFG.forEach(([k])=>{const el=$("c_"+k);if(document.activeElement!==el)el.value=cfg[k]??""})}
+function fillCfg(){tpFill();for(const [k,l,d] of [["tlstart",oldLine(),"DRA-3"],["tlstart1",othLn(oldLine()),"first measured DRA entry"]])$("c_"+k).previousSibling.textContent=`Line ${l}: DRA filling plots and stock start at Run ID (blank = ${d})`;CFG.forEach(([k])=>{const el=$("c_"+k);if(document.activeElement!==el)el.value=cfg[k]??""})}
 $("cf").addEventListener("submit",async ev=>{ev.preventDefault();if(!db)return;if(!tpCheck()){$("cMsg").textContent="Not saved: correct the test periods.";return}const o={oldline:oldLine()};CFG.forEach(([k,,t])=>{const v=$("c_"+k).value;o[k]=t==="number"?num(v):v});o.tests=tpRead().sort((a,b)=>a.from<b.from?-1:1);const wd=tpDirty;tpDirty=false;try{await db.doc("config/trial").set(o);tpFill();$("cMsg").textContent="Set-up saved"}catch(e){tpDirty=wd;$("cMsg").textContent="Could not save: "+(e.code||e.message)}});
 
 // ---------- Excel
