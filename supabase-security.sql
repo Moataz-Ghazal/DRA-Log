@@ -18,10 +18,19 @@ create policy "correct own entries" on public.dra_entries for update to authenti
   using (public.dra_access() = 'entry' and data->>'uid' = auth.uid()::text)
   with check (public.dra_access() = 'entry' and data->>'uid' = auth.uid()::text);
 
+-- earlier versions of two rules, replaced: changes to any entry are for Owner and Full; the planner table is for the owner only
+drop policy if exists "edit entries" on public.dra_entries;
+create policy "edit entries" on public.dra_entries for update to authenticated
+  using (public.dra_can_edit()) with check (public.dra_can_edit());
+drop policy if exists "full access plan" on public.dra_plan;
+drop policy if exists "owner plan" on public.dra_plan;
+create policy "owner plan" on public.dra_plan for all to authenticated
+  using (public.dra_is_owner()) with check (public.dra_is_owner());
+
 revoke all on public.dra_entries, public.dra_config, public.dra_plan, public.dra_owner, public.dra_members from anon;
 
 update public.dra_entries e set data = jsonb_set(e.data, '{by}', '"App Admin"')
   from public.dra_owner o join auth.users u on u.id = o.user_id
-  where lower(e.data->>'by') = lower(u.email);
+  where lower(e.data->>'by') = lower(u.email) or e.data->>'by' = 'Trial owner';
 
 select 'access rules tightened' as status;
