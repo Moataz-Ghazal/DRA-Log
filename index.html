@@ -1818,7 +1818,7 @@ function planRunsOf(){
   const P={A:useCurve("AS","A",now),D:useCurve("DH","D",now)};
   G.forEach((g,i)=>{for(const z of ["A","D"])g["L"+z]=cumAt(P[z],g.t1)-(i||hasT()?cumAt(P[z],g.t0):0);g.open=i===G.length-1&&testIx(now)>=0});
   const TS=tests(),nx=TS.find(x=>x.a>now);
-  return{segs:G,bases,now,src:$("tlSrc").value,hold:hasT()&&testIx(now)<0,next:nx?nx.a:null}}
+  return{segs:G,bases,now,src:$("tlSrc").value,hold:hasT()&&testIx(now)<0,next:nx?nx.a:null,periods:TS.map(x=>({a:x.a,b:isFinite(x.b)?x.b:null}))}}
 window.draTestPlanHost={
   runs:planRuns,onRuns:null,
   async load(){if(!navigator.onLine)throw{code:"offline"};if(!sb||!user||!canPlan())throw{code:"unavailable"};const r=await sb.from("dra_plan").select("data").eq("id","testplan").maybeSingle();if(r.error)throw{code:"unavailable"};return r.data?r.data.data:null},
