@@ -12,7 +12,7 @@ Web app for the DRA trial on the two SUMED pipelines. It runs on GitHub Pages fr
 
 ## Database scripts, in this order
 
-`supabase-setup.sql`, `supabase-roles.sql` (put the owner's email in first), `supabase-access-levels.sql`, `supabase-planner.sql`, `supabase-inventory.sql`, `supabase-security.sql`. After running an earlier script again, run all the later ones too.
+`supabase-setup.sql`, `supabase-roles.sql` (put the owner's email in first), `supabase-access-levels.sql`, `supabase-planner.sql`, `supabase-inventory.sql`, `supabase-security.sql`. After running an earlier script again, run all the later ones too. Then run `supabase-check.sql`: it changes nothing and lists anything that is not as it should be.
 
 ## Two pipelines
 

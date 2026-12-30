@@ -1550,7 +1550,7 @@ $("f").addEventListener("submit",async ev=>{
   const s=sorted(),n=editing?editing.n:(ALLE.length?Math.max(...ALLE.map(x=>x.n))+1:0),line=$("fLine").value;
   const kind=$("fKind").value;
   if(kind==="baseline"&&!$("fMode").value){flash("Choose the SUMED mode for this baseline.");$("fMode").focus();return}
-  const rec={n,line,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),label:(v=>v&&v!==$("fId").dataset.auto?v:"")($("fId").value.trim()),created:editing?editing.created||Date.now():Date.now(),by:editing?editing.by||"":(canPlan()?"App Admin":user?user.email:""),uid:editing?editing.uid||"":(myId||"")};
+  const rec={n,line,kind,src:$("fSrc").value,ref:kind==="dra"?$("fRef").value:"",date:$("fDate").value,time:$("fTime").value,status:$("fStat").value,q:num($("fQ").value),ppm:num($("fPpm").value),injg:fromU(num($("fInj").value)),ppm2:num($("fPpm2").value),injg2:fromU(num($("fInj2").value)),mode:$("fMode").value,crude:$("fCrude").value,...pumpVals(),p:PTS.map((p,i)=>num($("p"+i).value)),note:$("fNote").value.trim(),label:(v=>v&&v!==$("fId").dataset.auto?v:"")($("fId").value.trim()),created:editing?editing.created||Date.now():Date.now(),by:String((editing?editing.by:(canPlan()?"App Admin":user?user.email:""))||"").split("@")[0],uid:editing?editing.uid||"":(myId||"")};
   const nm=$("fId").value;
   saving=true;$("saveBtn").textContent="Saving…";
   try{const id=editing?editing.id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await db.doc("entries/"+id).set(rec);flash(`${nm} saved in Line ${line}`);closeForm();if(line!==LN)setLine(line);selId=id;render()}
@@ -1826,7 +1826,7 @@ window.draTestPlanHost={
 };
 addEventListener("online",()=>planPull&&planPull());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&planPull)planPull()});
 async function loadRole(){
-  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role);if(!canPlan())dropPlan(true)}}catch(e){}}
+  if(navigator.onLine){try{const r=await sb.rpc("dra_role");if(!r.error&&r.data){role=r.data==="viewer"?"view":r.data;lsSet("dra.role",role);if(role==="none"){store={entries:{},config:{}};queue.forEach(applyOp);persist();emit()}if(!canPlan())dropPlan(true)}}catch(e){}}
   applyRole();
 }
 function applyRole(){
