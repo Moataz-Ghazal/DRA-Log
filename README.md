@@ -18,7 +18,7 @@ Web app for the DRA trial on the two SUMED pipelines. It runs on GitHub Pages fr
 
 DRA moved between skid tanks is saved with the tank levels (`transfers`, from `a` to `b`). It changes levels and, between stations, stock, but never consumption.
 
-Entries, tank levels, skid readings and test periods carry `line` "1" or "2". Older records without it belong to the line in `oldline` of the set-up, or the line under test. Stock at each station is shared by both lines.
+Entries, tank levels, skid readings and test periods carry `line` "1" or "2". Older records without it belong to the line in `oldline` of the set-up. The Test Plan follows the line named in each test period. Stock at each station is shared by both lines.
 
 ## Backup
 

@@ -603,7 +603,7 @@ const MODES=["Mode 1 – 2 fixed mains, Dahshour bypassed","Mode 2 – 2 fixed +
 const PUMPS={"Mode 1":{m:["Fixed 1","Fixed 2"],d:0},"Mode 2":{m:["Fixed 1","Fixed 2","Variable speed"],d:1},"Mode 3":{m:["Fixed 1","Fixed 2","Fixed 3","Variable speed"],d:2}};
 const isVS=n=>/variable/i.test(n);
 const SEGS=[[0,1],[1,2],[2,3],[3,4],[4,5],[6,7],[7,8],[8,9],[9,10],[10,11]];
-const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["line","Line under test, followed by the Test Plan tab (Line 1 or Line 2)","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["tlstart1","DRA filling plots start at Run ID (blank = first entry)","text"],["chg","Ignore injection changes smaller than (%, blank = 10)","number"],["stockASg","DRA stock at Ain Sukhna at start, shared by both lines (gal)","number"],["stockDHg","DRA stock at Dahshour at start, shared by both lines (gal)","number"],["allowg","DRA set aside for testing, part of the stock (gal)","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
+const CFG=[["name","Trial name","text"],["start","Trial start date","date"],["end","Trial end date","date"],["product","DRA product","text"],["supplier","DRA supplier","text"],["lead","Trial lead","text"],["n","Flow exponent n","number"],["tlstart","DRA filling plots start at Run ID (blank = DRA-3)","text"],["tlstart1","DRA filling plots start at Run ID (blank = first entry)","text"],["chg","Ignore injection changes smaller than (%, blank = 10)","number"],["stockASg","DRA stock at Ain Sukhna at start, shared by both lines (gal)","number"],["stockDHg","DRA stock at Dahshour at start, shared by both lines (gal)","number"],["allowg","DRA set aside for testing, part of the stock (gal)","number"],["pid","Pipe inside diameter (mm)","number"],["arrival","Sidi Kerir arrival (barg)","number"],["notes","Notes","text"]];
 const $=id=>document.getElementById(id);
 let HOV={},DNP=null;
 const TAGS={1:["PT1/PT2","PT3","PT4","PT5/PT6","PT7/PT8","PT9/PT10","PT11/PT12","PT13","PT14","PT15","PT16","PT17/PT18"],2:["PT19/PT20","PT21","PT22","PT23/PT24","PT25/PT26","PT27/PT28","PT29/PT30","PT31","PT32","PT33","PT34","PT35/PT36"]};
@@ -622,6 +622,8 @@ try{const v=localStorage.getItem("dra.ln");if(v==="1"||v==="2"){LN=v;lnPick=true
 const LINES=["1","2"],isLn=v=>v==="1"||v==="2",othLn=l=>l==="1"?"2":"1";
 const testLine=()=>{const m=/[12]/.exec(String(cfg.line??""));return m?m[0]:"2"},oldLine=()=>isLn(cfg.oldline)?cfg.oldline:testLine();
 const lineOf=x=>x&&isLn(x.line)?x.line:oldLine();
+// the line being tested comes from the test periods: the one running now, else the next, else the last; without periods, the older line
+const curLine=()=>{const T=testsAll().filter(x=>isLn(x.line)),now=Date.now(),x=T.filter(x=>x.a<=now&&now<x.b).pop()||T.find(x=>x.a>now)||T[T.length-1];return x?x.line:oldLine()};
 const setView=()=>{entries=ALLE.filter(e=>lineOf(e)===LN);SKID=skidIn(SKR,LN);INVR=LV[LN].INVR;ACT=LV[LN].ACT};
 const withLine=(l,fn)=>{const k=LN;if(l===k)return fn();const go=x=>{LN=x;setView();setTags()};go(l);try{return fn()}finally{go(k)}};
 // no Run ID set for the newer line: its use and stock start at its first measured DRA entry, so baselines and simulated logs before it are for comparison only (Infinity = no such entry yet)
@@ -1570,7 +1572,7 @@ function tpCheck(){// returns true when the periods can be saved
     R[i].querySelector(".err").textContent=m;if(m)bad=true;else h+=Math.max(0,Math.min(b,Date.now())-a)/36e5});
   if(!bad&&/^Not saved/.test($("cMsg").textContent))$("cMsg").textContent="";
   $("tpSum").classList.toggle("bad",bad);$("tpSum").textContent=!L.length?"No test periods: all DRA use counts as testing.":bad?"Correct the test periods before saving.":`${h.toFixed(1)} h of testing to date.${tpDirty?" Not saved yet.":""}`;return!bad}
-$("tpAdd").onclick=()=>{const s=fillStartT(),first=!$("tpList").children.length;tpDirty=true;$("tpList").append(tpRow({line:testLine(),from:first&&s!=null&&isFinite(s)?tpLoc(s):""}));tpCheck()};
+$("tpAdd").onclick=()=>{const s=fillStartT(),first=!$("tpList").children.length;tpDirty=true;$("tpList").append(tpRow({line:curLine(),from:first&&s!=null&&isFinite(s)?tpLoc(s):""}));tpCheck()};
 $("tpList").addEventListener("click",ev=>{const b=ev.target.closest("[data-f=del]");if(!b)return;tpDirty=true;b.closest(".tpr").remove();tpCheck()});
 $("tpList").addEventListener("input",ev=>{const f=ev.target.dataset.f;if(!f)return;tpDirty=true;const r=ev.target.closest(".tpr"),q=k=>r.querySelector(`[data-f=${k}]`),a=q("from"),b=q("to"),h=q("hrs");
   if(f==="hrs"){const v=num(h.value);if(a.value)b.value=v>0?tpLoc(Math.round((new Date(a.value).getTime()+v*36e5)/6e4)*6e4):""}else if(f==="to"||f==="from")h.value=tpHrs(a.value,b.value);tpCheck()});
@@ -1710,7 +1712,7 @@ async function impRun(j,plans,more){
   try{
     const ks=Object.keys(plans);if(ks.length){dropPlan(true);dropTP();if(plans.testplan)try{localStorage.removeItem("sumed-dra-plan-v1")}catch(e){}}
     for(const k of ks){const r=await sb.from("dra_plan").upsert({id:k,data:plans[k],updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw new Error(PNAME[k]+": "+r.error.message);done.push(PNAME[k])}
-    if(j.config&&typeof j.config==="object"){const c={};[...CFG.map(x=>x[0]),"stockAS","stockDH","tests","oldline"].forEach(k=>{if(k in j.config)c[k]=j.config[k]});await db.doc("config/trial").set(c)}
+    if(j.config&&typeof j.config==="object"){const c={};[...CFG.map(x=>x[0]),"stockAS","stockDH","tests","line","oldline"].forEach(k=>{if(k in j.config)c[k]=j.config[k]});await db.doc("config/trial").set(c)}
     for(const e of j.entries){if(!e||typeof e.id!=="string"||!/^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(e.id))continue;const o={...e};delete o.id;await db.doc("entries/"+e.id).set(o);n++}
     if(ks.length)await skidLoad();
     m.textContent=`Imported ${n} entr${n==1?"y":"ies"}${j.config&&typeof j.config==="object"?", the set-up":""}${done.map(x=>", "+x).join("")}.${more}`}
@@ -1734,7 +1736,7 @@ let store=lsGet(K_CACHE,{entries:{},config:{}}),queue=lsGet(K_Q,[]),sb=null,user
 const conn=()=>{const c=window.DRA_SUPABASE||{};const s=lsGet(K_CONN,{});return{url:(c.url||s.url||"").trim(),anonKey:(c.anonKey||s.anonKey||"").trim()}};
 function emit(){
   ALLE=Object.entries(store.entries).map(([id,d])=>fixP({id,...d}));
-  cfg={n:1.8,...(store.config||{})};if(!lnPick)LN=testLine();setView();fillCfg();render();
+  cfg={n:1.8,...(store.config||{})};if(!lnPick)LN=curLine();setView();fillCfg();render();
 }
 function persist(){lsSet(K_CACHE,store);lsSet(K_Q,queue);syncLabel()}
 function syncLabel(){
@@ -1803,11 +1805,15 @@ window.draPlanHost={use:async n=>n==="downloads"?{save:async o=>{if(!await saveF
 })}:null};
 // test plan data: row "testplan" in dra_plan, owner only like the DRA Planner (supabase-planner.sql); used by testplan.html in the Test Plan tab
 // logged runs for the Test Plan: entries at one dose grouped into a run, with the litres used from the same curves as the Inventory tab
-const planRuns=()=>canPlan()?withLine(testLine(),planRunsOf):null;
+// each test period names its line, so runs of every line with a period are shown together, in time order
+function planRuns(){
+  if(!canPlan())return null;
+  const T=testsAll(),now=Date.now(),L=T.length?LINES.filter(l=>T.some(x=>x.line==="both"||x.line===l)):[oldLine()],A=L.map(l=>[l,withLine(l,planRunsOf)]),nx=T.find(x=>x.a>now),all=k=>A.flatMap(([line,r])=>r[k].map(g=>({...g,line})));
+  return{segs:all("segs").sort((a,b)=>a.t0-b.t0),bases:all("bases").sort((a,b)=>a.t-b.t),now,src:$("tlSrc").value,hold:T.length>0&&!T.some(x=>now>=x.a&&now<x.b),next:nx?nx.a:null,periods:T.map(x=>({a:x.a,b:isFinite(x.b)?x.b:null,line:x.line}))}}
 function planRunsOf(){
   const mn=e=>+((/Mode (\d)/.exec(modeOf(e))||[])[1]||0),now=Date.now();
   const bases=entries.filter(e=>kindOf(e)==="baseline"&&e.src!=="simulated").map(e=>({id:e.id,m:mn(e),q:num(e.q),t:tOf(e),label:rid(e)})).filter(b=>b.t!=null).sort((a,b)=>a.t-b.t);
-  if(!INVR||!INVR.length)return{segs:[],bases,now,src:$("tlSrc").value};
+  if(!INVR||!INVR.length)return{segs:[],bases};
   const lim=Math.max(chgPct()/100,.005),rel=(a,b)=>!(a>0)&&!(b>0)?0:!(a>0)||!(b>0)?9:Math.abs(b-a)/a,same=(a,b)=>a.per===b.per&&a.m===b.m&&a.k===b.k&&["A","D"].every(z=>rel(a["c"+z],b["c"+z])<lim||rel(a["r"+z],b["r"+z])<lim);
   let G=[];INVR.flatMap((r,i)=>{const a=r.x.t,b=Math.min(Math.max(r.t1,a),Math.max(now,a));if(b<=a&&i<INVR.length-1)return[];const c=[a,...new Set(tests().flatMap(x=>[x.a,x.b]).filter(t=>t>a&&t<b))].sort((x,y)=>x-y);return c.map((t0,j)=>({r,t0,t1:c[j+1]??b,per:testIx(t0)})).filter(x=>x.per>=0)}).forEach(({r,t0,t1,per})=>{const e=r.x.e,h=(t1-t0)/36e5,v=r.x.q*h,tr=e.status==="transient";
     const g={per,ids:[e.id],from:rid(e),to:rid(e),m:mn(e),k:kindOf(e)==="baseline"?"B":r.x.ca>0||r.x.cd>0?"T":"N",cA:r.x.ca,cD:r.x.cd,rA:r.rA,rD:r.rD,t0,t1,lh:tr?h:0,lv:tr?v:0,sh:tr?0:h,sv:tr?0:v,main:h},l=G[G.length-1];
@@ -1817,8 +1823,7 @@ function planRunsOf(){
   for(let i=0;i<G.length-1;){const a=G[i],b=G[i+1];if(a.per===b.per&&a.k!=="B"&&b.k!=="B"&&a.m===b.m&&a.t1-a.t0<6*36e5){const o={...b,ids:[...a.ids,...b.ids],from:a.from,t0:a.t0};for(const z of ["lh","lv","sh","sv"])o[z]=a[z]+b[z];G.splice(i,2,o);if(i&&same(G[i-1],o)){join(G[i-1],o);G.splice(i,1);i--}}else i++}
   const P={A:useCurve("AS","A",now),D:useCurve("DH","D",now)};
   G.forEach((g,i)=>{for(const z of ["A","D"])g["L"+z]=cumAt(P[z],g.t1)-(i||hasT()?cumAt(P[z],g.t0):0);g.open=i===G.length-1&&testIx(now)>=0});
-  const TS=tests(),nx=TS.find(x=>x.a>now);
-  return{segs:G,bases,now,src:$("tlSrc").value,hold:hasT()&&testIx(now)<0,next:nx?nx.a:null,periods:TS.map(x=>({a:x.a,b:isFinite(x.b)?x.b:null}))}}
+  return{segs:G,bases}}
 window.draTestPlanHost={
   runs:planRuns,onRuns:null,
   async load(){if(!navigator.onLine)throw{code:"offline"};if(!sb||!user||!canPlan())throw{code:"unavailable"};const r=await sb.from("dra_plan").select("data").eq("id","testplan").maybeSingle();if(r.error)throw{code:"unavailable"};return r.data?r.data.data:null},
