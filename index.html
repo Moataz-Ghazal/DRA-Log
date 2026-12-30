@@ -391,7 +391,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div id="frW" style="display:none"><p class="ct" style="margin-top:14px">New dose front: arrival at the end of the section</p>
   <div class="scroll tbl"><table id="frT"></table></div><div class="cards" id="frC"></div>
   <p class="note">One item for each new dose, latest first. Changes in injection rate or ppm smaller than <span id="frP">10</span>% of the last dose are ignored (set the limit in Set-up); starting or stopping injection always counts. The front moves with the logged flow, including later flow changes; expected arrivals hold the last logged flow. An Ain Sukhna dose is followed to Dahshour, and on to Sidi Kerir if Dahshour is not injecting when the front gets there.</p></div>
-  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (DRA-3 unless changed); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
+  <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (blank there: run 003 for the older line, the first entry for the other); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
 </div></section>
 <style>
 .ivh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}.ivh h2{margin:0}.ivh .note{flex:1 1 200px}.ivh button,.ivf button{min-height:44px;font-size:15px}
@@ -626,7 +626,7 @@ const setView=()=>{entries=ALLE.filter(e=>lineOf(e)===LN);SKID=skidIn(SKR,LN);IN
 const withLine=(l,fn)=>{const k=LN;if(l===k)return fn();const go=x=>{LN=x;setView();setTags()};go(l);try{return fn()}finally{go(k)}};
 // no Run ID set for the newer line: its use and stock start at its first measured DRA entry, so baselines and simulated logs before it are for comparison only (Infinity = no such entry yet)
 const autoStart=()=>LN===oldLine()?null:Math.min(Infinity,...entries.filter(e=>kindOf(e)==="dra"&&e.src!=="simulated").map(tOf).filter(t=>t!=null));
-const tlStart=()=>String((LN===oldLine()?cfg.tlstart||"DRA-3":cfg.tlstart1)||"").trim();
+const tlStart=()=>lblOf(String((LN===oldLine()?cfg.tlstart||"DRA-3":cfg.tlstart1)||"").trim());
 function setLine(l){if(l!==LN){LN=l;selId=null;TL.auto=true;stopTL()}lnPick=true;try{localStorage.setItem("dra.ln",l)}catch(e){}setView();render()}
 document.addEventListener("click",ev=>{const b=ev.target.closest("button[data-ln]");if(b)setLine(b.dataset.ln)});
 var role=(()=>{try{const r=JSON.parse(localStorage.getItem("dra.role"));return r==="viewer"?"view":r}catch(e){return null}})();
@@ -657,9 +657,11 @@ function modeOf(e){let m="";for(const x of before(e))if(x.mode)m=x.mode;return e
 const mShort=m=>m?m.slice(0,6):"";
 function rho(e){let c="";for(const x of before(e))if(x.crude)c=x.crude;if(!(e.crude||c)){const f=sorted().find(x=>x.crude&&CRUDES[x.crude]!=null);c=f?f.crude:""}return CRUDES[e.crude||c]??null}
 let LBL={};
+// run numbers read DRA-<line>.<number>, e.g. DRA-2.007; older names such as DRA-7 mean the same run of their own line
+const draId=n=>`DRA-${LN}.${String(n).padStart(3,"0")}`,draNo=t=>{const m=/^DRA-(?:[12]\.)?(\d+)$/i.exec(String(t).trim());return m?+m[1]:null},lblOf=t=>{const n=draNo(t);return n==null?t:draId(n)};
 let AUTO={},NEXTD=1;
 function relabel(){LBL={};AUTO={};const N={};for(const l of LINES)N[l]=withLine(l,relabelLine);NEXTD=N[LN]}
-function relabelLine(){let d=0;const cnt={};for(const e of sorted()){const lb=(e.label&&String(e.label).trim())||"";if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;AUTO[e.id]=lb?"":"Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else if(lb){const mm=/^DRA-(\d+)$/i.exec(lb);if(mm)d=Math.max(d,+mm[1]);AUTO[e.id]=""}else{d++;AUTO[e.id]="DRA-"+d}LBL[e.id]=lb||AUTO[e.id]}return d+1}
+function relabelLine(){let d=0;const cnt={};for(const e of sorted()){const lb=(e.label&&String(e.label).trim())||"";if(kindOf(e)==="baseline"){const m=mShort(modeOf(e))||"Mode ?";cnt[m]=(cnt[m]||0)+1;AUTO[e.id]=lb?"":"Baseline "+m+(cnt[m]>1?" #"+cnt[m]:"")}else if(lb){const k=draNo(lb);if(k!=null)d=Math.max(d,k);AUTO[e.id]=""}else{d++;AUTO[e.id]=draId(d)}LBL[e.id]=lb?lblOf(lb):AUTO[e.id]}return d+1}
 const rid=e=>e?LBL[e.id]||"":"";
 function refOf(e){
   if(!e||kindOf(e)==="baseline")return null;
@@ -1457,7 +1459,7 @@ function statLabels(){const b=$("fKind").value==="baseline",o=$("fStat").options
 function previewId(){statLabels();
   if(editing&&kindOf(editing)===$("fKind").value){$("fId").value=rid(editing);$("fId").dataset.auto=AUTO[editing.id]||"";return}
   if($("fKind").value==="baseline"){const s=sorted();const m=mShort($("fMode").value||(s.length?modeOf(s[s.length-1]):""))||"Mode ?";const k=s.filter(x=>x!==editing&&kindOf(x)==="baseline"&&mShort(modeOf(x))===m).length;$("fId").value="Baseline "+m+(k?" #"+(k+1):"");$("fId").dataset.auto=$("fId").value}
-  else{$("fId").value=editing?(AUTO[editing.id]||rid(editing)):"DRA-"+NEXTD;$("fId").dataset.auto=$("fId").value}
+  else{$("fId").value=editing?(AUTO[editing.id]||rid(editing)):draId(NEXTD);$("fId").dataset.auto=$("fId").value}
   $("refWrap").style.display=$("fKind").value==="dra"?"":"none";
 }
 function openForm(e){
@@ -1572,7 +1574,7 @@ $("tpAdd").onclick=()=>{const s=fillStartT(),first=!$("tpList").children.length;
 $("tpList").addEventListener("click",ev=>{const b=ev.target.closest("[data-f=del]");if(!b)return;tpDirty=true;b.closest(".tpr").remove();tpCheck()});
 $("tpList").addEventListener("input",ev=>{const f=ev.target.dataset.f;if(!f)return;tpDirty=true;const r=ev.target.closest(".tpr"),q=k=>r.querySelector(`[data-f=${k}]`),a=q("from"),b=q("to"),h=q("hrs");
   if(f==="hrs"){const v=num(h.value);if(a.value)b.value=v>0?tpLoc(Math.round((new Date(a.value).getTime()+v*36e5)/6e4)*6e4):""}else if(f==="to"||f==="from")h.value=tpHrs(a.value,b.value);tpCheck()});
-function fillCfg(){tpFill();for(const [k,l,d] of [["tlstart",oldLine(),"DRA-3"],["tlstart1",othLn(oldLine()),"first measured DRA entry"]])$("c_"+k).previousSibling.textContent=`Line ${l}: DRA filling plots and stock start at Run ID (blank = ${d})`;CFG.forEach(([k])=>{const el=$("c_"+k);if(document.activeElement!==el)el.value=cfg[k]??""})}
+function fillCfg(){tpFill();for(const [k,l,d] of [["tlstart",oldLine(),`DRA-${oldLine()}.003`],["tlstart1",othLn(oldLine()),"first measured DRA entry"]])$("c_"+k).previousSibling.textContent=`Line ${l}: DRA filling plots and stock start at Run ID (blank = ${d})`;CFG.forEach(([k])=>{const el=$("c_"+k);if(document.activeElement!==el)el.value=cfg[k]??""})}
 $("cf").addEventListener("submit",async ev=>{ev.preventDefault();if(!db)return;if(!tpCheck()){$("cMsg").textContent="Not saved: correct the test periods.";return}const o={oldline:oldLine()};CFG.forEach(([k,,t])=>{const v=$("c_"+k).value;o[k]=t==="number"?num(v):v});o.tests=tpRead().sort((a,b)=>a.from<b.from?-1:1);const wd=tpDirty;tpDirty=false;try{await db.doc("config/trial").set(o);tpFill();$("cMsg").textContent="Set-up saved"}catch(e){tpDirty=wd;$("cMsg").textContent="Could not save: "+(e.code||e.message)}});
 
 // ---------- Excel
