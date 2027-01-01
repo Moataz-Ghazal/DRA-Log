@@ -303,6 +303,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
       <label>AS injection (<span class="iu">L/h</span>)<input type="number" step="any" inputmode="decimal" id="fInj"></label>
       <label class="dh">DRA @ Dahshour (ppm)<input type="number" step="any" inputmode="decimal" id="fPpm2"></label>
       <label class="dh">Dahshour injection (<span class="iu">L/h</span>)<input type="number" step="any" inputmode="decimal" id="fInj2"></label>
+      <p class="hint wide" id="dhHint" style="margin:0;grid-column:1/-1;display:none">Mode 1: leave the Dahshour boxes blank if Dahshour is not injecting. Blank counts as zero.</p>
     </div>
     <fieldset class="req" id="pSet"><legend>Pressures (barg) <span id="pCount"></span></legend><p class="hint" style="margin:0 0 8px">A new entry starts with the last logged pressures, in barg. Tap a box to type over it; boxes you change turn green.</p><div class="grid" id="pGrid"></div></fieldset>
     <fieldset id="pumpSet"><legend>Pump stations &amp; crude temperature</legend>
@@ -380,7 +381,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 <section class="pane" data-tab="results" style="padding-top:0"><div class="wrap">
   <h2>DRA concentration along the line – time-lapse</h2>
-  <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow. At Dahshour (km 138.8): with a GT running (Mode 2 or 3) the Ain Sukhna DRA is sheared, so only Dahshour's injection carries on downstream; with Dahshour bypassed (Mode 1) the Ain Sukhna DRA carries on.</p>
+  <p class="note" style="margin-top:-4px">Each logged entry sets the flow and the DRA injected from its date and time until the next entry. The DRA travels down the line with the logged flow. At Dahshour (km 138.8): with a GT running (Mode 2 or 3) the Ain Sukhna DRA is sheared, so only Dahshour's injection carries on downstream; with Dahshour bypassed (Mode 1) the Ain Sukhna DRA carries on and any Dahshour injection is added to it.</p>
   <div class="row tlc"><button class="pri" type="button" id="tlPlay">▶ Play</button><label class="tll">Speed<select id="tlSpd"><option value="1">1 h per second</option><option value="3" selected>3 h per second</option><option value="8">8 h per second</option></select></label><label class="tll">Entries<select id="tlSrc"><option value="measured">Measured</option><option value="simulated">Simulated</option><option value="all">All</option></select></label></div>
   <div class="row tlc"><label class="tll">Start<input type="datetime-local" id="tlFrom"></label><label class="tll">End<input type="datetime-local" id="tlTo"></label><button class="sec" type="button" id="tlAll">Full range</button><span class="note" id="tlRng"></span></div>
   <div id="tlNow" class="tln" role="status"></div>
@@ -390,7 +391,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div id="tlOut" class="kv tlkv"></div>
   <div id="frW" style="display:none"><p class="ct" style="margin-top:14px">New dose front: arrival at the end of the section</p>
   <div class="scroll tbl"><table id="frT"></table></div><div class="cards" id="frC"></div>
-  <p class="note">One item for each new dose, latest first. Changes in injection rate or ppm smaller than <span id="frP">10</span>% of the last dose are ignored (set the limit in Set-up); starting or stopping injection always counts. The front moves with the logged flow, including later flow changes; expected arrivals hold the last logged flow. An Ain Sukhna dose is followed to Dahshour, and on to Sidi Kerir if Dahshour is not injecting when the front gets there.</p></div>
+  <p class="note">One item for each new dose, latest first. Changes in injection rate or ppm smaller than <span id="frP">10</span>% of the last dose are ignored (set the limit in Set-up); starting or stopping injection always counts. The front moves with the logged flow, including later flow changes; expected arrivals hold the last logged flow. An Ain Sukhna dose is followed to Dahshour, and on to Sidi Kerir if Dahshour is bypassed (Mode 1) or not injecting when the front gets there.</p></div>
   <p class="note">Concentration comes from each entry's injection rate and flow (ppm = L/h × 1000 ÷ m³/h, or gal/h × 3.785 × 1000 ÷ m³/h); where no injection rate is logged, the entered ppm is used. It assumes plug flow with no mixing and no shear loss other than at the Dahshour GT, a line inside diameter of <span id="tlD"></span> mm (change it in Set-up), and no DRA in the line before the first entry. Only entries from the Run ID set in Set-up onwards are used (blank there: run 003 for the older line, the first entry for the other); earlier entries are kept for baseline comparison only. After the last entry the flow is held at its last value.</p>
 </div></section>
 <style>
@@ -486,7 +487,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <label class="cvchk"><input type="checkbox" id="cvSeg">Also plot each segment between pressure points</label>
   <div class="cvg"><div><p class="ct" id="cvT0"></p><svg id="cv0" class="chart" style="height:300px" role="img" aria-label="Drag reduction against DRA concentration, Ain Sukhna to Dahshour"></svg><p class="note" id="cvS0"></p></div><div><p class="ct" id="cvT1"></p><svg id="cv1" class="chart" style="height:300px" role="img" aria-label="Drag reduction against DRA concentration, Dahshour to Sidi Kerir"></svg><p class="note" id="cvS1"></p></div></div>
   <div class="leg"><span><i style="background:var(--ink)"></i>LP100 simulator curve</span><span><i class="pt" style="background:var(--m1)"></i>Mode 1</span><span><i class="pt" style="background:var(--m2)"></i>Mode 2</span><span><i class="pt" style="background:var(--dra2)"></i>Mode 3</span><span>● steady · ○ transient (DRA filling) · ■ simulated data</span></div>
-  <p class="note">Curves are the SUMED simulator's LP100 curves: DR = 85.6% × ppm ÷ (9.9 + ppm) from Ain Sukhna to Dahshour, and DR = 85.7% × ppm ÷ (10.7 + ppm) from Dahshour to Sidi Kerir. Each point is a DRA entry at its ppm and its measured drag reduction, flow-corrected against its baseline as in the tables above. Where no ppm is logged, it is worked out from the injection rate and flow. Downstream of Dahshour the Dahshour ppm is used; if Dahshour is not injecting, the Ain Sukhna ppm carries on in Mode 1 (Dahshour bypassed), but in Mode 2 or 3 the running GT shears it, so the point sits at 0 ppm. Tap or hover a point for its details.</p>
+  <p class="note">Curves are the SUMED simulator's LP100 curves: DR = 85.6% × ppm ÷ (9.9 + ppm) from Ain Sukhna to Dahshour, and DR = 85.7% × ppm ÷ (10.7 + ppm) from Dahshour to Sidi Kerir. Each point is a DRA entry at its ppm and its measured drag reduction, flow-corrected against its baseline as in the tables above. Where no ppm is logged, it is worked out from the injection rate and flow. Downstream of Dahshour, in Mode 1 (Dahshour bypassed) the Ain Sukhna ppm carries on and any Dahshour ppm is added to it; in Mode 2 or 3 the running GT shears the Ain Sukhna DRA, so only the Dahshour ppm is used (0 ppm if Dahshour is not injecting). Tap or hover a point for its details.</p>
 </div></section>
 
 <style>
@@ -681,7 +682,8 @@ const ppmAS=e=>e.ppm>0?e.ppm:(gph(e)>0&&e.q>0?gph(e)*GAL*1000/e.q:e.ppm);
 const ppmDH=e=>e.ppm2>0?e.ppm2:(gph2(e)>0&&e.q>0?gph2(e)*GAL*1000/e.q:e.ppm2);
 // downstream of Dahshour: a running GT (Mode 2/3) shears the Ain Sukhna DRA
 const shearDH=e=>/^Mode [23]/.test(mShort(modeOf(e)));
-const ppmDS=e=>{const d=ppmDH(e);return d>0?d:(shearDH(e)?0:ppmAS(e))};
+// with Dahshour bypassed (Mode 1) both doses add up
+const ppmDS=e=>{const d=ppmDH(e);if(shearDH(e))return d>0?d:0;if(mShort(modeOf(e))==="Mode 1"&&d>0)return d+(ppmAS(e)||0);return d>0?d:ppmAS(e)};
 const predDH=e=>{const c=ppmDS(e);return c>0?.857*c/(10.7+c):null};
 const GAL=3.78541;const gph=e=>e.injg!=null?e.injg:(e.inj!=null?e.inj/GAL:null);const gph2=e=>e.injg2!=null?e.injg2:(e.inj2!=null?e.inj2/GAL:null);
 let IU="L";try{IU=localStorage.getItem("dra.iu")||"L"}catch(e){}if(IU!=="gal")IU="L";
@@ -858,7 +860,7 @@ function tlEvents(){
     if(e.q>0)q=e.q;if(!q)continue;
     const b=kindOf(e)==="baseline",dhOn=!b&&mShort(modeOf(e))!=="Mode 1",ia=gph(e),id=gph2(e);
     const ca=b?0:ia!=null?ia*GAL*1000/q:e.ppm!=null?e.ppm:pa;
-    const cd=b||!dhOn?0:id!=null?id*GAL*1000/q:e.ppm2!=null?e.ppm2:pd;
+    const cd=b?0:id!=null?id*GAL*1000/q:e.ppm2!=null?e.ppm2:dhOn?pd:0;// Mode 1: blank means Dahshour is not injecting
     pa=ca;pd=cd;const mm=mShort(modeOf(e));ev.push({t,q,ca,cd,e,gt:mm==="Mode 2"||mm==="Mode 3"})}
   let V=0;ev.forEach((x,i)=>{if(i)V+=ev[i-1].q*(x.t-ev[i-1].t)/3.6e6;x.V=V});
   return ev}
@@ -918,7 +920,7 @@ function doseFronts(ev){// one item per injection change; legs = [section, start
     const oa=ch(A0,x.ca,x.q),od=ch(D0,x.cd,x.q);
     if(oa){
       const t1=timeAtVol(ev,x.V+V1),d=evAt(ev,t1),legs=[["Ain Sukhna → Dahshour",x.t,t1,""]];
-      if(!(d.cd>0))legs.push(["Dahshour → Sidi Kerir",t1,timeAtVol(ev,x.V+V1+V2),d.gt?"Dahshour GT running: the Ain Sukhna DRA is sheared there, so this is the oil arriving, without active DRA":"Dahshour not injecting: the Ain Sukhna dose carries on"]);
+      if(!(d.cd>0)||!d.gt)legs.push(["Dahshour → Sidi Kerir",t1,timeAtVol(ev,x.V+V1+V2),d.gt?"Dahshour GT running: the Ain Sukhna DRA is sheared there, so this is the oil arriving, without active DRA":d.cd>0?"No GT running at Dahshour: the Ain Sukhna dose carries on, with Dahshour's injection added":"Dahshour not injecting: the Ain Sukhna dose carries on"]);
       out.push({x,st:"Ain Sukhna",c0:oa.c,q0:oa.q,c1:x.ca,legs})}
     if(od)out.push({x,st:"Dahshour",c0:od.c,q0:od.q,c1:x.cd,legs:[["Dahshour → Sidi Kerir",x.t,timeAtVol(ev,x.V+V2),""]]})});
   return out.reverse()}
@@ -1505,7 +1507,7 @@ $("fMode").addEventListener("change",previewId);
 ["fMode","fDate","fTime"].forEach(id=>$(id).addEventListener("change",()=>refOptions($("fRef").value)));
 $("fMode").addEventListener("change",()=>renderPumps());
 function tgt(){const q=num($("fQ").value),c=num($("fPpm").value),c2=num($("fPpm2").value),t=(x)=>q&&x!=null&&x>0?"Target "+toU(q*x/1000/GAL).toFixed(1):"";$("fInj").placeholder=t(c);$("fInj2").placeholder=t(c2)}
-function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra"&&mShort(m)!=="Mode 1";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none")}
+function dhShow(){const s=sorted();const m=$("fMode").value||(editing?modeOf(editing):(s.length?modeOf(s[s.length-1]):""));const on=$("fKind").value==="dra";document.querySelectorAll("#f .dh").forEach(el=>el.style.display=on?"":"none");$("dhHint").style.display=on&&mShort(m)==="Mode 1"?"":"none"}
 $("fQ").addEventListener("input",tgt);
 const iuUI=()=>{$("fIU").value=IU;document.querySelectorAll("#f .iu").forEach(el=>el.textContent=iuL())};iuUI();
 $("fIU").addEventListener("change",()=>{const old=IU;IU=$("fIU").value;["fInj","fInj2"].forEach(id=>{const v=num($(id).value);if(v!=null){const g=old==="gal"?v:v/GAL;$(id).value=+(IU==="gal"?g:g*GAL).toFixed(2)}});try{localStorage.setItem("dra.iu",IU)}catch(e){}iuUI();tgt();render()});$("fPpm").addEventListener("input",tgt);$("fPpm2").addEventListener("input",tgt);$("fMode").addEventListener("change",dhShow);$("fKind").addEventListener("change",dhShow);
